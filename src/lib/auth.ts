@@ -1,0 +1,113 @@
+import { NextAuthOptions } from "next-auth";
+import CredentialsProvider from "next-auth/providers/credentials";
+import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/prisma";
+import { RoleLevel } from "@prisma/client";
+
+export const authOptions: NextAuthOptions = {
+  session: {
+    strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+  },
+  pages: {
+    signIn: "/login",
+  },
+  providers: [
+    CredentialsProvider({
+      name: "Enterprise Credentials",
+      credentials: {
+        identifier: { label: "Email or Employee ID", type: "text" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        if (!credentials?.identifier || !credentials?.password) {
+          throw new Error("Please enter your email or employee ID and password");
+        }
+
+        const identifier = credentials.identifier.trim();
+
+        // Search user by email or employee ID (case insensitive for email)
+        const user = await prisma.user.findFirst({
+          where: {
+            OR: [
+              { email: { equals: identifier, mode: "insensitive" } },
+              { employeeId: { equals: identifier } },
+            ],
+          },
+          include: {
+            designation: true,
+            branch: {
+              include: {
+                cluster: true,
+              },
+            },
+            managedCluster: true,
+            managedBranch: true,
+          },
+        });
+
+        if (!user) {
+          throw new Error("No active user account found with provided credentials");
+        }
+
+        if (user.status === "INACTIVE") {
+          throw new Error("Account has been deactivated. Please contact your HR administrator");
+        }
+
+        const isPasswordValid = await bcrypt.compare(
+          credentials.password,
+          user.passwordHash
+        );
+
+        if (!isPasswordValid) {
+          throw new Error("Invalid credentials provided");
+        }
+
+        // Determine cluster ID: either from assigned branch or directly managed cluster
+        const resolvedClusterId =
+          user.branch?.clusterId ?? user.managedCluster?.id ?? null;
+        const resolvedBranchId =
+          user.branchId ?? user.managedBranch?.id ?? null;
+
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          employeeId: user.employeeId,
+          roleLevel: user.designation.roleLevel,
+          designationTitle: user.designation.title,
+          branchId: resolvedBranchId,
+          clusterId: resolvedClusterId,
+          productId: user.productId,
+        };
+      },
+    }),
+  ],
+  callbacks: {
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+        token.employeeId = user.employeeId;
+        token.roleLevel = user.roleLevel as RoleLevel;
+        token.designationTitle = user.designationTitle;
+        token.branchId = user.branchId;
+        token.clusterId = user.clusterId;
+        token.productId = user.productId;
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (token && session.user) {
+        session.user.id = token.id;
+        session.user.employeeId = token.employeeId;
+        session.user.roleLevel = token.roleLevel;
+        session.user.designationTitle = token.designationTitle;
+        session.user.branchId = token.branchId;
+        session.user.clusterId = token.clusterId;
+        session.user.productId = token.productId;
+      }
+      return session;
+    },
+  },
+  secret: process.env.NEXTAUTH_SECRET || "enterprise-hrms-production-secret-key-phase1-super-secure",
+};

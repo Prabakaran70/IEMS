@@ -1,0 +1,211 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum RoleLevel {
+  SUPER_ADMIN
+  CLUSTER_MANAGER
+  BRANCH_MANAGER
+  BRANCH_STAFF
+}
+
+enum AttendanceType {
+  REGULAR
+  ON_DUTY
+}
+
+enum AttendanceStatus {
+  PRESENT
+  HALF_DAY
+  LATE
+  ABSENT
+}
+
+enum OnDutyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum LeaveType {
+  CASUAL
+  SICK
+  EARNED
+  SHORT_PERMISSION
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum UserStatus {
+  ACTIVE
+  ON_LEAVE
+  INACTIVE
+}
+
+model Cluster {
+  id               String    @id @default(uuid())
+  name             String    @unique
+  clusterManagerId String?   @unique
+  clusterManager   User?     @relation("ClusterHead", fields: [clusterManagerId], references: [id])
+  branches         Branch[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@map("clusters")
+}
+
+model Branch {
+  id                   String          @id @default(uuid())
+  name                 String
+  code                 String          @unique
+  clusterId            String
+  cluster              Cluster         @relation(fields: [clusterId], references: [id], onDelete: Restrict)
+  branchManagerId      String?         @unique
+  branchManager        User?           @relation("BranchHead", fields: [branchManagerId], references: [id])
+  latitude             Float
+  longitude            Float
+  geofenceRadiusMeters Int             @default(100)
+  users                User[]          @relation("BranchMembers")
+  onDutyRequests       OnDutyRequest[]
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  @@index([clusterId])
+  @@map("branches")
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+
+  @@map("products")
+}
+
+model Designation {
+  id        String    @id @default(uuid())
+  title     String    @unique
+  roleLevel RoleLevel
+  users     User[]
+  createdAt DateTime  @default(now())
+
+  @@map("designations")
+}
+
+model User {
+  id            String      @id @default(uuid())
+  employeeId    String      @unique
+  name          String
+  email         String      @unique
+  passwordHash  String
+  phone         String?
+  designationId String
+  designation   Designation @relation(fields: [designationId], references: [id])
+  
+  branchId      String?
+  branch        Branch?     @relation("BranchMembers", fields: [branchId], references: [id], onDelete: SetNull)
+  
+  productId     String?
+  product       Product?    @relation(fields: [productId], references: [id], onDelete: SetNull)
+  
+  status        UserStatus  @default(ACTIVE)
+
+  managedCluster Cluster?   @relation("ClusterHead")
+  managedBranch  Branch?    @relation("BranchHead")
+
+  attendances            Attendance[]
+  onDutyRequests         OnDutyRequest[] @relation("UserOnDutyRequests")
+  approvedOnDuties       OnDutyRequest[] @relation("ApprovedOnDuty")
+  leaveRequests          LeaveRequest[]  @relation("UserLeaves")
+  leavesToApprove        LeaveRequest[]  @relation("AssignedApprover")
+  actuallyApprovedLeaves LeaveRequest[]  @relation("ActionTakenBy")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([branchId])
+  @@index([designationId])
+  @@index([productId])
+  @@map("users")
+}
+
+model Attendance {
+  id                 String           @id @default(uuid())
+  userId             String
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date               DateTime         @db.Date
+  
+  punchInTime        DateTime
+  punchInSelfieUrl   String
+  punchInLat         Float
+  punchInLng         Float
+  punchInAddress     String?
+
+  punchOutTime       DateTime?
+  punchOutSelfieUrl  String?
+  punchOutLat        Float?
+  punchOutLng        Float?
+  punchOutAddress    String?
+
+  type               AttendanceType   @default(REGULAR)
+  status             AttendanceStatus @default(PRESENT)
+
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@unique([userId, date])
+  @@index([date])
+  @@map("attendances")
+}
+
+model OnDutyRequest {
+  id                 String       @id @default(uuid())
+  userId             String
+  user               User         @relation("UserOnDutyRequests", fields: [userId], references: [id], onDelete: Cascade)
+  branchId           String
+  branch             Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  purpose            String
+  destination        String
+  expectedReturnTime DateTime
+  status             OnDutyStatus @default(PENDING)
+  approvedById       String?
+  approvedBy         User?        @relation("ApprovedOnDuty", fields: [approvedById], references: [id])
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([branchId, status])
+  @@map("on_duty_requests")
+}
+
+model LeaveRequest {
+  id                String      @id @default(uuid())
+  userId            String
+  user              User        @relation("UserLeaves", fields: [userId], references: [id], onDelete: Cascade)
+  leaveType         LeaveType
+  startDate         DateTime    @db.Date
+  endDate           DateTime    @db.Date
+  reason            String
+  status            LeaveStatus @default(PENDING)
+  currentApproverId String
+  currentApprover   User        @relation("AssignedApprover", fields: [currentApproverId], references: [id])
+  actionTakenById   String?
+  actionTakenBy     User?       @relation("ActionTakenBy", fields: [actionTakenById], references: [id])
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([currentApproverId, status])
+  @@map("leave_requests")
+}

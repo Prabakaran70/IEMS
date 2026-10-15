@@ -19,7 +19,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "actions/*": ["./actions/*"],
+      "lib/*": ["./lib/*", "./src/lib/*"]
     }
   },
   "include": [
