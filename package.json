@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed:accounts": "tsx prisma/create-accounts.ts"
+    "seed:accounts": "tsx prisma/create-accounts.ts",
+    "seed:superadmin": "tsx prisma/seed-superadmin-only.ts",
+    "db:clean": "tsx prisma/clean-db.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

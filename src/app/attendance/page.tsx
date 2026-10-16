@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { RoleLevel } from "@prisma/client";
 import { AppShell } from "@/components/layout/app-shell";
 import { AttendanceClient } from "./attendance-client";
 import { AttendanceRecordItem } from "@/components/attendance/attendance-history";
@@ -14,6 +15,11 @@ export default async function AttendancePage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     redirect("/login");
+  }
+
+  // Super Admin is Executive Overseer -> redirect to Master Attendance & Payroll Reports
+  if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
+    redirect("/admin/reports");
   }
 
   // Fetch full user record with assigned branch
@@ -31,7 +37,7 @@ export default async function AttendancePage() {
 
   // Find today's attendance record
   const now = new Date();
-  const todayDateOnly = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayDateOnly = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 
   const todayRecord = await prisma.attendance.findUnique({
     where: {
@@ -59,6 +65,16 @@ export default async function AttendancePage() {
     },
   });
 
+  // Check if employee has an approved leave today
+  const todayApprovedLeave = await prisma.leaveRequest.findFirst({
+    where: {
+      userId: user.id,
+      status: "APPROVED",
+      startDate: { lte: todayDateOnly },
+      endDate: { gte: todayDateOnly },
+    },
+  });
+
   const branchData = user.branch
     ? {
         id: user.branch.id,
@@ -82,6 +98,11 @@ export default async function AttendancePage() {
         }}
         branch={branchData}
         todayAttendance={todayRecord as AttendanceRecordItem | null}
+        todayApprovedLeave={todayApprovedLeave ? {
+          id: todayApprovedLeave.id,
+          leaveType: todayApprovedLeave.leaveType,
+          reason: todayApprovedLeave.reason,
+        } : null}
         historyRecords={historyRecords as AttendanceRecordItem[]}
       />
     </AppShell>

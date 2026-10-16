@@ -34,7 +34,7 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
       id: b.id,
       name: b.name,
       code: b.code,
-      clusterName: b.cluster.name,
+      clusterName: b.cluster?.name || "Independent",
     }));
 
     selectedBranchId =
@@ -65,7 +65,7 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
         id: b.id,
         name: b.name,
         code: b.code,
-        clusterName: b.cluster.name,
+        clusterName: b.cluster?.name || cluster.name || "Independent",
       }));
 
       selectedBranchId =
@@ -96,7 +96,7 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
         id: branchRecord.id,
         name: branchRecord.name,
         code: branchRecord.code,
-        clusterName: branchRecord.cluster.name,
+        clusterName: branchRecord.cluster?.name || "Independent",
         managerName: branchRecord.branchManager?.name || null,
         managerEmail: branchRecord.branchManager?.email || null,
         managerPhone: branchRecord.branchManager?.phone || null,

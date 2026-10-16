@@ -18,6 +18,11 @@ export default async function LeavesPage() {
     redirect("/login");
   }
 
+  // Super Admin is Executive Overseer -> redirect to company-wide Leave Applications Monitor
+  if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
+    redirect("/leaves/approvals");
+  }
+
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     include: {

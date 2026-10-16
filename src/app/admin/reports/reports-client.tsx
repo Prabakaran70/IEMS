@@ -25,7 +25,7 @@ import {
 interface ReportsClientProps {
   user: any;
   clusters: { id: string; name: string }[];
-  branches: { id: string; name: string; code: string; clusterId: string }[];
+  branches: { id: string; name: string; code: string; clusterId: string | null }[];
   products: { id: string; name: string }[];
   initialRows: PayrollReportRow[];
 }

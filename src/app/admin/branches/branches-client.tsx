@@ -18,11 +18,21 @@ import {
   Loader2,
   Compass,
   AlertTriangle,
+  Trash2,
+  Layers,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { SlideOver } from "@/components/ui/slide-over";
-import { createBranchAction, updateBranchAction } from "@/actions/branches";
-import { createClusterAction } from "@/actions/clusters";
+import {
+  createBranchAction,
+  updateBranchAction,
+  deleteBranchAction,
+} from "@/actions/branches";
+import {
+  createClusterAction,
+  updateClusterAction,
+  deleteClusterAction,
+} from "@/actions/clusters";
 
 interface ClusterItem {
   id: string;
@@ -43,11 +53,11 @@ interface BranchItem {
   id: string;
   code: string;
   name: string;
-  clusterId: string;
+  clusterId: string | null;
   cluster: {
     id: string;
     name: string;
-  };
+  } | null;
   branchManagerId: string | null;
   branchManager: {
     id: string;
@@ -104,11 +114,16 @@ export function BranchesClient({
 
   // Modals & Slide-overs
   const [isCreateClusterOpen, setIsCreateClusterOpen] = useState(false);
+  const [editingCluster, setEditingCluster] = useState<ClusterItem | null>(null);
+  const [deletingCluster, setDeletingCluster] = useState<ClusterItem | null>(null);
+  const [unlinkBranchesOnDelete, setUnlinkBranchesOnDelete] = useState(true);
+
   const [isBranchSlideOverOpen, setIsBranchSlideOverOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState<BranchItem | null>(null);
+  const [deletingBranch, setDeletingBranch] = useState<BranchItem | null>(null);
   const [viewingBranch, setViewingBranch] = useState<BranchItem | null>(null);
 
-  // Cluster Form State
+  // Cluster Form State (Create / Edit)
   const [clusterForm, setClusterForm] = useState({
     name: "",
     clusterManagerId: "",
@@ -119,7 +134,7 @@ export function BranchesClient({
   const [branchForm, setBranchForm] = useState({
     code: "",
     name: "",
-    clusterId: clusters[0]?.id || "",
+    clusterId: "",
     branchManagerId: "",
     latitude: 12.9716,
     longitude: 77.5946,
@@ -148,18 +163,28 @@ export function BranchesClient({
 
   // Filter branches
   const filteredBranches = branches.filter((branch) => {
-    const matchesCluster =
-      selectedClusterFilter === "ALL" || branch.clusterId === selectedClusterFilter;
+    let matchesCluster = true;
+    if (selectedClusterFilter === "ALL") {
+      matchesCluster = true;
+    } else if (selectedClusterFilter === "INDEPENDENT") {
+      matchesCluster = !branch.clusterId;
+    } else {
+      matchesCluster = branch.clusterId === selectedClusterFilter;
+    }
+
     const q = searchQuery.toLowerCase().trim();
+    const clusterName = branch.cluster?.name || "Independent Standalone";
     const matchesSearch =
       !q ||
       branch.code.toLowerCase().includes(q) ||
       branch.name.toLowerCase().includes(q) ||
-      branch.cluster.name.toLowerCase().includes(q) ||
+      clusterName.toLowerCase().includes(q) ||
       (branch.branchManager && branch.branchManager.name.toLowerCase().includes(q));
 
     return matchesCluster && matchesSearch;
   });
+
+  const independentBranchesCount = branches.filter((b) => !b.clusterId).length;
 
   // Open Add Branch Slide-over
   const handleOpenAddBranch = () => {
@@ -167,7 +192,10 @@ export function BranchesClient({
     setBranchForm({
       code: "",
       name: "",
-      clusterId: selectedClusterFilter !== "ALL" ? selectedClusterFilter : clusters[0]?.id || "",
+      clusterId:
+        selectedClusterFilter !== "ALL" && selectedClusterFilter !== "INDEPENDENT"
+          ? selectedClusterFilter
+          : "",
       branchManagerId: "",
       latitude: 13.0827,
       longitude: 80.2707,
@@ -184,7 +212,7 @@ export function BranchesClient({
     setBranchForm({
       code: branch.code,
       name: branch.name,
-      clusterId: branch.clusterId,
+      clusterId: branch.clusterId || "",
       branchManagerId: branch.branchManagerId || "",
       latitude: branch.latitude,
       longitude: branch.longitude,
@@ -193,6 +221,24 @@ export function BranchesClient({
     setBranchErrors({});
     setLocationNotice(null);
     setIsBranchSlideOverOpen(true);
+  };
+
+  // Open Edit Cluster Modal
+  const handleOpenEditCluster = (cluster: ClusterItem, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingCluster(cluster);
+    setClusterForm({
+      name: cluster.name,
+      clusterManagerId: cluster.clusterManagerId || "",
+    });
+    setClusterErrors({});
+  };
+
+  // Open Delete Cluster Modal
+  const handleOpenDeleteCluster = (cluster: ClusterItem, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setDeletingCluster(cluster);
+    setUnlinkBranchesOnDelete(true);
   };
 
   // Browser Geolocation Helper
@@ -225,20 +271,29 @@ export function BranchesClient({
     );
   };
 
-  // Submit Cluster
+  // Submit Cluster Create / Update
   const handleClusterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setClusterErrors({});
     setServerFeedback(null);
 
     startTransition(async () => {
-      const res = await createClusterAction(clusterForm);
+      let res;
+      if (editingCluster) {
+        res = await updateClusterAction(editingCluster.id, clusterForm);
+      } else {
+        res = await createClusterAction(clusterForm);
+      }
+
       if (res.success) {
         setIsCreateClusterOpen(false);
+        setEditingCluster(null);
         setClusterForm({ name: "", clusterManagerId: "" });
         setServerFeedback({
           type: "success",
-          text: `Cluster created successfully.`,
+          text: editingCluster
+            ? `Cluster "${clusterForm.name}" updated successfully.`
+            : `Cluster "${clusterForm.name}" created successfully.`,
         });
         router.refresh();
       } else {
@@ -248,7 +303,36 @@ export function BranchesClient({
     });
   };
 
-  // Submit Branch
+  // Confirm Cluster Deletion
+  const handleConfirmDeleteCluster = () => {
+    if (!deletingCluster) return;
+    setServerFeedback(null);
+
+    startTransition(async () => {
+      const res = await deleteClusterAction(
+        deletingCluster.id,
+        unlinkBranchesOnDelete
+      );
+      if (res.success) {
+        setServerFeedback({
+          type: "success",
+          text: `Cluster "${deletingCluster.name}" deleted successfully.`,
+        });
+        setDeletingCluster(null);
+        if (selectedClusterFilter === deletingCluster.id) {
+          updateUrlParams("ALL", searchQuery);
+        }
+        router.refresh();
+      } else {
+        setServerFeedback({
+          type: "error",
+          text: res.error || "Failed to delete cluster",
+        });
+      }
+    });
+  };
+
+  // Submit Branch Create / Update
   const handleBranchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setBranchErrors({});
@@ -278,11 +362,37 @@ export function BranchesClient({
     });
   };
 
-  // Filter manager candidates who are not already leading another cluster
-  const availableCMs = availableClusterManagers.filter((cm) => !cm.managedCluster);
+  // Confirm Branch Deletion
+  const handleConfirmDeleteBranch = () => {
+    if (!deletingBranch) return;
+    setServerFeedback(null);
+
+    startTransition(async () => {
+      const res = await deleteBranchAction(deletingBranch.id);
+      if (res.success) {
+        setServerFeedback({
+          type: "success",
+          text: `Branch "${deletingBranch.name}" (${deletingBranch.code}) deleted successfully.`,
+        });
+        setDeletingBranch(null);
+        router.refresh();
+      } else {
+        setServerFeedback({
+          type: "error",
+          text: res.error || "Failed to delete branch",
+        });
+      }
+    });
+  };
+
+  // Filter manager candidates for cluster
+  const availableCMs = availableClusterManagers.filter((cm) => {
+    if (!cm.managedCluster) return true;
+    if (editingCluster && cm.managedCluster.id === editingCluster.id) return true;
+    return false;
+  });
 
   // Eligible branch managers for dropdown:
-  // if editing, include the currently assigned manager
   const eligibleBMs = availableBranchManagers.filter((bm) => {
     if (!bm.managedBranch) return true;
     if (editingBranch && bm.managedBranch.id === editingBranch.id) return true;
@@ -298,7 +408,7 @@ export function BranchesClient({
             Network Topology & Geofences
           </h1>
           <p className="text-xs text-neutral-500 font-mono mt-0.5">
-            Physical branch coordinates (Lat/Lng), geofence radii, and regional cluster governance
+            Physical branch coordinates, geofence radii, regional clusters, and standalone branches
           </p>
         </div>
 
@@ -307,6 +417,7 @@ export function BranchesClient({
             <button
               type="button"
               onClick={() => {
+                setEditingCluster(null);
                 setClusterForm({ name: "", clusterManagerId: "" });
                 setClusterErrors({});
                 setIsCreateClusterOpen(true);
@@ -365,12 +476,12 @@ export function BranchesClient({
             </h2>
           </div>
           <span className="text-[11px] font-mono text-neutral-400">
-            Click cluster to scope view
+            Click to filter &bull; Super Admins can update/delete
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
-          {/* "All Clusters" chip */}
+          {/* "All Branches" chip */}
           <div
             onClick={() => handleClusterFilterChange("ALL")}
             className={`p-2.5 rounded border cursor-pointer transition-all ${
@@ -380,7 +491,7 @@ export function BranchesClient({
             }`}
           >
             <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-semibold truncate">All Network Clusters</span>
+              <span className="text-xs font-semibold truncate">All Branches</span>
               <span
                 className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
                   selectedClusterFilter === "ALL"
@@ -388,7 +499,7 @@ export function BranchesClient({
                     : "bg-neutral-200/70 text-neutral-700"
                 }`}
               >
-                {branches.length} Branches
+                {branches.length} Total
               </span>
             </div>
             <p
@@ -400,6 +511,41 @@ export function BranchesClient({
             </p>
           </div>
 
+          {/* "Independent / Standalone" chip */}
+          <div
+            onClick={() => handleClusterFilterChange("INDEPENDENT")}
+            className={`p-2.5 rounded border cursor-pointer transition-all ${
+              selectedClusterFilter === "INDEPENDENT"
+                ? "bg-neutral-900 text-white border-neutral-900 shadow-xs"
+                : "bg-neutral-50/60 hover:bg-neutral-100 text-neutral-800 border-neutral-200"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-semibold truncate flex items-center gap-1">
+                <Layers className="w-3.5 h-3.5 opacity-70" />
+                Standalone Branches
+              </span>
+              <span
+                className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                  selectedClusterFilter === "INDEPENDENT"
+                    ? "bg-neutral-800 text-white"
+                    : "bg-neutral-200/70 text-neutral-700"
+                }`}
+              >
+                {independentBranchesCount} Branches
+              </span>
+            </div>
+            <p
+              className={`text-[11px] font-mono truncate ${
+                selectedClusterFilter === "INDEPENDENT"
+                  ? "text-neutral-300"
+                  : "text-neutral-500"
+              }`}
+            >
+              Not attached to any cluster
+            </p>
+          </div>
+
           {/* Individual Clusters */}
           {clusters.map((cluster) => {
             const isSelected = selectedClusterFilter === cluster.id;
@@ -407,18 +553,18 @@ export function BranchesClient({
               <div
                 key={cluster.id}
                 onClick={() => handleClusterFilterChange(cluster.id)}
-                className={`p-2.5 rounded border cursor-pointer transition-all ${
+                className={`group relative p-2.5 rounded border cursor-pointer transition-all ${
                   isSelected
                     ? "bg-neutral-900 text-white border-neutral-900 shadow-xs"
                     : "bg-neutral-50/60 hover:bg-neutral-100 text-neutral-800 border-neutral-200"
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-semibold truncate" title={cluster.name}>
+                  <span className="text-xs font-semibold truncate pr-2" title={cluster.name}>
                     {cluster.name}
                   </span>
                   <span
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded shrink-0 ${
                       isSelected
                         ? "bg-neutral-800 text-white"
                         : "bg-neutral-200/70 text-neutral-700"
@@ -427,25 +573,58 @@ export function BranchesClient({
                     {cluster._count.branches} Branches
                   </span>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-mono truncate">
-                  <span
-                    className={isSelected ? "text-neutral-400" : "text-neutral-500"}
-                  >
-                    Lead:
-                  </span>
-                  {cluster.clusterManager ? (
+
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <div className="flex items-center gap-1 truncate pr-1">
                     <span
-                      className={`truncate font-medium ${
-                        isSelected ? "text-neutral-100" : "text-neutral-900"
-                      }`}
-                      title={`${cluster.clusterManager.name} (${cluster.clusterManager.employeeId})`}
+                      className={isSelected ? "text-neutral-400" : "text-neutral-500"}
                     >
-                      {cluster.clusterManager.name}
+                      Lead:
                     </span>
-                  ) : (
-                    <span className="text-amber-600 bg-amber-50 px-1 rounded text-[10px] border border-amber-200">
-                      Unassigned
-                    </span>
+                    {cluster.clusterManager ? (
+                      <span
+                        className={`truncate font-medium ${
+                          isSelected ? "text-neutral-100" : "text-neutral-900"
+                        }`}
+                        title={`${cluster.clusterManager.name} (${cluster.clusterManager.employeeId})`}
+                      >
+                        {cluster.clusterManager.name}
+                      </span>
+                    ) : (
+                      <span className="text-amber-600 bg-amber-50 px-1 rounded text-[10px] border border-amber-200">
+                        Unassigned
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Super admin quick action buttons */}
+                  {isSuperAdmin && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => handleOpenEditCluster(cluster, e)}
+                        title="Edit Cluster"
+                        className={`p-1 rounded transition-colors ${
+                          isSelected
+                            ? "hover:bg-neutral-800 text-neutral-300 hover:text-white"
+                            : "hover:bg-neutral-200 text-neutral-500 hover:text-neutral-900"
+                        }`}
+                      >
+                        <Edit2 className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => handleOpenDeleteCluster(cluster, e)}
+                        title="Delete Cluster"
+                        className={`p-1 rounded transition-colors ${
+                          isSelected
+                            ? "hover:bg-red-950 text-red-400 hover:text-red-300"
+                            : "hover:bg-red-50 text-neutral-400 hover:text-red-600"
+                        }`}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -477,7 +656,10 @@ export function BranchesClient({
               onChange={(e) => handleClusterFilterChange(e.target.value)}
               className="px-2.5 py-1.5 text-xs rounded border border-neutral-200 bg-neutral-50/50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-800"
             >
-              <option value="ALL">All Clusters ({clusters.length})</option>
+              <option value="ALL">All Network Branches ({branches.length})</option>
+              <option value="INDEPENDENT">
+                Standalone Branches ({independentBranchesCount})
+              </option>
               {clusters.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c._count.branches})
@@ -535,8 +717,16 @@ export function BranchesClient({
                         <span className="truncate">{branch.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-1.5 text-neutral-600 font-medium">
-                      {branch.cluster.name}
+                    <td className="px-4 py-1.5">
+                      {branch.cluster ? (
+                        <span className="text-neutral-700 font-medium">
+                          {branch.cluster.name}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-mono bg-neutral-100 text-neutral-600 border border-neutral-200">
+                          Standalone
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-1.5">
                       {branch.branchManager ? (
@@ -584,15 +774,25 @@ export function BranchesClient({
                           <Eye className="w-3.5 h-3.5" />
                         </button>
                         {isSuperAdmin && (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditBranch(branch)}
-                            title="Edit branch configuration"
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-700 hover:text-neutral-900 px-2 py-0.5 rounded hover:bg-neutral-100 border border-neutral-200 transition-colors"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                            Edit
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditBranch(branch)}
+                              title="Edit branch configuration"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-700 hover:text-neutral-900 px-2 py-0.5 rounded hover:bg-neutral-100 border border-neutral-200 transition-colors"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingBranch(branch)}
+                              title="Delete branch"
+                              className="p-1 rounded text-neutral-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </td>
@@ -608,12 +808,19 @@ export function BranchesClient({
         </div>
       </div>
 
-      {/* MODAL: CREATE CLUSTER */}
+      {/* MODAL: CREATE / EDIT CLUSTER */}
       <Modal
-        isOpen={isCreateClusterOpen}
-        onClose={() => setIsCreateClusterOpen(false)}
-        title="Create Operational Cluster"
-        description="Establish a regional administrative cluster and designate cluster leadership"
+        isOpen={isCreateClusterOpen || !!editingCluster}
+        onClose={() => {
+          setIsCreateClusterOpen(false);
+          setEditingCluster(null);
+        }}
+        title={editingCluster ? `Edit Cluster: ${editingCluster.name}` : "Create Operational Cluster"}
+        description={
+          editingCluster
+            ? "Update cluster name or reassign cluster leadership"
+            : "Establish a regional administrative cluster and designate cluster leadership"
+        }
       >
         <form onSubmit={handleClusterSubmit} className="space-y-4">
           <div>
@@ -655,6 +862,9 @@ export function BranchesClient({
               {availableCMs.map((cm) => (
                 <option key={cm.id} value={cm.id}>
                   {cm.name} ({cm.employeeId}) &bull; {cm.email}
+                  {editingCluster && cm.managedCluster?.id === editingCluster.id
+                    ? " (Current Lead)"
+                    : ""}
                 </option>
               ))}
             </select>
@@ -671,7 +881,10 @@ export function BranchesClient({
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
             <button
               type="button"
-              onClick={() => setIsCreateClusterOpen(false)}
+              onClick={() => {
+                setIsCreateClusterOpen(false);
+                setEditingCluster(null);
+              }}
               className="px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-medium transition-colors"
             >
               Cancel
@@ -682,10 +895,139 @@ export function BranchesClient({
               className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
             >
               {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Create Cluster
+              {editingCluster ? "Update Cluster" : "Create Cluster"}
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* MODAL: DELETE CLUSTER CONFIRMATION */}
+      <Modal
+        isOpen={!!deletingCluster}
+        onClose={() => setDeletingCluster(null)}
+        title={`Delete Cluster: ${deletingCluster?.name || ""}`}
+        description="Confirm deletion of this administrative cluster"
+      >
+        {deletingCluster && (
+          <div className="space-y-4">
+            <div className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-800 space-y-2">
+              <div className="flex items-center gap-2 font-semibold text-red-900">
+                <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                Are you sure you want to delete this cluster?
+              </div>
+              <p>
+                Cluster <strong>{deletingCluster.name}</strong> will be permanently removed.
+              </p>
+              {deletingCluster._count.branches > 0 && (
+                <div className="pt-2 border-t border-red-200 space-y-2">
+                  <p className="font-medium">
+                    This cluster currently contains{" "}
+                    <strong>{deletingCluster._count.branches} branch(es)</strong>.
+                  </p>
+                  <label className="flex items-center gap-2 text-neutral-900 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={unlinkBranchesOnDelete}
+                      onChange={(e) => setUnlinkBranchesOnDelete(e.target.checked)}
+                      className="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-400"
+                    />
+                    <span>Automatically convert assigned branches to Standalone / Independent</span>
+                  </label>
+                  {!unlinkBranchesOnDelete && (
+                    <p className="text-[11px] text-red-700">
+                      Cannot delete until branches are unlinked or reassigned.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-200">
+              <button
+                type="button"
+                onClick={() => setDeletingCluster(null)}
+                className="px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteCluster}
+                disabled={
+                  isPending ||
+                  (deletingCluster._count.branches > 0 && !unlinkBranchesOnDelete)
+                }
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-red-600 text-white hover:bg-red-700 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
+              >
+                {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Delete Cluster
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* MODAL: DELETE BRANCH CONFIRMATION */}
+      <Modal
+        isOpen={!!deletingBranch}
+        onClose={() => setDeletingBranch(null)}
+        title={`Delete Branch: ${deletingBranch?.code || ""}`}
+        description="Confirm deletion of physical branch location and boundary"
+      >
+        {deletingBranch && (
+          <div className="space-y-4">
+            {deletingBranch._count.users > 0 ? (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-800 space-y-2">
+                <div className="flex items-center gap-2 font-semibold text-red-900">
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                  Cannot Delete Branch With Active Staff
+                </div>
+                <p>
+                  Branch <strong>{deletingBranch.name} ({deletingBranch.code})</strong> has{" "}
+                  <strong>{deletingBranch._count.users} employee(s)</strong> stationed here.
+                </p>
+                <p className="text-[11px] text-red-700">
+                  To preserve records and prevent orphaned profiles, please reassign or transfer
+                  all employees before deleting this branch.
+                </p>
+              </div>
+            ) : (
+              <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-md text-xs text-neutral-800 space-y-2">
+                <div className="flex items-center gap-2 font-semibold text-neutral-900">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                  Permanent Removal Warning
+                </div>
+                <p>
+                  Are you sure you want to permanently delete{" "}
+                  <strong>{deletingBranch.name} ({deletingBranch.code})</strong>?
+                </p>
+                <p className="text-[11px] text-neutral-500 font-mono">
+                  This branch has 0 active employees. Once deleted, its geofence coordinates will
+                  be cleared from the directory.
+                </p>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-200">
+              <button
+                type="button"
+                onClick={() => setDeletingBranch(null)}
+                className="px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteBranch}
+                disabled={isPending || deletingBranch._count.users > 0}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-red-600 text-white hover:bg-red-700 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
+              >
+                {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Delete Branch
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
 
       {/* SLIDE-OVER: ADD / EDIT BRANCH */}
@@ -746,7 +1088,7 @@ export function BranchesClient({
 
           <div>
             <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Parent Cluster <span className="text-red-500">*</span>
+              Parent Cluster <span className="text-neutral-400 font-normal">(Optional)</span>
             </label>
             <select
               value={branchForm.clusterId}
@@ -754,15 +1096,17 @@ export function BranchesClient({
                 setBranchForm({ ...branchForm, clusterId: e.target.value })
               }
               className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-              required
             >
-              <option value="">-- Select Target Cluster --</option>
+              <option value="">None (Standalone / Independent Branch)</option>
               {clusters.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
             </select>
+            <p className="text-[11px] text-neutral-500 font-mono mt-1">
+              Standalone branches operate directly without regional cluster overhead.
+            </p>
             {branchErrors.clusterId && (
               <p className="text-[11px] text-red-600 mt-1">
                 {branchErrors.clusterId}
@@ -956,7 +1300,9 @@ export function BranchesClient({
               </div>
               <div>
                 <span className="text-neutral-500 block text-[11px]">Cluster:</span>
-                <span className="font-semibold text-neutral-900">{viewingBranch.cluster.name}</span>
+                <span className="font-semibold text-neutral-900">
+                  {viewingBranch.cluster?.name || "Independent / Standalone"}
+                </span>
               </div>
               <div>
                 <span className="text-neutral-500 block text-[11px]">Branch Manager:</span>

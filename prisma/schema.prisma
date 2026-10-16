@@ -75,19 +75,21 @@ model Branch {
   id                   String          @id @default(uuid())
   name                 String
   code                 String          @unique
-  clusterId            String
-  cluster              Cluster         @relation(fields: [clusterId], references: [id], onDelete: Restrict)
+  clusterId            String?
+  cluster              Cluster?        @relation(fields: [clusterId], references: [id], onDelete: SetNull)
   branchManagerId      String?         @unique
   branchManager        User?           @relation("BranchHead", fields: [branchManagerId], references: [id])
   latitude             Float
   longitude            Float
   geofenceRadiusMeters Int             @default(100)
+  isHeadOffice         Boolean         @default(false)
   users                User[]          @relation("BranchMembers")
   onDutyRequests       OnDutyRequest[]
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
 
   @@index([clusterId])
+  @@index([isHeadOffice])
   @@map("branches")
 }
 
@@ -99,6 +101,62 @@ model Product {
   createdAt   DateTime @default(now())
 
   @@map("products")
+}
+
+model Department {
+  id               String   @id @default(uuid())
+  name             String   @unique
+  code             String   @unique
+  description      String?
+  departmentHeadId String?  @unique
+  departmentHead   User?    @relation("DepartmentHead", fields: [departmentHeadId], references: [id])
+  users            User[]   @relation("DepartmentMembers")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("departments")
+}
+
+model AppRole {
+  id                   String   @id @default(uuid())
+  name                 String   @unique
+  description          String?
+  isSystem             Boolean  @default(false)
+
+  // Module Permissions (CRUD Matrix)
+  canViewEmployees     Boolean  @default(false)
+  canCreateEmployees   Boolean  @default(false)
+  canEditEmployees     Boolean  @default(false)
+  canDeleteEmployees   Boolean  @default(false)
+
+  canViewBranches      Boolean  @default(false)
+  canCreateBranches    Boolean  @default(false)
+  canEditBranches      Boolean  @default(false)
+  canDeleteBranches    Boolean  @default(false)
+
+  canViewAttendance    Boolean  @default(false)
+  canExportAttendance  Boolean  @default(false)
+  scopeAttendanceAll   Boolean  @default(false)
+
+  canViewLeaves        Boolean  @default(false)
+  canApproveLeaves     Boolean  @default(false)
+  scopeLeavesAll       Boolean  @default(false)
+
+  canViewOnDuty        Boolean  @default(false)
+  canApproveOnDuty     Boolean  @default(false)
+  scopeOnDutyAll       Boolean  @default(false)
+
+  canViewReports       Boolean  @default(false)
+  canExportReports     Boolean  @default(false)
+
+  canManageRoles       Boolean  @default(false)
+  canManageDepartments Boolean  @default(false)
+
+  users                User[]
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@map("app_roles")
 }
 
 model Designation {
@@ -124,13 +182,20 @@ model User {
   branchId      String?
   branch        Branch?     @relation("BranchMembers", fields: [branchId], references: [id], onDelete: SetNull)
   
+  departmentId  String?
+  department    Department? @relation("DepartmentMembers", fields: [departmentId], references: [id], onDelete: SetNull)
+  
+  appRoleId     String?
+  appRole       AppRole?    @relation(fields: [appRoleId], references: [id], onDelete: SetNull)
+
   productId     String?
   product       Product?    @relation(fields: [productId], references: [id], onDelete: SetNull)
   
   status        UserStatus  @default(ACTIVE)
 
-  managedCluster Cluster?   @relation("ClusterHead")
-  managedBranch  Branch?    @relation("BranchHead")
+  managedCluster    Cluster?    @relation("ClusterHead")
+  managedBranch     Branch?     @relation("BranchHead")
+  managedDepartment Department? @relation("DepartmentHead")
 
   attendances            Attendance[]
   onDutyRequests         OnDutyRequest[] @relation("UserOnDutyRequests")
@@ -143,6 +208,8 @@ model User {
   updatedAt DateTime @updatedAt
 
   @@index([branchId])
+  @@index([departmentId])
+  @@index([appRoleId])
   @@index([designationId])
   @@index([productId])
   @@map("users")
@@ -185,6 +252,7 @@ model OnDutyRequest {
   branch             Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
   purpose            String
   destination        String
+  dutyDate           DateTime     @default(now()) @db.Date
   expectedReturnTime DateTime
   status             OnDutyStatus @default(PENDING)
   approvedById       String?
@@ -193,6 +261,7 @@ model OnDutyRequest {
   updatedAt          DateTime     @updatedAt
 
   @@index([branchId, status])
+  @@index([userId, dutyDate])
   @@map("on_duty_requests")
 }
 
