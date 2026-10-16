@@ -54,11 +54,17 @@ interface LeaveApprovalsClientProps {
   userRole: string;
 }
 
-const leaveTypeBadges: Record<LeaveType, string> = {
+const leaveTypeBadges: Record<string, string> = {
   [LeaveType.CASUAL]: "bg-blue-50 text-blue-700 border-blue-200",
   [LeaveType.SICK]: "bg-rose-50 text-rose-700 border-rose-200",
   [LeaveType.EARNED]: "bg-emerald-50 text-emerald-700 border-emerald-200",
   [LeaveType.SHORT_PERMISSION]: "bg-purple-50 text-purple-700 border-purple-200",
+  MATERNITY: "bg-pink-50 text-pink-700 border-pink-200",
+  PATERNITY: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  COMPENSATORY: "bg-teal-50 text-teal-700 border-teal-200",
+  BEREAVEMENT: "bg-stone-50 text-stone-700 border-stone-200",
+  UNPAID: "bg-neutral-100 text-neutral-700 border-neutral-300",
+  SPECIAL: "bg-amber-50 text-amber-700 border-amber-200",
 };
 
 export function LeaveApprovalsClient({

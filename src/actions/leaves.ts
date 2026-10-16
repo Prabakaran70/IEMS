@@ -7,6 +7,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { LeaveStatus, LeaveType, RoleLevel, UserStatus } from "@prisma/client";
 import { resolveLeaveApprover } from "@/lib/leave-routing";
+import { calculateUserLeaveBalances } from "@/lib/leave-settings";
 
 export interface LeaveActionResponse<T = unknown> {
   success: boolean;
@@ -67,6 +68,33 @@ export async function applyLeaveAction(
         error: "End date must be greater than or equal to start date",
         fieldErrors: { endDate: "End date cannot precede start date" },
       };
+    }
+
+    // Dynamic quota balance check from settings
+    const { dynamicBalances } = await calculateUserLeaveBalances(session.user.id);
+    const policy = dynamicBalances.find((b) => b.code === leaveType);
+    const requestedDays = Math.max(
+      1,
+      Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    );
+
+    if (policy) {
+      if (!policy.isActive) {
+        return {
+          success: false,
+          error: `The leave category "${policy.name}" is currently disabled by administrative policy.`,
+        };
+      }
+
+      if (policy.total > 0 && requestedDays > policy.remaining) {
+        return {
+          success: false,
+          error: `Requested leave duration (${requestedDays} ${requestedDays === 1 ? "day" : "days"}) exceeds your available ${policy.name} balance (${policy.remaining} ${policy.remaining === 1 ? "day" : "days"} remaining).`,
+          fieldErrors: {
+            endDate: `Exceeds quota (${policy.remaining} days remaining)`,
+          },
+        };
+      }
     }
 
     // Resolve approver dynamically using multi-tier hierarchy and fallback logic

@@ -24,6 +24,7 @@ import Link from "next/link";
 import { SlideOver } from "@/components/ui/slide-over";
 import { applyLeaveAction, cancelLeaveAction } from "@/actions/leaves";
 import { ApproverPreviewInfo } from "@/lib/leave-routing";
+import { DynamicLeaveBalance } from "@/lib/leave-settings";
 
 export interface PersonalLeaveRecord {
   id: string;
@@ -59,16 +60,23 @@ interface LeavesClientProps {
     roleLevel: RoleLevel;
   };
   balances: LeaveBalances;
+  dynamicLeaveTypes?: DynamicLeaveBalance[];
   approverPreview: ApproverPreviewInfo;
   leaveHistory: PersonalLeaveRecord[];
   pendingApprovalsCount?: number;
 }
 
-const leaveTypeBadges: Record<LeaveType, string> = {
+const leaveTypeBadges: Record<string, string> = {
   [LeaveType.CASUAL]: "bg-blue-50 text-blue-700 border-blue-200",
   [LeaveType.SICK]: "bg-rose-50 text-rose-700 border-rose-200",
   [LeaveType.EARNED]: "bg-emerald-50 text-emerald-700 border-emerald-200",
   [LeaveType.SHORT_PERMISSION]: "bg-purple-50 text-purple-700 border-purple-200",
+  MATERNITY: "bg-pink-50 text-pink-700 border-pink-200",
+  PATERNITY: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  COMPENSATORY: "bg-teal-50 text-teal-700 border-teal-200",
+  BEREAVEMENT: "bg-stone-50 text-stone-700 border-stone-200",
+  UNPAID: "bg-neutral-100 text-neutral-700 border-neutral-300",
+  SPECIAL: "bg-amber-50 text-amber-700 border-amber-200",
 };
 
 const statusBadgeStyles: Record<LeaveStatus, string> = {
@@ -81,12 +89,67 @@ const statusBadgeStyles: Record<LeaveStatus, string> = {
 export function LeavesClient({
   user,
   balances,
+  dynamicLeaveTypes,
   approverPreview,
   leaveHistory,
   pendingApprovalsCount = 0,
 }: LeavesClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+
+  const activeLeaveTypes =
+    dynamicLeaveTypes && dynamicLeaveTypes.length > 0
+      ? dynamicLeaveTypes.filter((d) => d.isActive)
+      : [
+          {
+            id: "casual",
+            code: LeaveType.CASUAL,
+            name: "Casual Leave (CL)",
+            total: balances.casual.total,
+            used: balances.casual.used,
+            remaining: balances.casual.remaining,
+            period: "YEARLY",
+            color: "blue",
+            description: "Available days",
+            isActive: true,
+          },
+          {
+            id: "sick",
+            code: LeaveType.SICK,
+            name: "Sick Leave (SL)",
+            total: balances.sick.total,
+            used: balances.sick.used,
+            remaining: balances.sick.remaining,
+            period: "YEARLY",
+            color: "rose",
+            description: "Available days",
+            isActive: true,
+          },
+          {
+            id: "earned",
+            code: LeaveType.EARNED,
+            name: "Earned Leave (EL)",
+            total: balances.earned.total,
+            used: balances.earned.used,
+            remaining: balances.earned.remaining,
+            period: "YEARLY",
+            color: "emerald",
+            description: "Accrued balance",
+            isActive: true,
+          },
+          {
+            id: "short_permission",
+            code: LeaveType.SHORT_PERMISSION,
+            name: "Short Permission",
+            total: balances.shortPermission.total,
+            used: balances.shortPermission.used,
+            remaining: balances.shortPermission.remaining,
+            period: "MONTHLY",
+            color: "purple",
+            description: "Monthly allowance",
+            isActive: true,
+          },
+        ];
 
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [notification, setNotification] = useState<{
@@ -244,73 +307,48 @@ export function LeavesClient({
 
       {/* 1. LEAVE BALANCE CARDS (TOP STRIP) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {/* Casual Leave */}
-        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-neutral-500 font-bold">
-              Casual Leave (CL)
-            </span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200">
-              {balances.casual.used} used
-            </span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-neutral-900">
-            {balances.casual.remaining}
-            <span className="text-xs text-neutral-400 font-normal ml-1">/ {balances.casual.total}</span>
-          </div>
-          <p className="text-[10px] text-neutral-400 font-mono">Available days</p>
-        </div>
+        {activeLeaveTypes.map((item) => {
+          const colorStyles: Record<string, { bg: string; text: string; border: string }> = {
+            blue: { bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200" },
+            rose: { bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-200" },
+            emerald: { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200" },
+            purple: { bg: "bg-purple-50", text: "text-purple-700", border: "border-purple-200" },
+            amber: { bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200" },
+            pink: { bg: "bg-pink-50", text: "text-pink-700", border: "border-pink-200" },
+            cyan: { bg: "bg-cyan-50", text: "text-cyan-700", border: "border-cyan-200" },
+          };
+          const style = colorStyles[item.color || "blue"] || colorStyles.blue;
 
-        {/* Sick Leave */}
-        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-neutral-500 font-bold">
-              Sick Leave (SL)
-            </span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-rose-50 text-rose-700 border border-rose-200">
-              {balances.sick.used} used
-            </span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-neutral-900">
-            {balances.sick.remaining}
-            <span className="text-xs text-neutral-400 font-normal ml-1">/ {balances.sick.total}</span>
-          </div>
-          <p className="text-[10px] text-neutral-400 font-mono">Available days</p>
-        </div>
-
-        {/* Earned Leave */}
-        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-neutral-500 font-bold">
-              Earned Leave (EL)
-            </span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-              {balances.earned.used} used
-            </span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-neutral-900">
-            {balances.earned.remaining}
-            <span className="text-xs text-neutral-400 font-normal ml-1">/ {balances.earned.total}</span>
-          </div>
-          <p className="text-[10px] text-neutral-400 font-mono">Accrued balance</p>
-        </div>
-
-        {/* Short Permission */}
-        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-neutral-500 font-bold">
-              Short Permission
-            </span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-purple-50 text-purple-700 border border-purple-200">
-              {balances.shortPermission.used} used
-            </span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-neutral-900">
-            {balances.shortPermission.remaining}
-            <span className="text-xs text-neutral-400 font-normal ml-1">/ {balances.shortPermission.total}</span>
-          </div>
-          <p className="text-[10px] text-neutral-400 font-mono">Monthly allowance</p>
-        </div>
+          return (
+            <div
+              key={item.code}
+              className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1 hover:border-neutral-300 transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <span
+                  className="text-[10px] font-mono uppercase text-neutral-500 font-bold truncate max-w-[130px]"
+                  title={item.name}
+                >
+                  {item.name}
+                </span>
+                <span
+                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded border ${style.bg} ${style.text} ${style.border}`}
+                >
+                  {item.used} used
+                </span>
+              </div>
+              <div className="text-2xl font-bold font-mono text-neutral-900">
+                {item.remaining}
+                <span className="text-xs text-neutral-400 font-normal ml-1">
+                  / {item.total}
+                </span>
+              </div>
+              <p className="text-[10px] text-neutral-400 font-mono">
+                {item.period === "MONTHLY" ? "Monthly allowance" : "Available days"}
+              </p>
+            </div>
+          );
+        })}
       </div>
 
       {/* Dynamic Approver Routing Hint Strip */}
@@ -462,18 +500,15 @@ export function LeavesClient({
               className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
               required
             >
-              <option value={LeaveType.CASUAL}>
-                Casual Leave (CL) &bull; {balances.casual.remaining} days remaining
-              </option>
-              <option value={LeaveType.SICK}>
-                Sick Leave (SL) &bull; {balances.sick.remaining} days remaining
-              </option>
-              <option value={LeaveType.EARNED}>
-                Earned Leave (EL) &bull; {balances.earned.remaining} days remaining
-              </option>
-              <option value={LeaveType.SHORT_PERMISSION}>
-                Short Permission &bull; {balances.shortPermission.remaining} remaining this month
-              </option>
+              {activeLeaveTypes.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.name} &bull; {item.remaining}{" "}
+                  {item.period === "MONTHLY"
+                    ? "remaining this month"
+                    : "days remaining"}{" "}
+                  (out of {item.total})
+                </option>
+              ))}
             </select>
           </div>
 
