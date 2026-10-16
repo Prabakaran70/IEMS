@@ -15,6 +15,7 @@ export interface OnDutyActionResponse<T = unknown> {
 }
 
 const requestOnDutySchema = z.object({
+  dutyDate: z.string().optional(),
   purpose: z
     .string()
     .min(2, "Purpose is required")
@@ -29,8 +30,8 @@ const requestOnDutySchema = z.object({
   willPunchOutFromField: z.boolean().default(true),
 });
 
-function parseExpectedReturnDateTime(timeStr: string): Date {
-  const now = new Date();
+function parseExpectedReturnDateTime(timeStr: string, baseDate?: Date): Date {
+  const targetDate = baseDate || new Date();
   const trimmed = timeStr.trim().toUpperCase();
 
   // Handle format like "04:30 PM" or "16:30"
@@ -53,7 +54,15 @@ function parseExpectedReturnDateTime(timeStr: string): Date {
     minutes = parseInt(parts[1], 10) || 0;
   }
 
-  const result = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, 0, 0);
+  const result = new Date(
+    targetDate.getFullYear(),
+    targetDate.getMonth(),
+    targetDate.getDate(),
+    hours,
+    minutes,
+    0,
+    0
+  );
   return result;
 }
 
@@ -75,7 +84,7 @@ export async function requestOnDutyAction(
       return { success: false, error: "Validation failed", fieldErrors };
     }
 
-    const { purpose, destination, expectedReturnTime } = parsed.data;
+    const { purpose, destination, expectedReturnTime, dutyDate: inputDutyDate } = parsed.data;
 
     // Fetch user and branch
     const user = await prisma.user.findUnique({
@@ -90,48 +99,55 @@ export async function requestOnDutyAction(
     if (!user.branchId) {
       return {
         success: false,
-        error: "On-Duty gate passes can only be requested by branch-stationed staff.",
+        error: "On-Duty movement requests can only be made by branch-stationed staff.",
       };
     }
 
-    // Verify employee has already punched in for today
+    // Determine target duty date (default to today if not provided)
     const now = new Date();
     const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-    const todayAttendance = await prisma.attendance.findUnique({
-      where: {
-        userId_date: {
-          userId: user.id,
-          date: todayDate,
+    let targetDutyDate = todayDate;
+    if (inputDutyDate) {
+      const [y, m, d] = inputDutyDate.split("-").map(Number);
+      if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
+        targetDutyDate = new Date(y, m - 1, d);
+      }
+    }
+
+    const isFutureDuty = targetDutyDate.getTime() > todayDate.getTime();
+
+    // If duty is for TODAY, require that the employee has already checked in at the branch
+    if (!isFutureDuty) {
+      const todayAttendance = await prisma.attendance.findUnique({
+        where: {
+          userId_date: {
+            userId: user.id,
+            date: todayDate,
+          },
         },
-      },
-    });
+      });
 
-    if (!todayAttendance || !todayAttendance.punchInTime) {
-      return {
-        success: false,
-        error: "You must punch in at the branch before requesting an On-Duty gate pass.",
-      };
+      if (!todayAttendance || !todayAttendance.punchInTime) {
+        return {
+          success: false,
+          error: "You must punch in at your branch before requesting an intra-day movement pass. For future days, please select Tomorrow or an advance date.",
+        };
+      }
+
+      if (todayAttendance.punchOutTime) {
+        return {
+          success: false,
+          error: "Shift already completed for today. Cannot request movement after punch out.",
+        };
+      }
     }
 
-    if (todayAttendance.punchOutTime) {
-      return {
-        success: false,
-        error: "Shift already completed for today. Cannot request movement after punch out.",
-      };
-    }
-
-    // Check for existing pending or approved On-Duty requests today
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-    const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-
+    // Check for existing pending or approved On-Duty requests for this duty date
     const existingRequest = await prisma.onDutyRequest.findFirst({
       where: {
         userId: user.id,
-        createdAt: {
-          gte: todayStart,
-          lte: todayEnd,
-        },
+        dutyDate: targetDutyDate,
         status: {
           in: [OnDutyStatus.PENDING, OnDutyStatus.APPROVED],
         },
@@ -139,13 +155,14 @@ export async function requestOnDutyAction(
     });
 
     if (existingRequest) {
+      const dateLabel = isFutureDuty ? targetDutyDate.toLocaleDateString() : "today";
       return {
         success: false,
-        error: `You already have an active movement pass (${existingRequest.status}) for ${existingRequest.destination}.`,
+        error: `You already have an active movement request (${existingRequest.status}) for ${dateLabel}.`,
       };
     }
 
-    const expectedReturnDateTime = parseExpectedReturnDateTime(expectedReturnTime);
+    const expectedReturnDateTime = parseExpectedReturnDateTime(expectedReturnTime, targetDutyDate);
 
     const onDutyRequest = await prisma.onDutyRequest.create({
       data: {
@@ -153,6 +170,7 @@ export async function requestOnDutyAction(
         branchId: user.branchId,
         purpose,
         destination,
+        dutyDate: targetDutyDate,
         expectedReturnTime: expectedReturnDateTime,
         status: OnDutyStatus.PENDING,
       },
@@ -201,11 +219,18 @@ export async function approveOnDutyAction(
 
     const { roleLevel } = session.user;
 
-    // Check permissions: only BRANCH_MANAGER, CLUSTER_MANAGER, or SUPER_ADMIN
+    // Super Admin has executive audit privileges only; Branch Managers authorize field passes
+    if (roleLevel === RoleLevel.SUPER_ADMIN) {
+      return {
+        success: false,
+        error: "Super Admin has Executive Audit privileges only. Movement approvals are governed by Branch Managers.",
+      };
+    }
+
+    // Check permissions: only BRANCH_MANAGER or CLUSTER_MANAGER
     if (
       roleLevel !== RoleLevel.BRANCH_MANAGER &&
-      roleLevel !== RoleLevel.CLUSTER_MANAGER &&
-      roleLevel !== RoleLevel.SUPER_ADMIN
+      roleLevel !== RoleLevel.CLUSTER_MANAGER
     ) {
       return {
         success: false,
@@ -291,10 +316,17 @@ export async function rejectOnDutyAction(
 
     const { roleLevel } = session.user;
 
+    // Super Admin has executive audit privileges only; Branch Managers authorize field passes
+    if (roleLevel === RoleLevel.SUPER_ADMIN) {
+      return {
+        success: false,
+        error: "Super Admin has Executive Audit privileges only. Movement declinings are governed by Branch Managers.",
+      };
+    }
+
     if (
       roleLevel !== RoleLevel.BRANCH_MANAGER &&
-      roleLevel !== RoleLevel.CLUSTER_MANAGER &&
-      roleLevel !== RoleLevel.SUPER_ADMIN
+      roleLevel !== RoleLevel.CLUSTER_MANAGER
     ) {
       return {
         success: false,

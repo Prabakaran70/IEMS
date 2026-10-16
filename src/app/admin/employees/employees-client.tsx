@@ -49,6 +49,18 @@ interface ProductOption {
   name: string;
 }
 
+interface DepartmentOption {
+  id: string;
+  name: string;
+  code: string;
+}
+
+interface AppRoleOption {
+  id: string;
+  name: string;
+  isSystem: boolean;
+}
+
 interface EmployeeItem {
   id: string;
   employeeId: string;
@@ -62,16 +74,28 @@ interface EmployeeItem {
     title: string;
     roleLevel: RoleLevel;
   };
+  departmentId?: string | null;
+  department?: {
+    id: string;
+    name: string;
+    code: string;
+  } | null;
+  appRoleId?: string | null;
+  appRole?: {
+    id: string;
+    name: string;
+  } | null;
   branchId: string | null;
   branch: {
     id: string;
     name: string;
     code: string;
-    clusterId: string;
+    isHeadOffice?: boolean | null;
+    clusterId: string | null;
     cluster: {
       id: string;
       name: string;
-    };
+    } | null;
   } | null;
   managedCluster: {
     id: string;
@@ -84,11 +108,26 @@ interface EmployeeItem {
   } | null;
 }
 
+interface BranchOption {
+  id: string;
+  name: string;
+  code: string;
+  isHeadOffice?: boolean;
+  clusterId: string | null;
+  cluster: {
+    id: string;
+    name: string;
+  } | null;
+}
+
 interface EmployeesClientProps {
   employees: EmployeeItem[];
   designations: DesignationOption[];
   clusters: ClusterOption[];
+  branches: BranchOption[];
   products: ProductOption[];
+  departments: DepartmentOption[];
+  appRoles: AppRoleOption[];
   nextSuggestedEmpId: string;
   isSuperAdmin: boolean;
 }
@@ -110,7 +149,10 @@ export function EmployeesClient({
   employees,
   designations,
   clusters,
+  branches,
   products,
+  departments,
+  appRoles,
   nextSuggestedEmpId,
   isSuperAdmin,
 }: EmployeesClientProps) {
@@ -143,6 +185,9 @@ export function EmployeesClient({
     email: string;
     phone: string;
     password: string;
+    locationType: "HQ" | "BRANCH";
+    departmentId: string;
+    appRoleId: string;
     designationId: string;
     branchId: string;
     clusterId: string;
@@ -154,6 +199,9 @@ export function EmployeesClient({
     email: "",
     phone: "",
     password: "Password123!",
+    locationType: "BRANCH",
+    departmentId: "",
+    appRoleId: "",
     designationId: designations[0]?.id || "",
     branchId: "",
     clusterId: clusters[0]?.id || "",
@@ -168,6 +216,9 @@ export function EmployeesClient({
     name: string;
     email: string;
     phone: string;
+    locationType: "HQ" | "BRANCH";
+    departmentId: string;
+    appRoleId: string;
     designationId: string;
     branchId: string;
     clusterId: string;
@@ -177,6 +228,9 @@ export function EmployeesClient({
     name: "",
     email: "",
     phone: "",
+    locationType: "BRANCH",
+    departmentId: "",
+    appRoleId: "",
     designationId: "",
     branchId: "",
     clusterId: "",
@@ -188,8 +242,10 @@ export function EmployeesClient({
   // Dynamic branch list for cluster filter
   const availableBranchesForFilter =
     clusterFilter === "ALL"
-      ? clusters.flatMap((c) => c.branches)
-      : clusters.find((c) => c.id === clusterFilter)?.branches || [];
+      ? branches
+      : clusterFilter === "INDEPENDENT"
+      ? branches.filter((b) => !b.clusterId)
+      : branches.filter((b) => b.clusterId === clusterFilter);
 
   // Update URL search parameters
   const updateParams = (updates: Record<string, string>) => {
@@ -218,7 +274,9 @@ export function EmployeesClient({
   const filteredEmployees = employees.filter((emp) => {
     // Cluster check: either through branch.clusterId or managedCluster.id
     const empClusterId = emp.branch?.clusterId || emp.managedCluster?.id || null;
-    if (clusterFilter !== "ALL" && empClusterId !== clusterFilter) {
+    if (clusterFilter === "INDEPENDENT") {
+      if (emp.branch?.clusterId || emp.managedCluster) return false;
+    } else if (clusterFilter !== "ALL" && empClusterId !== clusterFilter) {
       return false;
     }
 
@@ -274,7 +332,7 @@ export function EmployeesClient({
       e.designation.roleLevel,
       e.branch?.code || "",
       `"${e.branch?.name || ""}"`,
-      `"${e.branch?.cluster.name || e.managedCluster?.name || "HQ"}"`,
+      `"${e.branch?.cluster?.name || e.managedCluster?.name || (e.branch ? "Independent" : "HQ")}"`,
       `"${e.product?.name || "N/A"}"`,
       e.status,
     ]);
@@ -307,22 +365,30 @@ export function EmployeesClient({
   );
   const editRoleLevel = selectedEditDesignation?.roleLevel || RoleLevel.BRANCH_STAFF;
 
-  // All branches flattened for dropdowns
-  const allBranches = clusters.flatMap((c) =>
-    c.branches.map((b) => ({ ...b, clusterName: c.name }))
-  );
+  // All branches for dropdowns (includes standalone and clustered branches)
+  const allBranches = branches.map((b) => ({
+    id: b.id,
+    name: b.name,
+    code: b.code,
+    clusterId: b.clusterId,
+    clusterName: b.cluster?.name || "Standalone",
+  }));
 
   // Open Onboard Slide-over
   const handleOpenOnboard = () => {
     const defaultDes = designations[0]?.id || "";
+    const hqBranch = branches.find((b) => b.isHeadOffice || b.code === "HQ-001");
     setOnboardForm({
       name: "",
       employeeId: nextSuggestedEmpId,
       email: "",
       phone: "",
       password: "Password123!",
+      locationType: "BRANCH",
+      departmentId: "",
+      appRoleId: "",
       designationId: defaultDes,
-      branchId: allBranches[0]?.id || "",
+      branchId: allBranches.find((b) => b.id !== hqBranch?.id)?.id || allBranches[0]?.id || "",
       clusterId: clusters[0]?.id || "",
       productId: "",
       status: UserStatus.ACTIVE,
@@ -335,10 +401,18 @@ export function EmployeesClient({
   // Open Edit / Transfer Modal
   const handleOpenEdit = (emp: EmployeeItem) => {
     setEditingEmployee(emp);
+    const isHq = Boolean(
+      emp.departmentId ||
+      emp.branch?.isHeadOffice ||
+      emp.branch?.code === "HQ-001"
+    );
     setEditForm({
       name: emp.name,
       email: emp.email,
       phone: emp.phone || "",
+      locationType: isHq ? "HQ" : "BRANCH",
+      departmentId: emp.departmentId || "",
+      appRoleId: emp.appRoleId || "",
       designationId: emp.designationId,
       branchId: emp.branchId || allBranches[0]?.id || "",
       clusterId: emp.managedCluster?.id || emp.branch?.clusterId || clusters[0]?.id || "",
@@ -356,9 +430,22 @@ export function EmployeesClient({
     setServerFeedback(null);
 
     startTransition(async () => {
+      const hqBranch = branches.find((b) => b.isHeadOffice || b.code === "HQ-001");
+      const isHq = onboardForm.locationType === "HQ";
+
       const payload = {
-        ...onboardForm,
+        name: onboardForm.name,
+        employeeId: onboardForm.employeeId,
+        email: onboardForm.email,
+        phone: onboardForm.phone,
         password: useDefaultPassword ? "Password123!" : onboardForm.password,
+        designationId: onboardForm.designationId,
+        departmentId: isHq ? onboardForm.departmentId || null : null,
+        appRoleId: onboardForm.appRoleId || null,
+        branchId: isHq ? (hqBranch?.id || null) : onboardForm.branchId || null,
+        clusterId: !isHq ? onboardForm.clusterId || null : null,
+        productId: !isHq ? onboardForm.productId || null : null,
+        status: onboardForm.status,
       };
 
       const res = await createEmployeeAction(payload);
@@ -385,9 +472,21 @@ export function EmployeesClient({
     setServerFeedback(null);
 
     startTransition(async () => {
+      const hqBranch = branches.find((b) => b.isHeadOffice || b.code === "HQ-001");
+      const isHq = editForm.locationType === "HQ";
+
       const payload = {
         id: editingEmployee.id,
-        ...editForm,
+        name: editForm.name,
+        email: editForm.email,
+        phone: editForm.phone,
+        designationId: editForm.designationId,
+        departmentId: isHq ? editForm.departmentId || null : null,
+        appRoleId: editForm.appRoleId || null,
+        branchId: isHq ? (hqBranch?.id || null) : editForm.branchId || null,
+        clusterId: !isHq ? editForm.clusterId || null : null,
+        productId: !isHq ? editForm.productId || null : null,
+        status: editForm.status,
       };
 
       const res = await updateEmployeeAction(payload);
@@ -513,6 +612,7 @@ export function EmployeesClient({
               className="w-full px-2.5 py-1.5 text-xs rounded border border-neutral-200 bg-neutral-50/50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-800"
             >
               <option value="ALL">All Clusters ({clusters.length})</option>
+              <option value="INDEPENDENT">Standalone Branches</option>
               {clusters.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -638,7 +738,12 @@ export function EmployeesClient({
                       </div>
                     </td>
                     <td className="px-4 py-1.5 font-medium text-neutral-800">
-                      {emp.designation.title}
+                      <div>{emp.designation.title}</div>
+                      {emp.appRole && (
+                        <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-[#087443]/10 text-[#087443] border border-[#087443]/20">
+                          {emp.appRole.name}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-1.5">
                       <span
@@ -650,7 +755,19 @@ export function EmployeesClient({
                       </span>
                     </td>
                     <td className="px-4 py-1.5 text-neutral-700">
-                      {emp.branch ? (
+                      {emp.department ? (
+                        <div>
+                          <div className="flex items-center gap-1">
+                            <span className="font-mono font-bold text-xs text-[#087443]">
+                              [{emp.department.code}]
+                            </span>
+                            <span className="font-semibold text-neutral-900 truncate max-w-[130px]">
+                              {emp.department.name}
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-neutral-400 font-mono">Head Office (HQ)</span>
+                        </div>
+                      ) : emp.branch ? (
                         <div className="flex items-center gap-1">
                           <span className="font-mono font-medium text-neutral-900">
                             {emp.branch.code}
@@ -663,10 +780,15 @@ export function EmployeesClient({
                       )}
                     </td>
                     <td className="px-4 py-1.5 text-neutral-600 font-medium">
-                      {emp.branch?.cluster.name ||
-                        emp.managedCluster?.name || (
+                      {emp.branch?.cluster?.name ||
+                        emp.managedCluster?.name ||
+                        (emp.branch ? (
+                          <span className="inline-flex items-center rounded px-1.5 py-0.2 text-[10px] font-mono bg-neutral-100 text-neutral-600 border border-neutral-200">
+                            Independent
+                          </span>
+                        ) : (
                           <span className="text-neutral-400 font-mono text-[11px]">HQ Root</span>
-                        )}
+                        ))}
                     </td>
                     <td className="px-4 py-1.5">
                       {emp.product ? (
@@ -870,9 +992,64 @@ export function EmployeesClient({
           {/* Section: Role & Organization Configuration */}
           <div>
             <h4 className="text-xs font-bold text-neutral-900 uppercase tracking-tight mb-2.5 pb-1 border-b border-neutral-200">
-              2. Role & Hierarchy Placement
+              2. Placement & Access Governance
             </h4>
             <div className="space-y-3">
+              {/* Organizational Placement: Branch vs Corporate HQ */}
+              <div>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  Organizational Placement <span className="text-red-500">*</span>
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOnboardForm((prev) => ({
+                        ...prev,
+                        locationType: "BRANCH",
+                      }))
+                    }
+                    className={`p-2.5 rounded-lg border text-left transition-all ${
+                      onboardForm.locationType === "BRANCH"
+                        ? "border-[#087443] bg-[#087443]/5 text-[#087443] ring-1 ring-[#087443]"
+                        : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-bold text-xs">
+                      <Building2 className="w-3.5 h-3.5" />
+                      Field Branch
+                    </div>
+                    <p className="text-[10px] text-neutral-500 mt-0.5">
+                      Physical branch network & regional clusters
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOnboardForm((prev) => ({
+                        ...prev,
+                        locationType: "HQ",
+                      }))
+                    }
+                    className={`p-2.5 rounded-lg border text-left transition-all ${
+                      onboardForm.locationType === "HQ"
+                        ? "border-[#087443] bg-[#087443]/5 text-[#087443] ring-1 ring-[#087443]"
+                        : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-bold text-xs">
+                      <Layers className="w-3.5 h-3.5" />
+                      Head Office (HQ)
+                    </div>
+                    <p className="text-[10px] text-neutral-500 mt-0.5">
+                      Corporate divisions (HR, Finance, Operations, IT)
+                    </p>
+                  </button>
+                </div>
+              </div>
+
+              {/* Designation Selection */}
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 mb-1">
                   Designation <span className="text-red-500">*</span>
@@ -907,109 +1084,167 @@ export function EmployeesClient({
                 )}
               </div>
 
-              {/* Branch Selection: Visible & required ONLY IF roleLevel is BRANCH_MANAGER or BRANCH_STAFF */}
-              {(onboardRoleLevel === RoleLevel.BRANCH_MANAGER ||
-                onboardRoleLevel === RoleLevel.BRANCH_STAFF) && (
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                    Stationed Branch <span className="text-red-500">*</span>
+              {/* Dynamic Role (RBAC) */}
+              <div>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                  Dynamic Role & Permissions (RBAC)
+                </label>
+                <select
+                  value={onboardForm.appRoleId}
+                  onChange={(e) =>
+                    setOnboardForm({
+                      ...onboardForm,
+                      appRoleId: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                >
+                  <option value="">-- Inherit Standard Role Defaults --</option>
+                  {appRoles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name} {r.isSystem ? "(System)" : "(Custom)"}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-neutral-500 font-mono mt-1">
+                  Assign dynamic module authorities (CRUD) configured in Roles & Access.
+                </p>
+              </div>
+
+              {/* If Head Office: Corporate Department Selector */}
+              {onboardForm.locationType === "HQ" && (
+                <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 space-y-1.5">
+                  <label className="block text-xs font-semibold text-neutral-800">
+                    Corporate Department <span className="text-red-500">*</span>
                   </label>
                   <select
-                    value={onboardForm.branchId}
+                    value={onboardForm.departmentId}
                     onChange={(e) =>
                       setOnboardForm({
                         ...onboardForm,
-                        branchId: e.target.value,
+                        departmentId: e.target.value,
                       })
                     }
                     className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
                     required
                   >
-                    <option value="">-- Select Assigned Branch --</option>
-                    {allBranches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.code} - {b.name} ({b.clusterName})
+                    <option value="">-- Select Corporate Department --</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        [{d.code}] {d.name}
                       </option>
                     ))}
                   </select>
-                  <p className="text-[11px] text-neutral-500 font-mono mt-1">
-                    Required for Branch Managers and Branch Staff personnel.
+                  <p className="text-[11px] text-neutral-500 font-mono">
+                    Stationed at Head Office (HQ-001) mapped to this department.
                   </p>
-                  {onboardErrors.branchId && (
+                  {onboardErrors.departmentId && (
                     <p className="text-[11px] text-red-600 mt-1">
-                      {onboardErrors.branchId}
+                      {onboardErrors.departmentId}
                     </p>
                   )}
                 </div>
               )}
 
-              {/* Cluster Selection: Visible & required ONLY IF roleLevel is CLUSTER_MANAGER */}
-              {onboardRoleLevel === RoleLevel.CLUSTER_MANAGER && (
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                    Assigned Cluster <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={onboardForm.clusterId}
-                    onChange={(e) =>
-                      setOnboardForm({
-                        ...onboardForm,
-                        clusterId: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                    required
-                  >
-                    <option value="">-- Select Regional Cluster --</option>
-                    {clusters.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[11px] text-neutral-500 font-mono mt-1">
-                    Required for regional Cluster Managers.
-                  </p>
-                  {onboardErrors.clusterId && (
-                    <p className="text-[11px] text-red-600 mt-1">
-                      {onboardErrors.clusterId}
-                    </p>
-                  )}
-                </div>
-              )}
+              {/* If Field Branch: Branch Selection */}
+              {onboardForm.locationType === "BRANCH" && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Stationed Branch{" "}
+                      {(onboardRoleLevel === RoleLevel.BRANCH_MANAGER ||
+                        onboardRoleLevel === RoleLevel.BRANCH_STAFF) && (
+                        <span className="text-red-500">*</span>
+                      )}
+                    </label>
+                    <select
+                      value={onboardForm.branchId}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          branchId: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      required={
+                        onboardRoleLevel === RoleLevel.BRANCH_MANAGER ||
+                        onboardRoleLevel === RoleLevel.BRANCH_STAFF
+                      }
+                    >
+                      <option value="">-- Select Assigned Branch --</option>
+                      {allBranches
+                        .filter((b) => b.code !== "HQ-001")
+                        .map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.code} - {b.name} ({b.clusterName})
+                          </option>
+                        ))}
+                    </select>
+                    {onboardErrors.branchId && (
+                      <p className="text-[11px] text-red-600 mt-1">
+                        {onboardErrors.branchId}
+                      </p>
+                    )}
+                  </div>
 
-              {/* Product Selection: Visible for branch staff to link them to lines of business */}
-              {onboardRoleLevel === RoleLevel.BRANCH_STAFF && (
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                    Assigned Line of Business / Product
-                  </label>
-                  <select
-                    value={onboardForm.productId}
-                    onChange={(e) =>
-                      setOnboardForm({
-                        ...onboardForm,
-                        productId: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                  >
-                    <option value="">-- General / Multi-Product --</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[11px] text-neutral-500 font-mono mt-1">
-                    Links staff member to specific portfolio (e.g. Gold Loan, Microfinance).
-                  </p>
-                  {onboardErrors.productId && (
-                    <p className="text-[11px] text-red-600 mt-1">
-                      {onboardErrors.productId}
-                    </p>
+                  {/* Cluster Selection: Visible if roleLevel is CLUSTER_MANAGER */}
+                  {onboardRoleLevel === RoleLevel.CLUSTER_MANAGER && (
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                        Assigned Cluster <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={onboardForm.clusterId}
+                        onChange={(e) =>
+                          setOnboardForm({
+                            ...onboardForm,
+                            clusterId: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                        required
+                      >
+                        <option value="">-- Select Regional Cluster --</option>
+                        {clusters.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                      {onboardErrors.clusterId && (
+                        <p className="text-[11px] text-red-600 mt-1">
+                          {onboardErrors.clusterId}
+                        </p>
+                      )}
+                    </div>
                   )}
-                </div>
+
+                  {/* Product Selection */}
+                  {onboardRoleLevel === RoleLevel.BRANCH_STAFF && (
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                        Assigned Line of Business / Product
+                      </label>
+                      <select
+                        value={onboardForm.productId}
+                        onChange={(e) =>
+                          setOnboardForm({
+                            ...onboardForm,
+                            productId: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      >
+                        <option value="">-- General / Multi-Product --</option>
+                        {products.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </>
               )}
 
               {/* Status Toggle */}
@@ -1146,6 +1381,54 @@ export function EmployeesClient({
             </div>
           </div>
 
+          {/* Organizational Placement: Branch vs Corporate HQ */}
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              Organizational Placement <span className="text-red-500">*</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setEditForm((prev) => ({
+                    ...prev,
+                    locationType: "BRANCH",
+                  }))
+                }
+                className={`p-2 rounded-lg border text-left transition-all ${
+                  editForm.locationType === "BRANCH"
+                    ? "border-[#087443] bg-[#087443]/5 text-[#087443] ring-1 ring-[#087443]"
+                    : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-bold text-xs">
+                  <Building2 className="w-3.5 h-3.5" />
+                  Field Branch
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setEditForm((prev) => ({
+                    ...prev,
+                    locationType: "HQ",
+                  }))
+                }
+                className={`p-2 rounded-lg border text-left transition-all ${
+                  editForm.locationType === "HQ"
+                    ? "border-[#087443] bg-[#087443]/5 text-[#087443] ring-1 ring-[#087443]"
+                    : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-bold text-xs">
+                  <Layers className="w-3.5 h-3.5" />
+                  Head Office (HQ)
+                </div>
+              </button>
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-neutral-700 mb-1">
               Designation
@@ -1165,57 +1448,110 @@ export function EmployeesClient({
             </select>
           </div>
 
-          {/* Transfer Branch Section */}
-          <div className="p-3 bg-neutral-50 rounded-md border border-neutral-200 space-y-2">
-            <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-neutral-600" />
-              Branch Assignment & Personnel Transfer
-            </span>
+          {/* Dynamic Role & Access Rights */}
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1">
+              Dynamic Role & Permissions (RBAC)
+            </label>
             <select
-              value={editForm.branchId}
+              value={editForm.appRoleId}
               onChange={(e) =>
-                setEditForm({ ...editForm, branchId: e.target.value })
+                setEditForm({ ...editForm, appRoleId: e.target.value })
               }
               className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
             >
-              <option value="">-- HQ / None --</option>
-              {allBranches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.code} - {b.name} ({b.clusterName})
+              <option value="">-- Inherit Standard Role Defaults --</option>
+              {appRoles.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name} {r.isSystem ? "(System)" : "(Custom)"}
                 </option>
               ))}
             </select>
-            <p className="text-[11px] text-neutral-500 font-mono">
-              Transferring branch reassigns location membership immediately. Historical attendance records and leaves remain strictly preserved.
-            </p>
-            {editErrors.branchId && (
-              <p className="text-[11px] text-red-600 mt-1">
-                {editErrors.branchId}
-              </p>
-            )}
           </div>
 
-          {/* Line of Business */}
-          {editRoleLevel === RoleLevel.BRANCH_STAFF && (
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Product Line
+          {/* If Head Office: Corporate Department Selector */}
+          {editForm.locationType === "HQ" && (
+            <div className="p-3 bg-neutral-50 rounded-md border border-neutral-200 space-y-1.5">
+              <label className="block text-xs font-bold text-neutral-900">
+                Corporate Department <span className="text-red-500">*</span>
               </label>
               <select
-                value={editForm.productId}
+                value={editForm.departmentId}
                 onChange={(e) =>
-                  setEditForm({ ...editForm, productId: e.target.value })
+                  setEditForm({ ...editForm, departmentId: e.target.value })
                 }
                 className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
               >
-                <option value="">-- None / General --</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
+                <option value="">-- Select Corporate Department --</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    [{d.code}] {d.name}
                   </option>
                 ))}
               </select>
+              <p className="text-[11px] text-neutral-500 font-mono">
+                Assigned to Corporate Head Office under this internal department.
+              </p>
             </div>
+          )}
+
+          {/* If Field Branch: Branch & Product Transfer */}
+          {editForm.locationType === "BRANCH" && (
+            <>
+              <div className="p-3 bg-neutral-50 rounded-md border border-neutral-200 space-y-2">
+                <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-neutral-600" />
+                  Branch Assignment & Personnel Transfer
+                </span>
+                <select
+                  value={editForm.branchId}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, branchId: e.target.value })
+                  }
+                  className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                >
+                  <option value="">-- Select Assigned Branch --</option>
+                  {allBranches
+                    .filter((b) => b.code !== "HQ-001")
+                    .map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.code} - {b.name} ({b.clusterName})
+                      </option>
+                    ))}
+                </select>
+                <p className="text-[11px] text-neutral-500 font-mono">
+                  Transferring branch reassigns location membership immediately. Historical attendance records and leaves remain strictly preserved.
+                </p>
+                {editErrors.branchId && (
+                  <p className="text-[11px] text-red-600 mt-1">
+                    {editErrors.branchId}
+                  </p>
+                )}
+              </div>
+
+              {/* Line of Business */}
+              {editRoleLevel === RoleLevel.BRANCH_STAFF && (
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Product Line
+                  </label>
+                  <select
+                    value={editForm.productId}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, productId: e.target.value })
+                    }
+                    className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  >
+                    <option value="">-- None / General --</option>
+                    {products.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </>
           )}
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">

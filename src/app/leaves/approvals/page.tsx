@@ -105,6 +105,7 @@ export default async function LeaveApprovalsPage() {
       <LeaveApprovalsClient
         pendingLeaves={enrichedLeaves}
         userRole={session.user.designationTitle}
+        isReadOnly={roleLevel === RoleLevel.SUPER_ADMIN}
       />
     </AppShell>
   );

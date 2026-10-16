@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { AttendanceStatus, AttendanceType } from "@prisma/client";
 import {
   Calendar,
@@ -12,8 +12,10 @@ import {
   AlertTriangle,
   XCircle,
   Clock3,
+  Loader2,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import { resolveAttendanceAddressAction } from "@/actions/attendance";
 
 export interface AttendanceRecordItem {
   id: string;
@@ -48,6 +50,53 @@ export function AttendanceHistory({ records }: AttendanceHistoryProps) {
     record: AttendanceRecordItem;
     type: "IN" | "OUT";
   } | null>(null);
+
+  const [resolvedAddress, setResolvedAddress] = useState<string | null>(null);
+  const [isResolvingAddress, setIsResolvingAddress] = useState(false);
+
+  useEffect(() => {
+    if (!selectedAudit) {
+      setResolvedAddress(null);
+      return;
+    }
+
+    const currentAddr =
+      selectedAudit.type === "IN"
+        ? selectedAudit.record.punchInAddress
+        : selectedAudit.record.punchOutAddress;
+
+    if (currentAddr && !currentAddr.includes("Perimeter") && !currentAddr.match(/^[-+]?[0-9]*\.?[0-9]+,\s*[-+]?[0-9]*\.?[0-9]+$/)) {
+      setResolvedAddress(currentAddr);
+      return;
+    }
+
+    const lat =
+      selectedAudit.type === "IN"
+        ? selectedAudit.record.punchInLat
+        : selectedAudit.record.punchOutLat;
+    const lng =
+      selectedAudit.type === "IN"
+        ? selectedAudit.record.punchInLng
+        : selectedAudit.record.punchOutLng;
+
+    if (lat && lng) {
+      setIsResolvingAddress(true);
+      resolveAttendanceAddressAction(
+        selectedAudit.record.id,
+        selectedAudit.type,
+        lat,
+        lng
+      )
+        .then((res) => {
+          if (res?.address) {
+            setResolvedAddress(res.address);
+          }
+        })
+        .finally(() => {
+          setIsResolvingAddress(false);
+        });
+    }
+  }, [selectedAudit]);
 
   const formatTime = (val: Date | string | null | undefined) => {
     if (!val) return "—";
@@ -256,10 +305,24 @@ export function AttendanceHistory({ records }: AttendanceHistoryProps) {
                 </span>
               </div>
 
-              <div className="flex items-center justify-between pb-1.5 border-b border-neutral-200">
+              {/* Physical Street Address / Landmark */}
+              <div className="flex flex-col gap-1 pb-1.5 border-b border-neutral-200">
+                <span className="text-neutral-500">Physical Location:</span>
+                <div className="text-neutral-900 font-sans font-medium text-xs flex items-start gap-1.5 leading-snug bg-white p-2 rounded border border-neutral-200">
+                  <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                  {isResolvingAddress ? (
+                    <span className="text-neutral-400 italic font-mono flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" /> Resolving verified street address...
+                    </span>
+                  ) : (
+                    <span>{resolvedAddress || "Verified within branch perimeter"}</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pb-1.5 border-b border-neutral-200 text-[11px]">
                 <span className="text-neutral-500">GPS Coordinates:</span>
-                <span className="text-neutral-900 font-bold flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-neutral-600" />
+                <span className="text-neutral-600 font-mono">
                   {selectedAudit.type === "IN"
                     ? `${selectedAudit.record.punchInLat.toFixed(6)}, ${selectedAudit.record.punchInLng.toFixed(6)}`
                     : `${selectedAudit.record.punchOutLat?.toFixed(6) || "—"}, ${selectedAudit.record.punchOutLng?.toFixed(6) || "—"}`}

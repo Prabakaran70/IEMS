@@ -32,10 +32,10 @@ function parseDateOnly(str: string): Date {
     const year = parseInt(parts[0], 10);
     const month = parseInt(parts[1], 10) - 1;
     const day = parseInt(parts[2], 10);
-    return new Date(year, month, day);
+    return new Date(Date.UTC(year, month, day));
   }
   const d = new Date(str);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
 }
 
 export async function applyLeaveAction(
@@ -135,11 +135,18 @@ export async function approveLeaveAction(
       };
     }
 
-    // Verification: actor must be assigned approver OR Super Admin
-    const isApprover = leave.currentApproverId === session.user.id;
-    const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
+    // Super Admin has executive oversight only; operational managers process approvals
+    if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
+      return {
+        success: false,
+        error: "Super Admin has Executive Audit privileges only. Approvals are governed by operational managers.",
+      };
+    }
 
-    if (!isApprover && !isSuperAdmin) {
+    // Verification: actor must be assigned approver
+    const isApprover = leave.currentApproverId === session.user.id;
+
+    if (!isApprover) {
       return {
         success: false,
         error: "Unauthorized: You are not authorized to approve this leave request.",
@@ -224,10 +231,17 @@ export async function rejectLeaveAction(
       };
     }
 
-    const isApprover = leave.currentApproverId === session.user.id;
-    const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
+    // Super Admin has executive oversight only; operational managers process rejections
+    if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
+      return {
+        success: false,
+        error: "Super Admin has Executive Audit privileges only. Rejections are governed by operational managers.",
+      };
+    }
 
-    if (!isApprover && !isSuperAdmin) {
+    const isApprover = leave.currentApproverId === session.user.id;
+
+    if (!isApprover) {
       return {
         success: false,
         error: "Unauthorized: You are not authorized to reject this leave request.",

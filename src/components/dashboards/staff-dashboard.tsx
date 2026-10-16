@@ -22,7 +22,7 @@ interface StaffDashboardProps {
 
 export async function StaffDashboard({ user }: StaffDashboardProps) {
   const now = new Date();
-  const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 
   // Past 30 days start date
   const thirtyDaysAgo = new Date();
@@ -147,6 +147,14 @@ export async function StaffDashboard({ user }: StaffDashboardProps) {
   const leaveDays = calendarDays.filter((c) => c.status === "LEAVE").length;
   const absentDays = calendarDays.filter((c) => c.status === "ABSENT").length;
 
+  // Find if user has an approved leave today
+  const todayDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const todayApprovedLeave = pastLeaves.find((lv) => {
+    const s = new Date(lv.startDate).toISOString().split("T")[0];
+    const e = new Date(lv.endDate).toISOString().split("T")[0];
+    return todayDateStr >= s && todayDateStr <= e;
+  });
+
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Employee Top Banner */}
@@ -180,6 +188,13 @@ export async function StaffDashboard({ user }: StaffDashboardProps) {
           punchOutAddress: todayAttendance.punchOutAddress,
           type: todayAttendance.type,
           status: todayAttendance.status,
+        } : null}
+        todayApprovedLeave={todayApprovedLeave ? {
+          id: todayApprovedLeave.id,
+          leaveType: todayApprovedLeave.leaveType,
+          reason: todayApprovedLeave.reason,
+          startDate: todayApprovedLeave.startDate.toISOString(),
+          endDate: todayApprovedLeave.endDate.toISOString(),
         } : null}
         branchName={userProfile?.branch?.name || "Assigned Branch"}
         hasActiveOD={!!todayApprovedOD}

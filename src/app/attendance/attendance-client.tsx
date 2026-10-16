@@ -17,6 +17,7 @@ import {
   LogIn,
   RotateCcw,
   SlidersHorizontal,
+  CalendarCheck,
 } from "lucide-react";
 import { calculateDistanceMeters } from "@/lib/geo";
 import { CameraModal } from "@/components/attendance/camera-modal";
@@ -42,6 +43,11 @@ interface AttendanceClientProps {
   };
   branch: AssignedBranchData | null;
   todayAttendance: AttendanceRecordItem | null;
+  todayApprovedLeave?: {
+    id: string;
+    leaveType: string;
+    reason: string;
+  } | null;
   historyRecords: AttendanceRecordItem[];
 }
 
@@ -49,6 +55,7 @@ export function AttendanceClient({
   user,
   branch,
   todayAttendance: initialTodayAttendance,
+  todayApprovedLeave,
   historyRecords,
 }: AttendanceClientProps) {
   const router = useRouter();
@@ -202,7 +209,7 @@ export function AttendanceClient({
         latitude: deviceCoords.latitude,
         longitude: deviceCoords.longitude,
         selfieBase64,
-        address: `${targetBranch.name} Perimeter`,
+        address: null,
       };
 
       let res;
@@ -515,8 +522,24 @@ export function AttendanceClient({
             </p>
           </div>
 
-          {/* Shift Complete Summary Card */}
-          {isShiftComplete ? (
+          {/* Approved Leave or Shift Complete Summary Card */}
+          {todayApprovedLeave && !hasPunchedIn ? (
+            <div className="p-5 rounded-xl border border-[#FDEB84] bg-[#FFF9D9]/70 space-y-2 text-center">
+              <div className="w-12 h-12 rounded-full bg-[#FFF9D9] border border-[#FDEB84] flex items-center justify-center mx-auto text-[#7A6400]">
+                <CalendarCheck className="w-6 h-6" />
+              </div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FFF9D9] text-[#7A6400] border border-[#FDEB84] uppercase font-mono">
+                On Approved Leave ({todayApprovedLeave.leaveType})
+              </div>
+              <h4 className="text-base font-bold text-[#17231C]">
+                Attendance Check-In Blocked
+              </h4>
+              <p className="text-xs text-[#66736A] max-w-md mx-auto">
+                {todayApprovedLeave.reason ? `"${todayApprovedLeave.reason}" • ` : ""}
+                You are on scheduled leave today. Attendance punching is blocked to preserve your approved leave record.
+              </p>
+            </div>
+          ) : isShiftComplete ? (
             <div className="p-4 rounded-md border border-neutral-200 bg-neutral-50 space-y-2">
               <div className="flex items-center justify-center gap-2 text-neutral-800 font-mono font-bold text-sm">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600" />

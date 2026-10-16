@@ -52,6 +52,7 @@ export interface PendingLeaveItem {
 interface LeaveApprovalsClientProps {
   pendingLeaves: PendingLeaveItem[];
   userRole: string;
+  isReadOnly?: boolean;
 }
 
 const leaveTypeBadges: Record<LeaveType, string> = {
@@ -64,6 +65,7 @@ const leaveTypeBadges: Record<LeaveType, string> = {
 export function LeaveApprovalsClient({
   pendingLeaves,
   userRole,
+  isReadOnly = false,
 }: LeaveApprovalsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -190,6 +192,18 @@ export function LeaveApprovalsClient({
         </div>
       )}
 
+      {/* EXECUTIVE AUDIT MODE BANNER FOR SUPER ADMIN */}
+      {isReadOnly && (
+        <div className="bg-neutral-50 border border-neutral-200 text-neutral-700 text-xs px-4 py-3 rounded-lg flex items-center justify-between shadow-2xs font-mono">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#087443] shrink-0" />
+            <span>
+              <strong className="text-neutral-900">Executive Audit Mode:</strong> You are monitoring organization-wide leave requests. Operational approvals & rejections are processed directly by Branch Managers and Department Heads.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* PENDING APPROVALS QUEUE */}
       <div className="space-y-3">
         {pendingLeaves.length === 0 ? (
@@ -284,31 +298,40 @@ export function LeaveApprovalsClient({
                   </div>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="flex items-center justify-end gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenReject(leave)}
-                    disabled={isPending}
-                    className="px-3.5 py-1.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold font-mono transition-colors disabled:opacity-50"
-                  >
-                    Reject
-                  </button>
+                {/* Action Buttons: Operational Managers can Approve/Reject; Super Admin has Read-Only Audit Oversight */}
+                {isReadOnly ? (
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-neutral-100 text-neutral-600 text-xs font-mono font-medium border border-neutral-200">
+                      <ShieldCheck className="w-3.5 h-3.5 text-neutral-400" />
+                      Executive Oversight • Governed by Branch / Department
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenReject(leave)}
+                      disabled={isPending}
+                      className="px-3.5 py-1.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold font-mono transition-colors disabled:opacity-50"
+                    >
+                      Reject
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleApprove(leave)}
-                    disabled={isPending}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-emerald-700 text-white hover:bg-emerald-800 text-xs font-semibold font-mono shadow-xs transition-colors disabled:opacity-50"
-                  >
-                    {isPending ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    )}
-                    Approve Leave
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => handleApprove(leave)}
+                      disabled={isPending}
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-emerald-700 text-white hover:bg-emerald-800 text-xs font-semibold font-mono shadow-xs transition-colors disabled:opacity-50"
+                    >
+                      {isPending ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      )}
+                      Approve Leave
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })

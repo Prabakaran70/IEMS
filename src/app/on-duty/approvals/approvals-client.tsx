@@ -57,6 +57,7 @@ interface ApprovalsClientProps {
   recentLogs: MovementLogItem[];
   floorStatus: FloorStatusData;
   branchName: string;
+  isReadOnly?: boolean;
 }
 
 export function ApprovalsClient({
@@ -64,6 +65,7 @@ export function ApprovalsClient({
   recentLogs,
   floorStatus,
   branchName,
+  isReadOnly = false,
 }: ApprovalsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -223,6 +225,18 @@ export function ApprovalsClient({
         </div>
       </div>
 
+      {/* EXECUTIVE AUDIT MODE BANNER FOR SUPER ADMIN */}
+      {isReadOnly && (
+        <div className="bg-neutral-50 border border-neutral-200 text-neutral-700 text-xs px-4 py-3 rounded-lg flex items-center justify-between shadow-2xs font-mono">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#087443] shrink-0" />
+            <span>
+              <strong className="text-neutral-900">Executive Audit Mode:</strong> You are monitoring company-wide outdoor duty and field movement requests. Operational approvals & declines are governed by Branch Managers and Department Heads.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* PENDING APPROVALS QUEUE */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
@@ -297,29 +311,38 @@ export function ApprovalsClient({
                   </div>
 
                   {/* Right Column: Actions */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenReject(req)}
-                      disabled={isPending}
-                      className="px-3 py-1.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold font-mono transition-colors disabled:opacity-50"
-                    >
-                      Decline
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleApprove(req)}
-                      disabled={isPending}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-emerald-700 text-white hover:bg-emerald-800 text-xs font-semibold font-mono shadow-xs transition-colors disabled:opacity-50"
-                    >
-                      {isPending ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      )}
-                      Approve
-                    </button>
-                  </div>
+                  {isReadOnly ? (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-neutral-100 text-neutral-600 text-xs font-mono font-medium border border-neutral-200">
+                        <ShieldCheck className="w-3.5 h-3.5 text-neutral-400" />
+                        Executive Oversight • Governed by Branch
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenReject(req)}
+                        disabled={isPending}
+                        className="px-3 py-1.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold font-mono transition-colors disabled:opacity-50"
+                      >
+                        Decline
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleApprove(req)}
+                        disabled={isPending}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-emerald-700 text-white hover:bg-emerald-800 text-xs font-semibold font-mono shadow-xs transition-colors disabled:opacity-50"
+                      >
+                        {isPending ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        )}
+                        Approve
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

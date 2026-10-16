@@ -222,3 +222,175 @@ export async function assignClusterManagerAction(
     return { success: false, error: message };
   }
 }
+
+export async function updateClusterAction(
+  id: string,
+  formData: unknown
+): Promise<ActionResponse> {
+  try {
+    await requireSuperAdminSession();
+
+    const parsed = createClusterSchema.safeParse(formData);
+    if (!parsed.success) {
+      const fieldErrors: Record<string, string> = {};
+      parsed.error.issues.forEach((err) => {
+        if (err.path[0]) fieldErrors[err.path[0].toString()] = err.message;
+      });
+      return { success: false, error: "Validation failed", fieldErrors };
+    }
+
+    const { name, clusterManagerId } = parsed.data;
+
+    const currentCluster = await prisma.cluster.findUnique({
+      where: { id },
+    });
+    if (!currentCluster) {
+      return { success: false, error: "Cluster not found" };
+    }
+
+    // Check unique cluster name
+    const existing = await prisma.cluster.findFirst({
+      where: {
+        name: {
+          equals: name,
+          mode: "insensitive",
+        },
+        NOT: { id },
+      },
+    });
+
+    if (existing) {
+      return {
+        success: false,
+        error: `Cluster "${name}" already exists.`,
+        fieldErrors: { name: "Another cluster with this name already exists" },
+      };
+    }
+
+    // If cluster manager selected, validate
+    if (clusterManagerId && clusterManagerId !== currentCluster.clusterManagerId) {
+      const candidate = await prisma.user.findUnique({
+        where: { id: clusterManagerId },
+        include: { designation: true, managedCluster: true },
+      });
+
+      if (!candidate) {
+        return {
+          success: false,
+          error: "Selected manager does not exist",
+          fieldErrors: { clusterManagerId: "Selected manager not found" },
+        };
+      }
+
+      if (candidate.designation.roleLevel !== RoleLevel.CLUSTER_MANAGER) {
+        return {
+          success: false,
+          error: "Selected user is not designated as a Cluster Manager",
+          fieldErrors: {
+            clusterManagerId: "User must hold a Cluster Manager designation",
+          },
+        };
+      }
+
+      if (candidate.managedCluster && candidate.managedCluster.id !== id) {
+        return {
+          success: false,
+          error: `User is already managing cluster "${candidate.managedCluster.name}"`,
+          fieldErrors: {
+            clusterManagerId: "User is already assigned to lead another cluster",
+          },
+        };
+      }
+    }
+
+    const updated = await prisma.cluster.update({
+      where: { id },
+      data: {
+        name,
+        clusterManagerId: clusterManagerId || null,
+      },
+      include: {
+        clusterManager: {
+          select: {
+            id: true,
+            name: true,
+            employeeId: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    revalidatePath("/admin/branches");
+    revalidatePath("/admin/employees");
+
+    return {
+      success: true,
+      data: updated,
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to update cluster";
+    return { success: false, error: message };
+  }
+}
+
+export async function deleteClusterAction(
+  id: string,
+  unlinkBranches: boolean = false
+): Promise<ActionResponse> {
+  try {
+    await requireSuperAdminSession();
+
+    const cluster = await prisma.cluster.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: { branches: true },
+        },
+      },
+    });
+
+    if (!cluster) {
+      return { success: false, error: "Cluster not found" };
+    }
+
+    if (cluster._count.branches > 0 && !unlinkBranches) {
+      return {
+        success: false,
+        error: `Cannot delete cluster "${cluster.name}" because it still has ${cluster._count.branches} branch(es) assigned. Please reassign or choose to unlink branches.`,
+      };
+    }
+
+    // Unlink branches if any
+    if (cluster._count.branches > 0 && unlinkBranches) {
+      await prisma.branch.updateMany({
+        where: { clusterId: id },
+        data: { clusterId: null },
+      });
+    }
+
+    // Unlink cluster manager
+    if (cluster.clusterManagerId) {
+      await prisma.cluster.update({
+        where: { id },
+        data: { clusterManagerId: null },
+      });
+    }
+
+    await prisma.cluster.delete({
+      where: { id },
+    });
+
+    revalidatePath("/admin/branches");
+    revalidatePath("/admin/employees");
+
+    return {
+      success: true,
+      data: { message: `Cluster "${cluster.name}" deleted successfully.` },
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to delete cluster";
+    return { success: false, error: message };
+  }
+}
+
