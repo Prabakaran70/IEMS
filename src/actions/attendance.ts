@@ -8,7 +8,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AttendanceStatus, AttendanceType } from "@prisma/client";
-import { calculateDistanceMeters, reverseGeocode } from "@/lib/geo";
+import { calculateDistanceMeters } from "@/lib/geo";
 
 export interface AttendanceActionResponse<T = unknown> {
   success: boolean;
@@ -59,7 +59,7 @@ async function saveSelfieToDisk(
  */
 function getTodayDateOnly(): Date {
   const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
 export async function punchInAction(
@@ -126,23 +126,6 @@ export async function punchInAction(
       };
     }
 
-    // Block punch-in if employee has an approved leave today
-    const activeLeave = await prisma.leaveRequest.findFirst({
-      where: {
-        userId: user.id,
-        status: "APPROVED",
-        startDate: { lte: todayDate },
-        endDate: { gte: todayDate },
-      },
-    });
-
-    if (activeLeave) {
-      return {
-        success: false,
-        error: `Attendance check-in blocked: You are on approved ${activeLeave.leaveType} leave today.`,
-      };
-    }
-
     // Store selfie
     const selfieUrl = await saveSelfieToDisk(selfieBase64, user.id, "in");
 
@@ -153,12 +136,6 @@ export async function punchInAction(
     const isLate = hours > 9 || (hours === 9 && minutes > 30);
     const initialStatus = isLate ? AttendanceStatus.LATE : AttendanceStatus.PRESENT;
 
-    // Resolve human-readable physical address from GPS coordinates
-    let resolvedAddress = address;
-    if (!resolvedAddress || resolvedAddress.includes("Perimeter")) {
-      resolvedAddress = await reverseGeocode(latitude, longitude);
-    }
-
     const attendance = await prisma.attendance.create({
       data: {
         userId: user.id,
@@ -167,7 +144,7 @@ export async function punchInAction(
         punchInSelfieUrl: selfieUrl,
         punchInLat: latitude,
         punchInLng: longitude,
-        punchInAddress: resolvedAddress || null,
+        punchInAddress: address || null,
         type: AttendanceType.REGULAR,
         status: initialStatus,
       },
@@ -283,12 +260,6 @@ export async function punchOutAction(
     const selfieUrl = await saveSelfieToDisk(selfieBase64, user.id, "out");
     const punchOutTime = new Date();
 
-    // Resolve human-readable physical address from GPS coordinates
-    let resolvedAddress = address;
-    if (!resolvedAddress || resolvedAddress.includes("Perimeter")) {
-      resolvedAddress = await reverseGeocode(latitude, longitude);
-    }
-
     const updated = await prisma.$transaction(async (tx) => {
       // If approved On-Duty exists, mark it as COMPLETED
       if (approvedOD) {
@@ -308,7 +279,7 @@ export async function punchOutAction(
           punchOutLat: latitude,
           punchOutLng: longitude,
           punchOutAddress:
-            resolvedAddress ||
+            address ||
             (approvedOD
               ? `Field Verification: ${approvedOD.destination}`
               : null),
@@ -333,31 +304,3 @@ export async function punchOutAction(
     return { success: false, error: message };
   }
 }
-
-export async function resolveAttendanceAddressAction(
-  attendanceId: string,
-  type: "IN" | "OUT",
-  lat: number,
-  lng: number
-): Promise<{ address: string }> {
-  try {
-    const address = await reverseGeocode(lat, lng);
-    if (address && !address.includes(lat.toFixed(4))) {
-      if (type === "IN") {
-        await prisma.attendance.update({
-          where: { id: attendanceId },
-          data: { punchInAddress: address },
-        });
-      } else {
-        await prisma.attendance.update({
-          where: { id: attendanceId },
-          data: { punchOutAddress: address },
-        });
-      }
-    }
-    return { address };
-  } catch {
-    return { address: `${lat.toFixed(6)}, ${lng.toFixed(6)}` };
-  }
-}
-

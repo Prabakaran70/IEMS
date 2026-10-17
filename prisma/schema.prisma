@@ -38,6 +38,12 @@ enum LeaveType {
   SICK
   EARNED
   SHORT_PERMISSION
+  MATERNITY
+  PATERNITY
+  COMPENSATORY
+  BEREAVEMENT
+  UNPAID
+  SPECIAL
 }
 
 enum LeaveStatus {
@@ -485,4 +491,30 @@ model AssetAllocation {
   @@index([assetId])
   @@index([userId])
   @@map("asset_allocations")
+}
+
+model LeaveTypeSetting {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  daysAllowed Int      @default(12)
+  period      String   @default("YEARLY")
+  description String?
+  isActive    Boolean  @default(true)
+  color       String?  @default("blue")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("leave_type_settings")
+}
+
+model SystemSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  category  String   @default("GENERAL")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("system_settings")
 }

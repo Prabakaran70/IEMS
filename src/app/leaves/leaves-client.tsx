@@ -69,6 +69,12 @@ const leaveTypeBadges: Record<LeaveType, string> = {
   [LeaveType.SICK]: "bg-rose-50 text-rose-700 border-rose-200",
   [LeaveType.EARNED]: "bg-emerald-50 text-emerald-700 border-emerald-200",
   [LeaveType.SHORT_PERMISSION]: "bg-purple-50 text-purple-700 border-purple-200",
+  [LeaveType.MATERNITY]: "bg-pink-50 text-pink-700 border-pink-200",
+  [LeaveType.PATERNITY]: "bg-cyan-50 text-cyan-700 border-cyan-200",
+  [LeaveType.COMPENSATORY]: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  [LeaveType.BEREAVEMENT]: "bg-slate-50 text-slate-700 border-slate-200",
+  [LeaveType.UNPAID]: "bg-orange-50 text-orange-700 border-orange-200",
+  [LeaveType.SPECIAL]: "bg-violet-50 text-violet-700 border-violet-200",
 };
 
 const statusBadgeStyles: Record<LeaveStatus, string> = {

@@ -28,11 +28,9 @@ export default async function OnDutyApprovalsPage() {
     redirect("/on-duty");
   }
 
-  // Determine branch scope: Super Admin sees all requests across company
+  // Determine branch scope
   const branchWhere =
-    roleLevel === RoleLevel.SUPER_ADMIN
-      ? {}
-      : roleLevel === RoleLevel.BRANCH_MANAGER && branchId
+    roleLevel === RoleLevel.BRANCH_MANAGER && branchId
       ? { branchId }
       : branchId
       ? { branchId }
@@ -160,7 +158,6 @@ export default async function OnDutyApprovalsPage() {
           outOnDuty: outOnDutyStaff,
         }}
         branchName={branchName}
-        isReadOnly={roleLevel === RoleLevel.SUPER_ADMIN}
       />
     </AppShell>
   );

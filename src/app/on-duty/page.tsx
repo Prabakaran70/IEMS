@@ -17,11 +17,6 @@ export default async function OnDutyPage() {
     redirect("/login");
   }
 
-  // Super Admin is Executive Overseer -> redirect to company-wide Movement Monitor
-  if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
-    redirect("/on-duty/approvals");
-  }
-
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     include: {
@@ -56,29 +51,16 @@ export default async function OnDutyPage() {
   const activeRequest = await prisma.onDutyRequest.findFirst({
     where: {
       userId: user.id,
-      dutyDate: todayDate,
+      createdAt: {
+        gte: todayStart,
+        lte: todayEnd,
+      },
       status: {
         in: [OnDutyStatus.PENDING, OnDutyStatus.APPROVED],
       },
     },
     orderBy: {
       createdAt: "desc",
-    },
-  });
-
-  // Upcoming advance requests for future dates
-  const upcomingRequests = await prisma.onDutyRequest.findMany({
-    where: {
-      userId: user.id,
-      dutyDate: {
-        gt: todayDate,
-      },
-      status: {
-        in: [OnDutyStatus.PENDING, OnDutyStatus.APPROVED],
-      },
-    },
-    orderBy: {
-      dutyDate: "asc",
     },
   });
 
@@ -156,7 +138,6 @@ export default async function OnDutyPage() {
         hasPunchedInToday={hasPunchedInToday}
         hasPunchedOutToday={hasPunchedOutToday}
         activeRequest={activeRequest}
-        upcomingRequests={upcomingRequests}
         historyLogs={historyLogs as MovementLogItem[]}
         pendingApprovalsCount={pendingApprovalsCount}
       />

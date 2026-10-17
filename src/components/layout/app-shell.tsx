@@ -18,8 +18,6 @@ import {
   MapPin,
   Sliders,
   FileSpreadsheet,
-  ShieldCheck,
-  Layers,
   Menu,
   X,
   ChevronLeft,
@@ -71,11 +69,9 @@ export function AppShell({ user, children }: AppShellProps) {
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
-  const isSuperAdmin = user.roleLevel === RoleLevel.SUPER_ADMIN;
-
   const navSections: NavSection[] = [
     {
-      title: isSuperAdmin ? "EXECUTIVE OVERSIGHT" : "MAIN MENU",
+      title: "MAIN MENU",
       items: [
         {
           name: "Dashboard",
@@ -89,8 +85,8 @@ export function AppShell({ user, children }: AppShellProps) {
           ],
         },
         {
-          name: isSuperAdmin ? "Attendance Audit" : "Attendance",
-          href: isSuperAdmin ? "/admin/reports" : "/attendance",
+          name: "Attendance",
+          href: "/attendance",
           icon: Clock,
           allowedRoles: [
             RoleLevel.BRANCH_STAFF,
@@ -100,8 +96,8 @@ export function AppShell({ user, children }: AppShellProps) {
           ],
         },
         {
-          name: isSuperAdmin ? "Leave Monitor" : "Leaves",
-          href: isSuperAdmin ? "/leaves/approvals" : "/leaves",
+          name: "Leaves",
+          href: "/leaves",
           icon: CalendarCheck,
           allowedRoles: [
             RoleLevel.BRANCH_STAFF,
@@ -111,8 +107,8 @@ export function AppShell({ user, children }: AppShellProps) {
           ],
         },
         {
-          name: isSuperAdmin ? "Movement Monitor" : "Outdoor Duty",
-          href: isSuperAdmin ? "/on-duty/approvals" : "/on-duty",
+          name: "Outdoor Duty",
+          href: "/on-duty",
           icon: Briefcase,
           allowedRoles: [
             RoleLevel.BRANCH_STAFF,
@@ -133,6 +129,7 @@ export function AppShell({ user, children }: AppShellProps) {
           allowedRoles: [
             RoleLevel.BRANCH_MANAGER,
             RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.SUPER_ADMIN,
           ],
         },
         {
@@ -142,24 +139,8 @@ export function AppShell({ user, children }: AppShellProps) {
           allowedRoles: [
             RoleLevel.BRANCH_MANAGER,
             RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.SUPER_ADMIN,
           ],
-        },
-      ],
-    },
-    {
-      title: "REGION",
-      items: [
-        {
-          name: "Branch Network",
-          href: "/cluster/overview",
-          icon: GitBranch,
-          allowedRoles: [RoleLevel.CLUSTER_MANAGER, RoleLevel.SUPER_ADMIN],
-        },
-        {
-          name: "Compliance",
-          href: "/cluster/compliance",
-          icon: Building2,
-          allowedRoles: [RoleLevel.CLUSTER_MANAGER, RoleLevel.SUPER_ADMIN],
         },
       ],
     },
@@ -223,18 +204,6 @@ export function AppShell({ user, children }: AppShellProps) {
           name: "Master Data",
           href: "/admin/masters",
           icon: Briefcase,
-          allowedRoles: [RoleLevel.SUPER_ADMIN],
-        },
-        {
-          name: "Departments",
-          href: "/admin/departments",
-          icon: Layers,
-          allowedRoles: [RoleLevel.SUPER_ADMIN],
-        },
-        {
-          name: "Roles & Access",
-          href: "/admin/roles",
-          icon: ShieldCheck,
           allowedRoles: [RoleLevel.SUPER_ADMIN],
         },
         {

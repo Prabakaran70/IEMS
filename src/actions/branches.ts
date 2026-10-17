@@ -17,11 +17,7 @@ const branchSchema = z.object({
     .min(2, "Branch name must be at least 2 characters")
     .max(100, "Branch name cannot exceed 100 characters")
     .transform((val) => val.trim()),
-  clusterId: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
+  clusterId: z.string().min(1, "Cluster is required"),
   branchManagerId: z
     .string()
     .optional()
@@ -80,18 +76,16 @@ export async function createBranchAction(
       };
     }
 
-    // Check cluster exists if selected
-    if (clusterId) {
-      const cluster = await prisma.cluster.findUnique({
-        where: { id: clusterId },
-      });
-      if (!cluster) {
-        return {
-          success: false,
-          error: "Selected cluster not found",
-          fieldErrors: { clusterId: "Valid cluster selection or standalone required" },
-        };
-      }
+    // Check cluster exists
+    const cluster = await prisma.cluster.findUnique({
+      where: { id: clusterId },
+    });
+    if (!cluster) {
+      return {
+        success: false,
+        error: "Selected cluster not found",
+        fieldErrors: { clusterId: "Valid cluster selection is required" },
+      };
     }
 
     // Check branch manager if selected
@@ -216,18 +210,16 @@ export async function updateBranchAction(
       };
     }
 
-    // Check cluster exists if selected
-    if (clusterId) {
-      const cluster = await prisma.cluster.findUnique({
-        where: { id: clusterId },
-      });
-      if (!cluster) {
-        return {
-          success: false,
-          error: "Selected cluster not found",
-          fieldErrors: { clusterId: "Valid cluster selection or standalone required" },
-        };
-      }
+    // Check cluster exists
+    const cluster = await prisma.cluster.findUnique({
+      where: { id: clusterId },
+    });
+    if (!cluster) {
+      return {
+        success: false,
+        error: "Selected cluster not found",
+        fieldErrors: { clusterId: "Valid cluster selection is required" },
+      };
     }
 
     // Check branch manager if selected
@@ -272,7 +264,7 @@ export async function updateBranchAction(
         data: {
           code,
           name,
-          clusterId: clusterId || null,
+          clusterId,
           branchManagerId: branchManagerId || null,
           latitude,
           longitude,
@@ -303,63 +295,3 @@ export async function updateBranchAction(
     return { success: false, error: message };
   }
 }
-
-export async function deleteBranchAction(id: string): Promise<ActionResponse> {
-  try {
-    await requireSuperAdminSession();
-
-    const branch = await prisma.branch.findUnique({
-      where: { id },
-      include: {
-        _count: {
-          select: {
-            users: true,
-            onDutyRequests: true,
-          },
-        },
-      },
-    });
-
-    if (!branch) {
-      return { success: false, error: "Branch not found" };
-    }
-
-    if (branch._count.users > 0) {
-      return {
-        success: false,
-        error: `Cannot delete branch "${branch.name}" because ${branch._count.users} employee(s) are currently stationed here. Please reassign or transfer employees first.`,
-      };
-    }
-
-    if (branch._count.onDutyRequests > 0) {
-      return {
-        success: false,
-        error: `Cannot delete branch "${branch.name}" because it has ${branch._count.onDutyRequests} on-duty approval record(s) on file for compliance.`,
-      };
-    }
-
-    // Clean up manager association if any
-    if (branch.branchManagerId) {
-      await prisma.branch.update({
-        where: { id },
-        data: { branchManagerId: null },
-      });
-    }
-
-    await prisma.branch.delete({
-      where: { id },
-    });
-
-    revalidatePath("/admin/branches");
-    revalidatePath("/admin/employees");
-
-    return {
-      success: true,
-      data: { message: `Branch "${branch.name}" (${branch.code}) has been deleted.` },
-    };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to delete branch";
-    return { success: false, error: message };
-  }
-}
-
