@@ -58,7 +58,7 @@ export function SuperAdminClusterTable({ clusters }: SuperAdminClusterTableProps
         <div className="flex items-center gap-2">
           <GitBranch className="w-4 h-4 text-neutral-700" />
           <h2 className="text-xs font-bold font-sans text-neutral-900 uppercase tracking-wider">
-            Clusters & Branch Attendance
+            Regional Clusters & Branch Attendance
           </h2>
         </div>
         <span className="text-xs text-neutral-500 font-sans">
@@ -72,7 +72,7 @@ export function SuperAdminClusterTable({ clusters }: SuperAdminClusterTableProps
           <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 font-sans text-[11px]">
             <tr>
               <th className="py-2.5 px-4 font-semibold w-8"></th>
-              <th className="py-2.5 px-4 font-semibold">CLUSTER</th>
+              <th className="py-2.5 px-4 font-semibold">REGION / CLUSTER</th>
               <th className="py-2.5 px-4 font-semibold">MANAGER</th>
               <th className="py-2.5 px-4 font-semibold text-center">BRANCHES</th>
               <th className="py-2.5 px-4 font-semibold text-center">EMPLOYEES</th>
@@ -86,7 +86,7 @@ export function SuperAdminClusterTable({ clusters }: SuperAdminClusterTableProps
             {clusters.length === 0 ? (
               <tr>
                 <td colSpan={9} className="py-8 text-center text-neutral-500 text-xs">
-                  No clusters configured.
+                  No regional clusters configured.
                 </td>
               </tr>
             ) : (

@@ -44,7 +44,6 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
     attendancesToday,
     leavesToday,
     clustersWithBranches,
-    standaloneBranches,
   ] = await Promise.all([
     prisma.user.count({ where: { status: UserStatus.ACTIVE } }),
     prisma.branch.count(),
@@ -112,24 +111,6 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
             },
           },
           orderBy: { name: "asc" },
-        },
-      },
-      orderBy: { name: "asc" },
-    }),
-    prisma.branch.findMany({
-      where: { clusterId: null },
-      include: {
-        branchManager: {
-          select: {
-            id: true,
-            name: true,
-            employeeId: true,
-            email: true,
-          },
-        },
-        users: {
-          where: { status: UserStatus.ACTIVE },
-          select: { id: true },
         },
       },
       orderBy: { name: "asc" },
@@ -231,62 +212,6 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
     };
   });
 
-  // If standalone branches exist, aggregate them into a virtual Standalone section
-  if (standaloneBranches.length > 0) {
-    let standaloneTotalStaff = 0;
-    let standalonePresent = 0;
-    let standaloneField = 0;
-    let standaloneLeave = 0;
-
-    const standaloneBranchesFormatted = standaloneBranches.map((branch) => {
-      const staffCount = branch.users.length;
-      standaloneTotalStaff += staffCount;
-
-      const attInfo = branchAttendanceMap.get(branch.id) || { present: 0, field: 0 };
-      const lvCount = branchLeaveMap.get(branch.id) || 0;
-
-      standalonePresent += attInfo.present;
-      standaloneField += attInfo.field;
-      standaloneLeave += lvCount;
-
-      const absentCount = Math.max(0, staffCount - attInfo.present - lvCount);
-      const branchRate = staffCount > 0 ? ((attInfo.present / staffCount) * 100).toFixed(1) : "0.0";
-
-      return {
-        id: branch.id,
-        name: branch.name,
-        code: branch.code,
-        branchManager: branch.branchManager?.name || "Unassigned",
-        totalStaff: staffCount,
-        present: attInfo.present,
-        field: attInfo.field,
-        onLeave: lvCount,
-        absent: absentCount,
-        attendanceRate: branchRate,
-      };
-    });
-
-    const standaloneAbsent = Math.max(0, standaloneTotalStaff - standalonePresent - standaloneLeave);
-    const standaloneRate =
-      standaloneTotalStaff > 0
-        ? ((standalonePresent / standaloneTotalStaff) * 100).toFixed(1)
-        : "0.0";
-
-    clusterData.push({
-      id: "STANDALONE",
-      name: "Standalone Branches",
-      clusterManager: "Central Administration",
-      totalBranches: standaloneBranches.length,
-      totalStaff: standaloneTotalStaff,
-      present: standalonePresent,
-      field: standaloneField,
-      onLeave: standaloneLeave,
-      absent: standaloneAbsent,
-      attendanceRate: standaloneRate,
-      branches: standaloneBranchesFormatted,
-    });
-  }
-
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Top Header */}
@@ -328,7 +253,7 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
             <span className="text-xs text-neutral-500">active staff</span>
           </div>
           <div className="mt-2 text-[11px] text-neutral-500">
-            {totalBranches} Branches in {totalClusters} Clusters
+            {totalBranches} Branches in {totalClusters} Regions
           </div>
         </div>
 

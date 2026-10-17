@@ -33,16 +33,6 @@ const createEmployeeSchema = z.object({
     .nullable()
     .transform((val) => (val && val.trim() !== "" ? val.trim() : "Password123!")),
   designationId: z.string().min(1, "Designation is required"),
-  departmentId: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
-  appRoleId: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
   branchId: z
     .string()
     .optional()
@@ -78,16 +68,6 @@ const updateEmployeeSchema = z.object({
     .nullable()
     .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
   designationId: z.string().min(1, "Designation is required"),
-  departmentId: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
-  appRoleId: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
   branchId: z
     .string()
     .optional()
@@ -128,8 +108,6 @@ export async function createEmployeeAction(
       phone,
       password,
       designationId,
-      departmentId,
-      appRoleId,
       branchId,
       clusterId,
       productId,
@@ -243,9 +221,11 @@ export async function createEmployeeAction(
           phone,
           passwordHash,
           designationId,
-          departmentId: departmentId || null,
-          appRoleId: appRoleId || null,
-          branchId: branchId || null,
+          branchId:
+            designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
+            designation.roleLevel === RoleLevel.BRANCH_STAFF
+              ? branchId
+              : null,
           productId:
             designation.roleLevel === RoleLevel.BRANCH_STAFF ? productId : null,
           status,
@@ -316,8 +296,6 @@ export async function updateEmployeeAction(
       email,
       phone,
       designationId,
-      departmentId,
-      appRoleId,
       branchId,
       clusterId,
       productId,
@@ -432,9 +410,7 @@ export async function updateEmployeeAction(
           email,
           phone,
           designationId,
-          departmentId: departmentId || null,
-          appRoleId: appRoleId || null,
-          branchId: branchId || null,
+          branchId: isBranchRole ? branchId : null,
           productId:
             designation.roleLevel === RoleLevel.BRANCH_STAFF ? productId : null,
           status,

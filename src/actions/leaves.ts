@@ -7,7 +7,6 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { LeaveStatus, LeaveType, RoleLevel, UserStatus } from "@prisma/client";
 import { resolveLeaveApprover } from "@/lib/leave-routing";
-import { calculateUserLeaveBalances } from "@/lib/leave-settings";
 
 export interface LeaveActionResponse<T = unknown> {
   success: boolean;
@@ -33,10 +32,10 @@ function parseDateOnly(str: string): Date {
     const year = parseInt(parts[0], 10);
     const month = parseInt(parts[1], 10) - 1;
     const day = parseInt(parts[2], 10);
-    return new Date(Date.UTC(year, month, day));
+    return new Date(year, month, day);
   }
   const d = new Date(str);
-  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
 export async function applyLeaveAction(
@@ -68,33 +67,6 @@ export async function applyLeaveAction(
         error: "End date must be greater than or equal to start date",
         fieldErrors: { endDate: "End date cannot precede start date" },
       };
-    }
-
-    // Dynamic quota balance check from settings
-    const { dynamicBalances } = await calculateUserLeaveBalances(session.user.id);
-    const policy = dynamicBalances.find((b) => b.code === leaveType);
-    const requestedDays = Math.max(
-      1,
-      Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
-    );
-
-    if (policy) {
-      if (!policy.isActive) {
-        return {
-          success: false,
-          error: `The leave category "${policy.name}" is currently disabled by administrative policy.`,
-        };
-      }
-
-      if (policy.total > 0 && requestedDays > policy.remaining) {
-        return {
-          success: false,
-          error: `Requested leave duration (${requestedDays} ${requestedDays === 1 ? "day" : "days"}) exceeds your available ${policy.name} balance (${policy.remaining} ${policy.remaining === 1 ? "day" : "days"} remaining).`,
-          fieldErrors: {
-            endDate: `Exceeds quota (${policy.remaining} days remaining)`,
-          },
-        };
-      }
     }
 
     // Resolve approver dynamically using multi-tier hierarchy and fallback logic
@@ -163,18 +135,11 @@ export async function approveLeaveAction(
       };
     }
 
-    // Super Admin has executive oversight only; operational managers process approvals
-    if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
-      return {
-        success: false,
-        error: "Super Admin has Executive Audit privileges only. Approvals are governed by operational managers.",
-      };
-    }
-
-    // Verification: actor must be assigned approver
+    // Verification: actor must be assigned approver OR Super Admin
     const isApprover = leave.currentApproverId === session.user.id;
+    const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
 
-    if (!isApprover) {
+    if (!isApprover && !isSuperAdmin) {
       return {
         success: false,
         error: "Unauthorized: You are not authorized to approve this leave request.",
@@ -259,17 +224,10 @@ export async function rejectLeaveAction(
       };
     }
 
-    // Super Admin has executive oversight only; operational managers process rejections
-    if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
-      return {
-        success: false,
-        error: "Super Admin has Executive Audit privileges only. Rejections are governed by operational managers.",
-      };
-    }
-
     const isApprover = leave.currentApproverId === session.user.id;
+    const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
 
-    if (!isApprover) {
+    if (!isApprover && !isSuperAdmin) {
       return {
         success: false,
         error: "Unauthorized: You are not authorized to reject this leave request.",

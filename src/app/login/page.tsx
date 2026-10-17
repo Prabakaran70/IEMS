@@ -34,7 +34,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     badge: "Cluster Mgr",
     name: "Eleanor Sterling",
     identifier: "cm.north@company.com",
-    scope: "North Metro Cluster",
+    scope: "North Metro Region",
   },
   {
     role: "Branch Manager",

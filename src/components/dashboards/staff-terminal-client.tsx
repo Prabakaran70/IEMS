@@ -35,20 +35,13 @@ interface CalendarDayItem {
 interface StaffTerminalClientProps {
   todayAttendance: {
     id: string;
-    punchInTime: string;
-    punchInSelfieUrl: string;
+    punchInTime: string | null;
+    punchInSelfieUrl: string | null;
     punchInAddress: string | null;
     punchOutTime: string | null;
     punchOutAddress: string | null;
     type: string;
     status: string;
-  } | null;
-  todayApprovedLeave?: {
-    id: string;
-    leaveType: string;
-    reason: string;
-    startDate: string;
-    endDate: string;
   } | null;
   branchName: string;
   hasActiveOD: boolean;
@@ -62,7 +55,6 @@ interface StaffTerminalClientProps {
 
 export function StaffTerminalClient({
   todayAttendance,
-  todayApprovedLeave,
   branchName,
   hasActiveOD,
   calendarDays,
@@ -124,42 +116,8 @@ export function StaffTerminalClient({
   return (
     <div className="space-y-6">
       {/* 1. Today's Status Widget */}
-      {todayApprovedLeave && !todayAttendance ? (
-        // STATE: ON APPROVED LEAVE TODAY
-        <div className="bg-[#FFF9D9]/60 border border-[#FDEB84] rounded-xl p-6 text-center shadow-xs">
-          <div className="w-12 h-12 rounded-full bg-[#FFF9D9] border border-[#FDEB84] flex items-center justify-center mx-auto mb-3 text-[#7A6400]">
-            <CalendarCheck className="w-6 h-6" />
-          </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FFF9D9] text-[#7A6400] border border-[#FDEB84] mb-2 uppercase font-mono tracking-wide">
-            On Approved Leave ({todayApprovedLeave.leaveType})
-          </div>
-          <h2 className="text-base font-bold text-[#17231C]">
-            You are on leave today
-          </h2>
-          <p className="text-xs text-[#66736A] mt-1 max-w-md mx-auto">
-            {todayApprovedLeave.reason ? `"${todayApprovedLeave.reason}" • ` : ""}
-            Attendance punch-in is disabled for approved leave days. Enjoy your scheduled time off!
-          </p>
-
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-            <Link
-              href="/leaves"
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-[#F7F9F8] text-[#17231C] text-xs font-semibold rounded-lg border border-[#E4EAE5] shadow-xs transition-all"
-            >
-              <Calendar className="w-4 h-4 text-[#087443]" />
-              <span>View Leave History</span>
-            </Link>
-            <Link
-              href="/on-duty"
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#087443] hover:bg-[#075B36] text-white text-xs font-semibold rounded-lg shadow-xs transition-all"
-            >
-              <Briefcase className="w-4 h-4 text-[#F5D000]" />
-              <span>Schedule Tomorrow&apos;s Field Duty</span>
-            </Link>
-          </div>
-        </div>
-      ) : !todayAttendance ? (
-        // STATE A: Not Punched In (Normal Working Day)
+      {!todayAttendance ? (
+        // STATE A: Not Punched In
         <div className="bg-white border-2 border-dashed border-neutral-300 rounded-md p-6 text-center shadow-xs">
           <div className="w-12 h-12 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3 text-neutral-700">
             <Camera className="w-6 h-6" />

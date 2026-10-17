@@ -26,7 +26,7 @@ export default async function AdminReportsPage() {
 
   // Fetch filter options based on role
   let clusters: { id: string; name: string }[] = [];
-  let branches: { id: string; name: string; code: string; clusterId: string | null }[] = [];
+  let branches: { id: string; name: string; code: string; clusterId: string }[] = [];
   let products: { id: string; name: string }[] = [];
 
   const [productsData, clustersData, branchesData] = await Promise.all([

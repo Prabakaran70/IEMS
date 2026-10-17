@@ -50,23 +50,7 @@ export default async function AdminEmployeesPage() {
   const totalEmployees = await prisma.user.count();
   const nextSuggestedEmpId = `EMP-${String(totalEmployees + 1).padStart(3, "0")}`;
 
-  // Role scoping for branches
-  let branchWhere = {};
-  if (roleLevel === RoleLevel.CLUSTER_MANAGER && clusterId) {
-    branchWhere = { clusterId };
-  } else if (roleLevel === RoleLevel.BRANCH_MANAGER && branchId) {
-    branchWhere = { id: branchId };
-  }
-
-  const [
-    employees,
-    designations,
-    clusters,
-    branches,
-    products,
-    departments,
-    appRoles,
-  ] = await Promise.all([
+  const [employees, designations, clusters, products] = await Promise.all([
     prisma.user.findMany({
       where: employeeWhere,
       include: {
@@ -82,7 +66,6 @@ export default async function AdminEmployeesPage() {
             id: true,
             name: true,
             code: true,
-            isHeadOffice: true,
             clusterId: true,
             cluster: {
               select: {
@@ -93,19 +76,6 @@ export default async function AdminEmployeesPage() {
           },
         },
         managedCluster: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-        department: {
-          select: {
-            id: true,
-            name: true,
-            code: true,
-          },
-        },
-        appRole: {
           select: {
             id: true,
             name: true,
@@ -146,48 +116,12 @@ export default async function AdminEmployeesPage() {
       orderBy: { name: "asc" },
     }),
 
-    prisma.branch.findMany({
-      where: branchWhere,
-      select: {
-        id: true,
-        name: true,
-        code: true,
-        isHeadOffice: true,
-        clusterId: true,
-        cluster: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
-      orderBy: [{ isHeadOffice: "desc" }, { code: "asc" }],
-    }),
-
     prisma.product.findMany({
       select: {
         id: true,
         name: true,
       },
       orderBy: { name: "asc" },
-    }),
-
-    prisma.department.findMany({
-      select: {
-        id: true,
-        name: true,
-        code: true,
-      },
-      orderBy: { name: "asc" },
-    }),
-
-    prisma.appRole.findMany({
-      select: {
-        id: true,
-        name: true,
-        isSystem: true,
-      },
-      orderBy: [{ isSystem: "desc" }, { name: "asc" }],
     }),
   ]);
 
@@ -197,10 +131,7 @@ export default async function AdminEmployeesPage() {
         employees={employees}
         designations={designations}
         clusters={clusters}
-        branches={branches}
         products={products}
-        departments={departments}
-        appRoles={appRoles}
         nextSuggestedEmpId={nextSuggestedEmpId}
         isSuperAdmin={isSuperAdmin}
       />

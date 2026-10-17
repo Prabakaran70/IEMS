@@ -186,7 +186,7 @@ export function BranchTeamClient({
               </h1>
               <p className="text-xs text-[#66736A] mt-0.5">
                 {currentBranch
-                  ? `Branch Code: ${currentBranch.code} • Cluster: ${currentBranch.clusterName} • Manager: ${currentBranch.managerName || "Unassigned"}`
+                  ? `Branch Code: ${currentBranch.code} • Region: ${currentBranch.clusterName} • Manager: ${currentBranch.managerName || "Unassigned"}`
                   : "Operational line of business allocations and live staff roster"}
               </p>
             </div>

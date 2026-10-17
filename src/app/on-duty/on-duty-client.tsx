@@ -20,7 +20,6 @@ import {
   ShieldCheck,
   CheckSquare,
   AlertTriangle,
-  Calendar,
 } from "lucide-react";
 import Link from "next/link";
 import { Modal } from "@/components/ui/modal";
@@ -36,15 +35,6 @@ interface ActiveOnDutyData {
   expectedReturnTime: Date | string;
   status: OnDutyStatus;
   createdAt: Date | string;
-}
-
-export interface UpcomingOnDutyItem {
-  id: string;
-  dutyDate: Date | string;
-  purpose: string;
-  destination: string;
-  expectedReturnTime: Date | string;
-  status: OnDutyStatus;
 }
 
 interface OnDutyClientProps {
@@ -63,7 +53,6 @@ interface OnDutyClientProps {
   hasPunchedInToday: boolean;
   hasPunchedOutToday: boolean;
   activeRequest: ActiveOnDutyData | null;
-  upcomingRequests?: UpcomingOnDutyItem[];
   historyLogs: MovementLogItem[];
   pendingApprovalsCount?: number;
 }
@@ -83,7 +72,6 @@ export function OnDutyClient({
   hasPunchedInToday,
   hasPunchedOutToday,
   activeRequest: initialActiveRequest,
-  upcomingRequests = [],
   historyLogs,
   pendingApprovalsCount = 0,
 }: OnDutyClientProps) {
@@ -93,13 +81,6 @@ export function OnDutyClient({
   const [activeRequest, setActiveRequest] = useState<ActiveOnDutyData | null>(
     initialActiveRequest
   );
-
-  // Date calculation strings
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
 
   // Modal states
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
@@ -119,7 +100,6 @@ export function OnDutyClient({
 
   // Form State
   const [form, setForm] = useState({
-    dutyDate: hasPunchedInToday && !hasPunchedOutToday ? todayStr : tomorrowStr,
     purpose: PURPOSES[0],
     customPurpose: "",
     destination: "",
@@ -168,7 +148,6 @@ export function OnDutyClient({
 
     startTransition(async () => {
       const res = await requestOnDutyAction({
-        dutyDate: form.dutyDate,
         purpose: resolvedPurpose,
         destination: form.destination,
         expectedReturnTime: form.expectedReturnTime,
@@ -177,15 +156,11 @@ export function OnDutyClient({
 
       if (res.success && res.data) {
         setIsRequestModalOpen(false);
-        if (form.dutyDate === todayStr) {
-          setActiveRequest(res.data as ActiveOnDutyData);
-        }
-        const isFuture = form.dutyDate > todayStr;
+        setActiveRequest(res.data as ActiveOnDutyData);
         setNotification({
           type: "success",
-          message: isFuture
-            ? `Advance Outdoor Duty for ${new Date(form.dutyDate).toLocaleDateString()} scheduled successfully. Awaiting Branch Manager approval.`
-            : "Movement gate pass submitted successfully. Awaiting Branch Manager approval.",
+          message:
+            "Movement gate pass submitted successfully. Awaiting Branch Manager approval.",
         });
         router.refresh();
       } else {
@@ -455,58 +430,21 @@ export function OnDutyClient({
               <p className="text-xs text-neutral-500 font-mono">
                 {hasPunchedInToday
                   ? hasPunchedOutToday
-                    ? "Shift completed for today. You can still schedule advance field duty for tomorrow / future dates."
-                    : "Checked in at office. Request same-day departure or schedule advance field duty."
-                  : "Not checked in today. You can schedule Advance Outdoor Duty for tomorrow / future dates."}
+                    ? "Shift completed for today."
+                    : "Checked in at office. Request outdoor duty if leaving for client or field work."
+                  : "Please check in at your branch before requesting outdoor duty."}
               </p>
             </div>
 
             <button
               type="button"
-              onClick={() => {
-                if (!hasPunchedInToday || hasPunchedOutToday) {
-                  setForm((prev) => ({ ...prev, dutyDate: tomorrowStr }));
-                }
-                setIsRequestModalOpen(true);
-              }}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#087443] text-white hover:bg-[#075B36] text-xs font-semibold font-mono tracking-tight transition-colors shadow-xs shrink-0 focus:ring-2 focus:ring-[#F5D000] cursor-pointer"
+              onClick={() => setIsRequestModalOpen(true)}
+              disabled={!hasPunchedInToday || hasPunchedOutToday}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#087443] text-white hover:bg-[#075B36] text-xs font-semibold font-mono tracking-tight transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs shrink-0 focus:ring-2 focus:ring-[#F5D000]"
             >
               <Plus className="w-3.5 h-3.5" />
               Request Outdoor Duty
             </button>
-          </div>
-        )}
-
-        {/* Scheduled / Advance Field Duties for Upcoming Dates */}
-        {upcomingRequests && upcomingRequests.length > 0 && (
-          <div className="p-4 rounded-md border border-blue-200 bg-blue-50/60 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-blue-700" />
-              <span className="font-mono text-xs font-bold text-blue-900 uppercase">
-                Upcoming & Advance Scheduled Duties
-              </span>
-            </div>
-            <div className="divide-y divide-blue-200/60">
-              {upcomingRequests.map((req) => (
-                <div key={req.id} className="py-2 flex items-center justify-between text-xs font-mono">
-                  <div>
-                    <span className="font-bold text-neutral-900 mr-2">
-                      {new Date(req.dutyDate).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}:
-                    </span>
-                    <span className="text-neutral-700">{req.purpose} &rarr; {req.destination}</span>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      req.status === OnDutyStatus.APPROVED
-                        ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                        : "bg-amber-100 text-amber-800 border border-amber-300"
-                    }`}
-                  >
-                    {req.status}
-                  </span>
-                </div>
-              ))}
-            </div>
           </div>
         )}
       </div>
@@ -526,56 +464,6 @@ export function OnDutyClient({
         description="Submit a request for customer visit, collection, or field duty"
       >
         <form onSubmit={handleSubmitRequest} className="space-y-4">
-          {/* Duty Date Field with Quick Presets */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-semibold text-neutral-700">
-                Duty Date <span className="text-red-500">*</span>
-              </label>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, dutyDate: todayStr })}
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded cursor-pointer ${
-                    form.dutyDate === todayStr
-                      ? "bg-[#087443] text-white"
-                      : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-                  }`}
-                >
-                  Today
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, dutyDate: tomorrowStr })}
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded cursor-pointer ${
-                    form.dutyDate === tomorrowStr
-                      ? "bg-[#087443] text-white"
-                      : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-                  }`}
-                >
-                  Tomorrow
-                </button>
-              </div>
-            </div>
-            <input
-              type="date"
-              min={todayStr}
-              value={form.dutyDate}
-              onChange={(e) => setForm({ ...form, dutyDate: e.target.value })}
-              className="w-full px-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-              required
-            />
-            {form.dutyDate > todayStr ? (
-              <p className="text-[11px] text-[#087443] font-medium mt-1">
-                ✓ Advance Field Duty: You can proceed directly to the field without coming to the office first.
-              </p>
-            ) : !hasPunchedInToday ? (
-              <p className="text-[11px] text-amber-600 font-medium mt-1">
-                ⚠️ You have not punched in today. Click &quot;Tomorrow&quot; above to schedule advance field duty.
-              </p>
-            ) : null}
-          </div>
-
           <div>
             <label className="block text-xs font-semibold text-neutral-700 mb-1">
               Operational Purpose <span className="text-red-500">*</span>

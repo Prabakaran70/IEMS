@@ -2,11 +2,10 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { LeaveStatus, RoleLevel } from "@prisma/client";
+import { LeaveStatus, LeaveType, RoleLevel } from "@prisma/client";
 import { AppShell } from "@/components/layout/app-shell";
-import { LeavesClient, PersonalLeaveRecord } from "./leaves-client";
+import { LeavesClient, LeaveBalances, PersonalLeaveRecord } from "./leaves-client";
 import { getLeaveApproverPreview } from "@/lib/leave-routing";
-import { calculateUserLeaveBalances } from "@/lib/leave-settings";
 
 export const metadata = {
   title: "Leave Management & Permissions | Apex HRMS",
@@ -16,11 +15,6 @@ export default async function LeavesPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     redirect("/login");
-  }
-
-  // Super Admin is Executive Overseer -> redirect to company-wide Leave Applications Monitor
-  if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
-    redirect("/leaves/approvals");
   }
 
   const user = await prisma.user.findUnique({
@@ -35,7 +29,10 @@ export default async function LeavesPage() {
     redirect("/login");
   }
 
+  // Current calendar year boundaries
   const currentYear = new Date().getFullYear();
+  const yearStart = new Date(currentYear, 0, 1);
+  const yearEnd = new Date(currentYear, 11, 31, 23, 59, 59, 999);
 
   // User's leave history
   const leaveHistory = await prisma.leaveRequest.findMany({
@@ -62,11 +59,44 @@ export default async function LeavesPage() {
     },
   });
 
-  // Calculate dynamic balances using configured settings from the database
-  const { dynamicBalances, legacyBalances } = await calculateUserLeaveBalances(
-    user.id,
-    currentYear
+  // Calculate used leaves for approved requests this year
+  const approvedThisYear = leaveHistory.filter(
+    (l) =>
+      l.status === LeaveStatus.APPROVED &&
+      new Date(l.startDate) >= yearStart &&
+      new Date(l.startDate) <= yearEnd
   );
+
+  const calculateDays = (start: Date, end: Date) => {
+    const s = new Date(start).getTime();
+    const e = new Date(end).getTime();
+    const days = Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
+    return Math.max(1, days);
+  };
+
+  let usedCasual = 0;
+  let usedSick = 0;
+  let usedEarned = 0;
+  let usedShortPermission = 0;
+
+  for (const l of approvedThisYear) {
+    const count = calculateDays(l.startDate, l.endDate);
+    if (l.leaveType === LeaveType.CASUAL) usedCasual += count;
+    else if (l.leaveType === LeaveType.SICK) usedSick += count;
+    else if (l.leaveType === LeaveType.EARNED) usedEarned += count;
+    else if (l.leaveType === LeaveType.SHORT_PERMISSION) usedShortPermission += count;
+  }
+
+  const balances: LeaveBalances = {
+    casual: { total: 12, used: usedCasual, remaining: Math.max(0, 12 - usedCasual) },
+    sick: { total: 8, used: usedSick, remaining: Math.max(0, 8 - usedSick) },
+    earned: { total: 15, used: usedEarned, remaining: Math.max(0, 15 - usedEarned) },
+    shortPermission: {
+      total: 2,
+      used: usedShortPermission,
+      remaining: Math.max(0, 2 - usedShortPermission),
+    },
+  };
 
   // Dynamic approver preview
   const approverPreview = await getLeaveApproverPreview(user.id);
@@ -95,8 +125,7 @@ export default async function LeavesPage() {
           employeeId: user.employeeId,
           roleLevel: user.designation.roleLevel,
         }}
-        balances={legacyBalances}
-        dynamicLeaveTypes={dynamicBalances}
+        balances={balances}
         approverPreview={approverPreview}
         leaveHistory={leaveHistory as PersonalLeaveRecord[]}
         pendingApprovalsCount={pendingApprovalsCount}

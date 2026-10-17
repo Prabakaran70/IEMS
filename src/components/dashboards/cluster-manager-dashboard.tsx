@@ -43,7 +43,7 @@ export async function ClusterManagerDashboard({
           No Cluster Assignment Found
         </h3>
         <p className="text-xs text-neutral-500 font-mono mt-1">
-          Your user profile is not linked as head of any cluster. Contact Super Admin to configure branch cluster mapping.
+          Your user profile is not linked as head of any regional cluster. Contact Super Admin to configure branch cluster mapping.
         </p>
       </div>
     );
@@ -76,7 +76,7 @@ export async function ClusterManagerDashboard({
   if (!cluster) {
     return (
       <div className="bg-white border border-neutral-200 rounded-md p-8 text-center text-xs font-mono text-neutral-500">
-        Cluster not found.
+        Region or cluster not found.
       </div>
     );
   }
@@ -225,11 +225,21 @@ export async function ClusterManagerDashboard({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-neutral-200">
         <div>
           <h1 className="text-lg font-bold tracking-tight text-neutral-900 font-sans">
-            Cluster Overview &bull; {cluster.name}
+            Region Overview &bull; {cluster.name}
           </h1>
           <p className="text-xs text-neutral-500 font-sans mt-0.5">
             {cluster.branches.length} branches &bull; {totalClusterStaff} team members &bull; {overallClusterRate}% attendance today
           </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href="/cluster/compliance"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold rounded border border-neutral-300 shadow-xs transition-colors"
+          >
+            <span>Branch Compliance</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-neutral-400" />
+          </Link>
         </div>
       </div>
 
@@ -245,7 +255,7 @@ export async function ClusterManagerDashboard({
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2 text-xs font-bold uppercase text-neutral-800 font-sans">
             <Building className="w-4 h-4 text-neutral-600" />
-            <span>Branches in Your Cluster ({branchStats.length})</span>
+            <span>Branches in Your Region ({branchStats.length})</span>
           </div>
           <span className="text-xs text-neutral-500 font-sans">
             Alert shown when branch attendance is below 80%
