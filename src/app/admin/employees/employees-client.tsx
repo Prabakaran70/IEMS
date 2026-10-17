@@ -1020,7 +1020,7 @@ export function EmployeesClient({
                       Field Branch
                     </div>
                     <p className="text-[10px] text-neutral-500 mt-0.5">
-                      Physical branch network & regional clusters
+                      Physical branch network & clusters
                     </p>
                   </button>
 
@@ -1204,7 +1204,7 @@ export function EmployeesClient({
                         className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
                         required
                       >
-                        <option value="">-- Select Regional Cluster --</option>
+                        <option value="">-- Select Cluster --</option>
                         {clusters.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}

@@ -262,7 +262,7 @@ export async function BranchManagerDashboard({
             Branch Overview &bull; {branch.name}
           </h1>
           <p className="text-xs text-neutral-500 font-sans mt-0.5">
-            Branch Code: {branch.code} &bull; Region: {branch.cluster?.name}
+            Branch Code: {branch.code} &bull; Cluster: {branch.cluster?.name}
           </p>
         </div>
 

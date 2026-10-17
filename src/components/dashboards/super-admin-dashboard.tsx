@@ -328,7 +328,7 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
             <span className="text-xs text-neutral-500">active staff</span>
           </div>
           <div className="mt-2 text-[11px] text-neutral-500">
-            {totalBranches} Branches in {totalClusters} Regions
+            {totalBranches} Branches in {totalClusters} Clusters
           </div>
         </div>
 

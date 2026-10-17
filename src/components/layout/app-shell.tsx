@@ -142,23 +142,6 @@ export function AppShell({ user, children }: AppShellProps) {
       ],
     },
     {
-      title: "REGION",
-      items: [
-        {
-          name: "Branch Network",
-          href: "/cluster/overview",
-          icon: GitBranch,
-          allowedRoles: [RoleLevel.CLUSTER_MANAGER, RoleLevel.SUPER_ADMIN],
-        },
-        {
-          name: "Compliance",
-          href: "/cluster/compliance",
-          icon: Building2,
-          allowedRoles: [RoleLevel.CLUSTER_MANAGER, RoleLevel.SUPER_ADMIN],
-        },
-      ],
-    },
-    {
       title: "ADMINISTRATION",
       items: [
         {

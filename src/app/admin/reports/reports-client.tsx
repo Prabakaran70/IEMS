@@ -209,14 +209,14 @@ export function ReportsClient({
           {user.roleLevel === "SUPER_ADMIN" && (
             <div>
               <label className="block text-xs font-medium text-neutral-600 mb-1">
-                Region / Cluster
+                Cluster
               </label>
               <select
                 value={filters.clusterId || ""}
                 onChange={(e) => handleFilterChange("clusterId", e.target.value)}
                 className="w-full h-8 px-2 text-xs border border-neutral-300 rounded bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-neutral-900"
               >
-                <option value="">All Regions</option>
+                <option value="">All Clusters</option>
                 {clusters.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -315,7 +315,7 @@ export function ReportsClient({
               <tr>
                 <th className="py-2.5 px-3 font-semibold">DATE</th>
                 <th className="py-2.5 px-3 font-semibold">EMPLOYEE</th>
-                <th className="py-2.5 px-3 font-semibold">BRANCH & REGION</th>
+                <th className="py-2.5 px-3 font-semibold">BRANCH & CLUSTER</th>
                 <th className="py-2.5 px-3 font-semibold">PRODUCT</th>
                 <th className="py-2.5 px-3 font-semibold">CHECK IN</th>
                 <th className="py-2.5 px-3 font-semibold">CHECK OUT</th>

@@ -408,7 +408,7 @@ export function BranchesClient({
             Network Topology & Geofences
           </h1>
           <p className="text-xs text-neutral-500 font-mono mt-0.5">
-            Physical branch coordinates, geofence radii, regional clusters, and standalone branches
+            Physical branch coordinates, geofence radii, clusters, and standalone branches
           </p>
         </div>
 
@@ -472,7 +472,7 @@ export function BranchesClient({
           <div className="flex items-center gap-2">
             <GitBranch className="w-4 h-4 text-neutral-500" />
             <h2 className="text-xs font-bold text-neutral-900 uppercase tracking-tight">
-              Operational Regional Clusters ({clusters.length})
+              Operational Clusters ({clusters.length})
             </h2>
           </div>
           <span className="text-[11px] font-mono text-neutral-400">
@@ -819,7 +819,7 @@ export function BranchesClient({
         description={
           editingCluster
             ? "Update cluster name or reassign cluster leadership"
-            : "Establish a regional administrative cluster and designate cluster leadership"
+            : "Establish an administrative cluster and designate cluster leadership"
         }
       >
         <form onSubmit={handleClusterSubmit} className="space-y-4">
@@ -833,7 +833,7 @@ export function BranchesClient({
               onChange={(e) =>
                 setClusterForm({ ...clusterForm, name: e.target.value })
               }
-              placeholder="e.g. South Metro Cluster, Western Region"
+              placeholder="e.g. South Metro Cluster, West Cluster"
               className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
               required
             />
@@ -1105,7 +1105,7 @@ export function BranchesClient({
               ))}
             </select>
             <p className="text-[11px] text-neutral-500 font-mono mt-1">
-              Standalone branches operate directly without regional cluster overhead.
+              Standalone branches operate directly without cluster overhead.
             </p>
             {branchErrors.clusterId && (
               <p className="text-[11px] text-red-600 mt-1">

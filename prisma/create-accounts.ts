@@ -94,7 +94,7 @@ async function main() {
   console.log(`   ✓ Cluster Manager: ${clusterManager.name} (${clusterManager.email} | ${clusterManager.employeeId})`);
 
   // 5. Create Cluster
-  console.log("5. Creating Region / Cluster...");
+  console.log("5. Creating Cluster...");
   const cluster = await prisma.cluster.upsert({
     where: { name: "North Metro Cluster" },
     update: {
