@@ -26,6 +26,11 @@ import {
   ChevronRight,
   Bell,
   ChevronDown,
+  Laptop,
+  CreditCard,
+  Boxes,
+  BarChart3,
+  Search,
 } from "lucide-react";
 
 interface AppShellProps {
@@ -155,6 +160,59 @@ export function AppShell({ user, children }: AppShellProps) {
           href: "/cluster/compliance",
           icon: Building2,
           allowedRoles: [RoleLevel.CLUSTER_MANAGER, RoleLevel.SUPER_ADMIN],
+        },
+      ],
+    },
+    {
+      title: "IT ASSET MANAGEMENT",
+      items: [
+        {
+          name: "Asset Tickets",
+          href: "/assets/tickets",
+          icon: Laptop,
+          allowedRoles: [
+            RoleLevel.BRANCH_STAFF,
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.SUPER_ADMIN,
+          ],
+        },
+        {
+          name: "Approvals Hub",
+          href: "/assets/approvals",
+          icon: CheckSquare,
+          allowedRoles: [
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.SUPER_ADMIN,
+          ],
+        },
+        {
+          name: "Finance Desk",
+          href: "/assets/payments",
+          icon: CreditCard,
+          allowedRoles: [RoleLevel.SUPER_ADMIN],
+        },
+        {
+          name: "Final Stock & Delivery",
+          href: "/assets/inventory",
+          icon: Boxes,
+          allowedRoles: [
+            RoleLevel.BRANCH_STAFF,
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.SUPER_ADMIN,
+          ],
+        },
+        {
+          name: "Asset Reports",
+          href: "/assets/reports",
+          icon: BarChart3,
+          allowedRoles: [
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.SUPER_ADMIN,
+          ],
         },
       ],
     },

@@ -50,7 +50,7 @@ export async function ClusterManagerDashboard({
   }
 
   const now = new Date();
-  const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 
   // Fetch cluster details with branches, branch managers, and staff
   const cluster = await prisma.cluster.findUnique({

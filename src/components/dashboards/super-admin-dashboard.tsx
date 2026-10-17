@@ -34,7 +34,7 @@ interface SuperAdminDashboardProps {
 export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
   // Normalize date boundaries for today
   const now = new Date();
-  const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 
   // 1. Fetch real-time company-wide metrics
   const [

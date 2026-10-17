@@ -53,6 +53,58 @@ enum UserStatus {
   INACTIVE
 }
 
+enum AssetCategory {
+  LAPTOP
+  PRINTER
+  MOBILE
+  ACCESSORY
+  OTHER
+}
+
+enum AssetTicketStage {
+  PENDING_L1
+  PENDING_L2
+  READY_FOR_PAYMENT
+  PAID
+  DELIVERED
+  REJECTED
+}
+
+enum AssetPaymentStatus {
+  PENDING
+  APPROVED
+  HOLD
+  REJECTED
+  PAID
+}
+
+enum AssetLocationType {
+  HEAD_OFFICE
+  BRANCH
+  BACK_OFFICE
+  ADMINISTRATIVE
+  CHENNAI_OFFICE
+  OTHER
+}
+
+enum AssetDeliveryStatus {
+  RECEIVED
+  MOVED
+  UNMOVED
+}
+
+enum AssetStockStatus {
+  IN_STOCK
+  ALLOCATED
+  UNDER_REPAIR
+  SCRAPPED
+}
+
+enum AssetSource {
+  NEW_PURCHASE
+  EXISTING_STOCK_ADD
+}
+
 model Cluster {
   id               String    @id @default(uuid())
   name             String    @unique
@@ -79,6 +131,8 @@ model Branch {
   isHeadOffice         Boolean         @default(false)
   users                User[]          @relation("BranchMembers")
   onDutyRequests       OnDutyRequest[]
+  assets               Asset[]
+  assetTickets         AssetTicket[]
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
 
@@ -146,6 +200,13 @@ model AppRole {
   canManageRoles       Boolean  @default(false)
   canManageDepartments Boolean  @default(false)
 
+  canViewAssets        Boolean  @default(true)
+  canRequestAssets     Boolean  @default(true)
+  canApproveL1Assets   Boolean  @default(false)
+  canApproveL2Assets   Boolean  @default(false)
+  canManageAssetPayments Boolean @default(false)
+  canManageInventory   Boolean  @default(false)
+
   users                User[]
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
@@ -192,11 +253,21 @@ model User {
   managedDepartment Department? @relation("DepartmentHead")
 
   attendances            Attendance[]
-  onDutyRequests         OnDutyRequest[] @relation("UserOnDutyRequests")
-  approvedOnDuties       OnDutyRequest[] @relation("ApprovedOnDuty")
-  leaveRequests          LeaveRequest[]  @relation("UserLeaves")
-  leavesToApprove        LeaveRequest[]  @relation("AssignedApprover")
-  actuallyApprovedLeaves LeaveRequest[]  @relation("ActionTakenBy")
+  onDutyRequests         OnDutyRequest[]   @relation("UserOnDutyRequests")
+  approvedOnDuties       OnDutyRequest[]   @relation("ApprovedOnDuty")
+  leaveRequests          LeaveRequest[]    @relation("UserLeaves")
+  leavesToApprove        LeaveRequest[]    @relation("AssignedApprover")
+  actuallyApprovedLeaves LeaveRequest[]    @relation("ActionTakenBy")
+
+  requestedAssetTickets  AssetTicket[]     @relation("UserAssetTickets")
+  l1AssetTickets         AssetTicket[]     @relation("L1ApproverTickets")
+  l2AssetTickets         AssetTicket[]     @relation("L2ApproverTickets")
+  financeAssetTickets    AssetTicket[]     @relation("FinanceApproverTickets")
+  assignedAssets         Asset[]           @relation("UserAssignedAssets")
+  assetAllocations       AssetAllocation[] @relation("AllocatedToUser")
+  givenAssetAllocations  AssetAllocation[] @relation("AllocatedByUser")
+  dispatchedMovements    AssetMovement[]   @relation("DispatchedBy")
+  receivedMovements      AssetMovement[]   @relation("ReceivedBy")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -277,4 +348,141 @@ model LeaveRequest {
 
   @@index([currentApproverId, status])
   @@map("leave_requests")
+}
+
+model AssetTicket {
+  id                 String             @id @default(uuid())
+  ticketNumber       String             @unique
+  requesterId        String
+  requester          User               @relation("UserAssetTickets", fields: [requesterId], references: [id], onDelete: Cascade)
+  category           AssetCategory
+  itemDetails        String
+  quantity           Int                @default(1)
+  locationType       AssetLocationType
+  branchId           String?
+  branch             Branch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  urgency            String             @default("MEDIUM")
+  reason             String
+  stage              AssetTicketStage   @default(PENDING_L1)
+
+  // Level 1: Branch Manager Review
+  l1ApproverId       String?
+  l1Approver         User?              @relation("L1ApproverTickets", fields: [l1ApproverId], references: [id])
+  l1Status           String?
+  l1Remarks          String?
+  l1ActionAt         DateTime?
+
+  // Level 2: IT Department Review (Option 2 - corporate IT specs & validation)
+  l2ApproverId       String?
+  l2Approver         User?              @relation("L2ApproverTickets", fields: [l2ApproverId], references: [id])
+  l2Status           String?
+  l2Remarks          String?
+  l2ActionAt         DateTime?
+  itSpecs            String?
+  estimatedCost      Float?
+  vendorName         String?
+
+  // Payment Desk (Manager Spreadsheet: Approval/Reject/Hold/Paid)
+  paymentStatus      AssetPaymentStatus @default(PENDING)
+  paymentRemarks     String?
+  paymentRef         String?
+  poNumber           String?
+  amountPaid         Float?
+  paidAt             DateTime?
+  financeApproverId  String?
+  financeApprover    User?              @relation("FinanceApproverTickets", fields: [financeApproverId], references: [id])
+
+  assets             Asset[]
+
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([stage])
+  @@index([branchId])
+  @@index([requesterId])
+  @@map("asset_tickets")
+}
+
+model Asset {
+  id                 String              @id @default(uuid())
+  assetCode          String              @unique
+  serialNumber       String?
+  name               String
+  category           AssetCategory
+  source             AssetSource         @default(NEW_PURCHASE)
+  ticketId           String?
+  ticket             AssetTicket?        @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+
+  // Location & Stock Status
+  locationType       AssetLocationType
+  branchId           String?
+  branch             Branch?             @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  stockStatus        AssetStockStatus    @default(IN_STOCK)
+  deliveryStatus     AssetDeliveryStatus @default(UNMOVED)
+
+  // Custodian assignment
+  assignedToId       String?
+  assignedTo         User?               @relation("UserAssignedAssets", fields: [assignedToId], references: [id], onDelete: SetNull)
+  assignedAt         DateTime?
+
+  // Commercials & Warranty
+  purchaseCost       Float?              @default(0)
+  vendor             String?
+  invoiceNumber      String?
+  purchaseDate       DateTime?           @default(now())
+  warrantyExpiry     DateTime?
+  specifications     String?
+
+  movements          AssetMovement[]
+  allocations        AssetAllocation[]
+
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([assetCode])
+  @@index([branchId])
+  @@index([category])
+  @@index([stockStatus])
+  @@index([deliveryStatus])
+  @@map("assets")
+}
+
+model AssetMovement {
+  id                 String              @id @default(uuid())
+  assetId            String
+  asset              Asset               @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  fromLocation       String
+  toLocation         String
+  status             AssetDeliveryStatus
+  movedById          String?
+  movedBy            User?               @relation("DispatchedBy", fields: [movedById], references: [id])
+  receivedById       String?
+  receivedBy         User?               @relation("ReceivedBy", fields: [receivedById], references: [id])
+  dispatchDate       DateTime            @default(now())
+  receivedDate       DateTime?
+  remarks            String?
+  createdAt          DateTime            @default(now())
+
+  @@index([assetId])
+  @@map("asset_movements")
+}
+
+model AssetAllocation {
+  id                 String              @id @default(uuid())
+  assetId            String
+  asset              Asset               @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User                @relation("AllocatedToUser", fields: [userId], references: [id], onDelete: Cascade)
+  allocatedById      String
+  allocatedBy        User                @relation("AllocatedByUser", fields: [allocatedById], references: [id])
+  allocatedAt        DateTime            @default(now())
+  returnedAt         DateTime?
+  conditionOnIssue   String?
+  conditionOnReturn  String?
+  notes              String?
+  createdAt          DateTime            @default(now())
+
+  @@index([assetId])
+  @@index([userId])
+  @@map("asset_allocations")
 }

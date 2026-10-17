@@ -173,9 +173,11 @@ export async function createEmployeeAction(
     }
 
     // Validate Branch or Cluster requirement based on roleLevel
+    // If assigned to a Corporate Department (Head Office placement), branch assignment is optional
     if (
-      designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
-      designation.roleLevel === RoleLevel.BRANCH_STAFF
+      (designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
+        designation.roleLevel === RoleLevel.BRANCH_STAFF) &&
+      !departmentId
     ) {
       if (!branchId) {
         return {
@@ -368,7 +370,7 @@ export async function updateEmployeeAction(
       designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
       designation.roleLevel === RoleLevel.BRANCH_STAFF;
 
-    if (isBranchRole && !branchId) {
+    if (isBranchRole && !branchId && !departmentId) {
       return {
         success: false,
         error: "Branch assignment is required",

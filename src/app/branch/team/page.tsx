@@ -124,31 +124,33 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
     const staffIds = rawStaff.map((s) => s.id);
 
     // Fetch today's records
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(today);
-    endOfDay.setHours(23, 59, 59, 999);
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    const todayDateOnly = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 
     const [todayAttendances, todayLeaves, todayODs] = await Promise.all([
       prisma.attendance.findMany({
         where: {
           userId: { in: staffIds },
-          date: today,
+          date: todayDateOnly,
         },
       }),
       prisma.leaveRequest.findMany({
         where: {
           userId: { in: staffIds },
           status: LeaveStatus.APPROVED,
-          startDate: { lte: endOfDay },
-          endDate: { gte: today },
+          startDate: { lte: todayDateOnly },
+          endDate: { gte: todayDateOnly },
         },
       }),
       prisma.onDutyRequest.findMany({
         where: {
           userId: { in: staffIds },
           status: OnDutyStatus.APPROVED,
-          createdAt: { gte: today },
+          OR: [
+            { dutyDate: todayDateOnly },
+            { createdAt: { gte: todayStart } },
+          ],
         },
       }),
     ]);

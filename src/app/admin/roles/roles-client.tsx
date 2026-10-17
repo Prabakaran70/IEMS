@@ -17,6 +17,7 @@ import {
   Layers,
   Sparkles,
   Info,
+  Laptop,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import {
@@ -51,6 +52,12 @@ export interface RoleWithCount {
   canExportReports: boolean;
   canManageRoles: boolean;
   canManageDepartments: boolean;
+  canViewAssets: boolean;
+  canRequestAssets: boolean;
+  canApproveL1Assets: boolean;
+  canApproveL2Assets: boolean;
+  canManageAssetPayments: boolean;
+  canManageInventory: boolean;
   _count: {
     users: number;
   };
@@ -84,6 +91,12 @@ const defaultRoleForm = {
   canExportReports: false,
   canManageRoles: false,
   canManageDepartments: false,
+  canViewAssets: true,
+  canRequestAssets: true,
+  canApproveL1Assets: false,
+  canApproveL2Assets: false,
+  canManageAssetPayments: false,
+  canManageInventory: false,
 };
 
 export function RolesClient({ roles }: RolesClientProps) {
@@ -151,6 +164,12 @@ export function RolesClient({ roles }: RolesClientProps) {
       canExportReports: role.canExportReports,
       canManageRoles: role.canManageRoles,
       canManageDepartments: role.canManageDepartments,
+      canViewAssets: role.canViewAssets ?? true,
+      canRequestAssets: role.canRequestAssets ?? true,
+      canApproveL1Assets: role.canApproveL1Assets ?? false,
+      canApproveL2Assets: role.canApproveL2Assets ?? false,
+      canManageAssetPayments: role.canManageAssetPayments ?? false,
+      canManageInventory: role.canManageInventory ?? false,
     });
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -191,6 +210,12 @@ export function RolesClient({ roles }: RolesClientProps) {
         canExportReports: true,
         canManageRoles: true,
         canManageDepartments: true,
+        canViewAssets: true,
+        canRequestAssets: true,
+        canApproveL1Assets: true,
+        canApproveL2Assets: true,
+        canManageAssetPayments: true,
+        canManageInventory: true,
       }));
     } else if (preset === "readonly") {
       setFormData((prev) => ({
@@ -216,6 +241,12 @@ export function RolesClient({ roles }: RolesClientProps) {
         canExportReports: true,
         canManageRoles: false,
         canManageDepartments: false,
+        canViewAssets: true,
+        canRequestAssets: false,
+        canApproveL1Assets: false,
+        canApproveL2Assets: false,
+        canManageAssetPayments: false,
+        canManageInventory: false,
       }));
     } else {
       setFormData((prev) => ({
@@ -241,6 +272,12 @@ export function RolesClient({ roles }: RolesClientProps) {
         canExportReports: false,
         canManageRoles: false,
         canManageDepartments: false,
+        canViewAssets: false,
+        canRequestAssets: false,
+        canApproveL1Assets: false,
+        canApproveL2Assets: false,
+        canManageAssetPayments: false,
+        canManageInventory: false,
       }));
     }
   };
@@ -511,6 +548,22 @@ export function RolesClient({ roles }: RolesClientProps) {
                       {role.canViewReports && (
                         <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 rounded text-[10px] font-medium border border-emerald-200">
                           Reports: {role.canExportReports ? "Export" : "View"}
+                        </span>
+                      )}
+
+                      {/* IT Asset Management badge */}
+                      {role.canViewAssets && (
+                        <span className="px-2 py-0.5 bg-cyan-50 text-cyan-800 rounded text-[10px] font-medium border border-cyan-200">
+                          IT Assets:{" "}
+                          {[
+                            role.canRequestAssets && "Req",
+                            role.canApproveL1Assets && "L1",
+                            role.canApproveL2Assets && "L2",
+                            role.canManageAssetPayments && "Pay",
+                            role.canManageInventory && "Stock",
+                          ]
+                            .filter(Boolean)
+                            .join("/") || "View"}
                         </span>
                       )}
 
@@ -947,6 +1000,75 @@ export function RolesClient({ roles }: RolesClientProps) {
                     className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
                   />
                   <span>Manage Corporate Departments</span>
+                </label>
+              </div>
+            </div>
+
+            {/* 8. IT Asset Management (ITAM) */}
+            <div className="p-4 bg-cyan-50/40 border border-cyan-200 rounded-lg space-y-2">
+              <div>
+                <h4 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                  <Laptop className="w-3.5 h-3.5 text-cyan-700" />
+                  IT Asset Management (ITAM)
+                </h4>
+                <p className="text-[11px] text-neutral-500">
+                  Hardware requests, 2-tier technical review (Branch & IT), payment clearance, and physical inventory.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.canViewAssets}
+                    onChange={() => handleCheckboxChange("canViewAssets")}
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
+                  />
+                  <span>View Asset Inventory & Tickets</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.canRequestAssets}
+                    onChange={() => handleCheckboxChange("canRequestAssets")}
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
+                  />
+                  <span>Raise Tickets (Maker)</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.canApproveL1Assets}
+                    onChange={() => handleCheckboxChange("canApproveL1Assets")}
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
+                  />
+                  <span>Level 1 Approval (Branch)</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs font-medium text-indigo-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.canApproveL2Assets}
+                    onChange={() => handleCheckboxChange("canApproveL2Assets")}
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
+                  />
+                  <span>Level 2 IT Review & Specs</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs font-medium text-cyan-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.canManageAssetPayments}
+                    onChange={() => handleCheckboxChange("canManageAssetPayments")}
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
+                  />
+                  <span>Finance Payment Clearance</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs font-medium text-emerald-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.canManageInventory}
+                    onChange={() => handleCheckboxChange("canManageInventory")}
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
+                  />
+                  <span>Stock & Inwarding Management</span>
                 </label>
               </div>
             </div>

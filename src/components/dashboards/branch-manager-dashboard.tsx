@@ -49,7 +49,8 @@ export async function BranchManagerDashboard({
   }
 
   const now = new Date();
-  const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const todayDateOnly = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 
   // Fetch branch details, active roster, attendances today, leaves today, and OD passes
   const [
@@ -81,7 +82,7 @@ export async function BranchManagerDashboard({
     }),
     prisma.attendance.findMany({
       where: {
-        date: todayDate,
+        date: todayDateOnly,
         user: { branchId: resolvedBranchId },
       },
       include: {
@@ -96,8 +97,8 @@ export async function BranchManagerDashboard({
     prisma.leaveRequest.findMany({
       where: {
         status: LeaveStatus.APPROVED,
-        startDate: { lte: todayDate },
-        endDate: { gte: todayDate },
+        startDate: { lte: todayDateOnly },
+        endDate: { gte: todayDateOnly },
         user: { branchId: resolvedBranchId },
       },
       include: {
@@ -113,7 +114,10 @@ export async function BranchManagerDashboard({
       where: {
         branchId: resolvedBranchId,
         status: { in: [OnDutyStatus.APPROVED, OnDutyStatus.COMPLETED] },
-        createdAt: { gte: todayDate },
+        OR: [
+          { dutyDate: todayDateOnly },
+          { createdAt: { gte: todayStart } },
+        ],
       },
       include: {
         user: {

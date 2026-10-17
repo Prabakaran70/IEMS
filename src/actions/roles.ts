@@ -41,6 +41,14 @@ const roleSchema = z.object({
 
   canManageRoles: z.boolean().default(false),
   canManageDepartments: z.boolean().default(false),
+
+  // IT Asset Management (ITAM) Permissions
+  canViewAssets: z.boolean().default(true),
+  canRequestAssets: z.boolean().default(true),
+  canApproveL1Assets: z.boolean().default(false),
+  canApproveL2Assets: z.boolean().default(false),
+  canManageAssetPayments: z.boolean().default(false),
+  canManageInventory: z.boolean().default(false),
 });
 
 export async function getRolesAction(): Promise<ActionResponse> {
