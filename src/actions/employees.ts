@@ -1,0 +1,466 @@
+"use server";
+
+import { z } from "zod";
+import bcrypt from "bcryptjs";
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
+import { RoleLevel, UserStatus } from "@prisma/client";
+import { requireSuperAdminSession, ActionResponse } from "@/lib/action-utils";
+
+const createEmployeeSchema = z.object({
+  name: z
+    .string()
+    .min(2, "Full name must be at least 2 characters")
+    .max(100, "Full name cannot exceed 100 characters")
+    .transform((val) => val.trim()),
+  employeeId: z
+    .string()
+    .min(2, "Employee ID must be at least 2 characters")
+    .max(30, "Employee ID cannot exceed 30 characters")
+    .transform((val) => val.trim().toUpperCase()),
+  email: z
+    .string()
+    .email("Please provide a valid email address")
+    .transform((val) => val.trim().toLowerCase()),
+  phone: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
+  password: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.trim() !== "" ? val.trim() : "Password123!")),
+  designationId: z.string().min(1, "Designation is required"),
+  branchId: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
+  clusterId: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
+  productId: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
+  status: z.nativeEnum(UserStatus).default(UserStatus.ACTIVE),
+});
+
+const updateEmployeeSchema = z.object({
+  id: z.string().min(1, "User ID is required"),
+  name: z
+    .string()
+    .min(2, "Full name must be at least 2 characters")
+    .max(100, "Full name cannot exceed 100 characters")
+    .transform((val) => val.trim()),
+  email: z
+    .string()
+    .email("Please provide a valid email address")
+    .transform((val) => val.trim().toLowerCase()),
+  phone: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
+  designationId: z.string().min(1, "Designation is required"),
+  branchId: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
+  clusterId: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
+  productId: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
+  status: z.nativeEnum(UserStatus).default(UserStatus.ACTIVE),
+});
+
+export async function createEmployeeAction(
+  formData: unknown
+): Promise<ActionResponse> {
+  try {
+    await requireSuperAdminSession();
+
+    const parsed = createEmployeeSchema.safeParse(formData);
+    if (!parsed.success) {
+      const fieldErrors: Record<string, string> = {};
+      parsed.error.issues.forEach((err) => {
+        if (err.path[0]) fieldErrors[err.path[0].toString()] = err.message;
+      });
+      return { success: false, error: "Validation failed", fieldErrors };
+    }
+
+    const {
+      name,
+      employeeId,
+      email,
+      phone,
+      password,
+      designationId,
+      branchId,
+      clusterId,
+      productId,
+      status,
+    } = parsed.data;
+
+    // Check unique employeeId
+    const existingEmpId = await prisma.user.findUnique({
+      where: { employeeId },
+    });
+    if (existingEmpId) {
+      return {
+        success: false,
+        error: `Employee ID "${employeeId}" is already taken`,
+        fieldErrors: { employeeId: "This Employee ID is already registered" },
+      };
+    }
+
+    // Check unique email
+    const existingEmail = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" } },
+    });
+    if (existingEmail) {
+      return {
+        success: false,
+        error: `Email address "${email}" is already registered`,
+        fieldErrors: { email: "This email address is already in use" },
+      };
+    }
+
+    // Retrieve Designation to enforce hierarchy constraints
+    const designation = await prisma.designation.findUnique({
+      where: { id: designationId },
+    });
+    if (!designation) {
+      return {
+        success: false,
+        error: "Selected designation does not exist",
+        fieldErrors: { designationId: "Invalid designation" },
+      };
+    }
+
+    // Validate Branch or Cluster requirement based on roleLevel
+    if (
+      designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
+      designation.roleLevel === RoleLevel.BRANCH_STAFF
+    ) {
+      if (!branchId) {
+        return {
+          success: false,
+          error: "Branch assignment is mandatory for branch personnel",
+          fieldErrors: {
+            branchId: "Branch is required for branch managers and staff",
+          },
+        };
+      }
+      const branchExists = await prisma.branch.findUnique({
+        where: { id: branchId },
+      });
+      if (!branchExists) {
+        return {
+          success: false,
+          error: "Selected branch does not exist",
+          fieldErrors: { branchId: "Invalid branch selected" },
+        };
+      }
+    } else if (designation.roleLevel === RoleLevel.CLUSTER_MANAGER) {
+      if (!clusterId) {
+        return {
+          success: false,
+          error: "Cluster assignment is mandatory for cluster managers",
+          fieldErrors: {
+            clusterId: "Cluster is required for cluster managers",
+          },
+        };
+      }
+      const clusterExists = await prisma.cluster.findUnique({
+        where: { id: clusterId },
+      });
+      if (!clusterExists) {
+        return {
+          success: false,
+          error: "Selected cluster does not exist",
+          fieldErrors: { clusterId: "Invalid cluster selected" },
+        };
+      }
+    }
+
+    // If Product is selected, verify product exists
+    if (productId) {
+      const prodExists = await prisma.product.findUnique({
+        where: { id: productId },
+      });
+      if (!prodExists) {
+        return {
+          success: false,
+          error: "Selected product does not exist",
+          fieldErrors: { productId: "Invalid product selected" },
+        };
+      }
+    }
+
+    const passwordHash = await bcrypt.hash(password || "Password123!", 10);
+
+    const user = await prisma.$transaction(async (tx) => {
+      const newUser = await tx.user.create({
+        data: {
+          employeeId,
+          name,
+          email,
+          phone,
+          passwordHash,
+          designationId,
+          branchId:
+            designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
+            designation.roleLevel === RoleLevel.BRANCH_STAFF
+              ? branchId
+              : null,
+          productId:
+            designation.roleLevel === RoleLevel.BRANCH_STAFF ? productId : null,
+          status,
+        },
+      });
+
+      // If Cluster Manager and cluster currently has no manager, assign them
+      if (designation.roleLevel === RoleLevel.CLUSTER_MANAGER && clusterId) {
+        const cluster = await tx.cluster.findUnique({
+          where: { id: clusterId },
+        });
+        if (cluster && !cluster.clusterManagerId) {
+          await tx.cluster.update({
+            where: { id: clusterId },
+            data: { clusterManagerId: newUser.id },
+          });
+        }
+      }
+
+      // If Branch Manager and branch has no manager, assign them
+      if (designation.roleLevel === RoleLevel.BRANCH_MANAGER && branchId) {
+        const branch = await tx.branch.findUnique({
+          where: { id: branchId },
+        });
+        if (branch && !branch.branchManagerId) {
+          await tx.branch.update({
+            where: { id: branchId },
+            data: { branchManagerId: newUser.id },
+          });
+        }
+      }
+
+      return newUser;
+    });
+
+    revalidatePath("/admin/employees");
+    revalidatePath("/admin/branches");
+    revalidatePath("/admin/masters");
+
+    return {
+      success: true,
+      data: user,
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to create employee";
+    return { success: false, error: message };
+  }
+}
+
+export async function updateEmployeeAction(
+  formData: unknown
+): Promise<ActionResponse> {
+  try {
+    await requireSuperAdminSession();
+
+    const parsed = updateEmployeeSchema.safeParse(formData);
+    if (!parsed.success) {
+      const fieldErrors: Record<string, string> = {};
+      parsed.error.issues.forEach((err) => {
+        if (err.path[0]) fieldErrors[err.path[0].toString()] = err.message;
+      });
+      return { success: false, error: "Validation failed", fieldErrors };
+    }
+
+    const {
+      id,
+      name,
+      email,
+      phone,
+      designationId,
+      branchId,
+      clusterId,
+      productId,
+      status,
+    } = parsed.data;
+
+    const existingUser = await prisma.user.findUnique({
+      where: { id },
+      include: {
+        designation: true,
+        managedBranch: true,
+        managedCluster: true,
+      },
+    });
+
+    if (!existingUser) {
+      return { success: false, error: "Employee record not found" };
+    }
+
+    // Check unique email if changed
+    const emailConflict = await prisma.user.findFirst({
+      where: {
+        email: { equals: email, mode: "insensitive" },
+        NOT: { id },
+      },
+    });
+    if (emailConflict) {
+      return {
+        success: false,
+        error: `Email "${email}" is already used by another user`,
+        fieldErrors: { email: "Email must be unique" },
+      };
+    }
+
+    // Check designation
+    const designation = await prisma.designation.findUnique({
+      where: { id: designationId },
+    });
+    if (!designation) {
+      return {
+        success: false,
+        error: "Designation not found",
+        fieldErrors: { designationId: "Invalid designation" },
+      };
+    }
+
+    const isBranchRole =
+      designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
+      designation.roleLevel === RoleLevel.BRANCH_STAFF;
+
+    if (isBranchRole && !branchId) {
+      return {
+        success: false,
+        error: "Branch assignment is required",
+        fieldErrors: { branchId: "Branch is required" },
+      };
+    }
+
+    const updatedUser = await prisma.$transaction(async (tx) => {
+      // Safe transfer logic:
+      // If transferring branch membership, existing attendances & leaves remain intact because they are keyed on userId!
+      // If employee was managing an old branch and is transferred to another branch:
+      if (
+        existingUser.managedBranch &&
+        isBranchRole &&
+        branchId !== existingUser.managedBranch.id
+      ) {
+        await tx.branch.update({
+          where: { id: existingUser.managedBranch.id },
+          data: { branchManagerId: null },
+        });
+      }
+
+      // If user was managing a cluster and role changed away from CLUSTER_MANAGER:
+      if (
+        existingUser.managedCluster &&
+        designation.roleLevel !== RoleLevel.CLUSTER_MANAGER
+      ) {
+        await tx.cluster.update({
+          where: { id: existingUser.managedCluster.id },
+          data: { clusterManagerId: null },
+        });
+      }
+
+      // If user is cluster manager and cluster changed:
+      if (
+        designation.roleLevel === RoleLevel.CLUSTER_MANAGER &&
+        clusterId &&
+        existingUser.managedCluster &&
+        clusterId !== existingUser.managedCluster.id
+      ) {
+        await tx.cluster.update({
+          where: { id: existingUser.managedCluster.id },
+          data: { clusterManagerId: null },
+        });
+        // Check if new cluster has no manager
+        const targetCluster = await tx.cluster.findUnique({
+          where: { id: clusterId },
+        });
+        if (targetCluster && !targetCluster.clusterManagerId) {
+          await tx.cluster.update({
+            where: { id: clusterId },
+            data: { clusterManagerId: id },
+          });
+        }
+      }
+
+      const updated = await tx.user.update({
+        where: { id },
+        data: {
+          name,
+          email,
+          phone,
+          designationId,
+          branchId: isBranchRole ? branchId : null,
+          productId:
+            designation.roleLevel === RoleLevel.BRANCH_STAFF ? productId : null,
+          status,
+        },
+      });
+
+      return updated;
+    });
+
+    revalidatePath("/admin/employees");
+    revalidatePath("/admin/branches");
+
+    return {
+      success: true,
+      data: updatedUser,
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to update employee";
+    return { success: false, error: message };
+  }
+}
+
+export async function toggleEmployeeStatusAction(
+  id: string,
+  newStatus: UserStatus
+): Promise<ActionResponse> {
+  try {
+    await requireSuperAdminSession();
+
+    if (!Object.values(UserStatus).includes(newStatus)) {
+      return { success: false, error: "Invalid status value provided" };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id },
+    });
+    if (!user) {
+      return { success: false, error: "Employee not found" };
+    }
+
+    const updated = await prisma.user.update({
+      where: { id },
+      data: { status: newStatus },
+    });
+
+    revalidatePath("/admin/employees");
+    return { success: true, data: updated };
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to update employee status";
+    return { success: false, error: message };
+  }
+}

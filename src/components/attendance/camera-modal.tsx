@@ -1,0 +1,354 @@
+"use client";
+
+import React, { useRef, useState, useEffect, useCallback } from "react";
+import {
+  Camera,
+  RotateCcw,
+  CheckCircle2,
+  AlertCircle,
+  X,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react";
+
+interface CameraModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onCapture: (selfieBase64: string) => void;
+  actionType: "PUNCH_IN" | "PUNCH_OUT";
+  isSubmitting?: boolean;
+}
+
+export function CameraModal({
+  isOpen,
+  onClose,
+  onCapture,
+  actionType,
+  isSubmitting = false,
+}: CameraModalProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [isInitializing, setIsInitializing] = useState(false);
+  const [capturedSizeKb, setCapturedSizeKb] = useState<number | null>(null);
+
+  // Stop camera tracks cleanly
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
+  // Start live front camera feed
+  const startCamera = useCallback(async () => {
+    setCameraError(null);
+    setIsInitializing(true);
+    setCapturedImage(null);
+
+    // Stop existing stream if any
+    stopCamera();
+
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error(
+          "Camera access (getUserMedia) is not supported in this browser."
+        );
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "user",
+          width: { ideal: 640 },
+          height: { ideal: 640 },
+        },
+        audio: false,
+      });
+
+      streamRef.current = stream;
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+      setIsInitializing(false);
+    } catch (err: unknown) {
+      setIsInitializing(false);
+      let errorMsg =
+        "Live camera access was denied or is unavailable. Front camera verification is mandatory for biometric check-in.";
+      if (err instanceof Error) {
+        if (
+          err.name === "NotAllowedError" ||
+          err.name === "PermissionDeniedError"
+        ) {
+          errorMsg =
+            "Camera permission denied. Please allow camera permissions in your browser address bar/site settings to verify your identity.";
+        } else if (
+          err.name === "NotFoundError" ||
+          err.name === "DevicesNotFoundError"
+        ) {
+          errorMsg =
+            "No front camera detected on your device. Please ensure a camera is connected.";
+        } else {
+          errorMsg = err.message || errorMsg;
+        }
+      }
+      setCameraError(errorMsg);
+    }
+  }, [stopCamera]);
+
+  useEffect(() => {
+    if (isOpen) {
+      startCamera();
+    } else {
+      stopCamera();
+      setCapturedImage(null);
+      setCameraError(null);
+    }
+
+    return () => {
+      stopCamera();
+    };
+  }, [isOpen, startCamera, stopCamera]);
+
+  // Capture frame & compress to max 480x480 JPEG @ quality 0.7 (<100KB)
+  const handleCapture = () => {
+    if (!videoRef.current) return;
+
+    const video = videoRef.current;
+    if (video.videoWidth === 0 || video.videoHeight === 0) return;
+
+    const canvas = document.createElement("canvas");
+    const targetDim = 480;
+    canvas.width = targetDim;
+    canvas.height = targetDim;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // Center crop square from video frame
+    const vWidth = video.videoWidth;
+    const vHeight = video.videoHeight;
+    const minDim = Math.min(vWidth, vHeight);
+    const startX = (vWidth - minDim) / 2;
+    const startY = (vHeight - minDim) / 2;
+
+    // Flip horizontally to match live mirror perspective
+    ctx.translate(targetDim, 0);
+    ctx.scale(-1, 1);
+
+    ctx.drawImage(
+      video,
+      startX,
+      startY,
+      minDim,
+      minDim,
+      0,
+      0,
+      targetDim,
+      targetDim
+    );
+
+    // Compress to JPEG with 0.7 quality factor
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+    const sizeBytes = Math.round((dataUrl.length * 3) / 4);
+    const sizeKb = Math.round(sizeBytes / 1024);
+
+    setCapturedSizeKb(sizeKb);
+    setCapturedImage(dataUrl);
+
+    // Stop camera feed while reviewing captured photo
+    stopCamera();
+  };
+
+  const handleRetake = () => {
+    setCapturedImage(null);
+    setCapturedSizeKb(null);
+    startCamera();
+  };
+
+  const handleConfirm = () => {
+    if (!capturedImage) return;
+    onCapture(capturedImage);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      {/* Dim backdrop */}
+      <div
+        className="fixed inset-0 bg-neutral-900/60 backdrop-blur-xs transition-opacity"
+        onClick={isSubmitting ? undefined : onClose}
+      />
+
+      {/* Terminal Modal Dialog */}
+      <div
+        className="relative w-full max-w-md bg-white border border-neutral-200 rounded-lg shadow-2xl overflow-hidden z-10 flex flex-col font-sans animate-in fade-in zoom-in-95 duration-150"
+        role="dialog"
+        aria-modal="true"
+      >
+        {/* Header */}
+        <div className="px-5 py-3.5 border-b border-neutral-200 bg-neutral-900 text-white flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <h3 className="text-xs font-mono font-bold tracking-tight uppercase">
+              {actionType === "PUNCH_IN" ? "Check In Verification" : "Check Out Verification"}
+            </h3>
+          </div>
+          {!isSubmitting && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-neutral-400 hover:text-white p-1 rounded hover:bg-neutral-800 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Modal Body */}
+        <div className="p-5 space-y-4">
+          <div className="text-center">
+            <p className="text-xs font-semibold text-neutral-800">
+              Identity Verification
+            </p>
+            <p className="text-[11px] font-mono text-neutral-500 mt-0.5">
+              Please align your face within the frame
+            </p>
+          </div>
+
+          {/* Camera Viewfinder / Preview Frame */}
+          <div className="relative mx-auto w-64 h-64 rounded-xl border-2 border-neutral-800 bg-neutral-950 overflow-hidden shadow-inner flex items-center justify-center">
+            {/* Corner guide brackets */}
+            <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-emerald-500 z-20 pointer-events-none" />
+            <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-emerald-500 z-20 pointer-events-none" />
+            <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-emerald-500 z-20 pointer-events-none" />
+            <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-emerald-500 z-20 pointer-events-none" />
+
+            {/* Error State */}
+            {cameraError && (
+              <div className="p-4 text-center z-10 space-y-2">
+                <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
+                <p className="text-xs font-medium text-rose-300 leading-snug">
+                  {cameraError}
+                </p>
+                <button
+                  type="button"
+                  onClick={startCamera}
+                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-xs font-mono text-neutral-200 border border-neutral-700 transition-colors"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Retry Access
+                </button>
+              </div>
+            )}
+
+            {/* Initializing State */}
+            {isInitializing && !cameraError && (
+              <div className="flex flex-col items-center gap-2 text-neutral-400 z-10">
+                <Loader2 className="w-7 h-7 animate-spin text-emerald-500" />
+                <span className="text-[11px] font-mono tracking-wider">
+                  OPENING CAMERA...
+                </span>
+              </div>
+            )}
+
+            {/* Live Video Feed with Mirror Effect */}
+            <video
+              ref={videoRef}
+              playsInline
+              autoPlay
+              muted
+              className={`w-full h-full object-cover transform scale-x-[-1] ${
+                capturedImage || cameraError || isInitializing ? "hidden" : "block"
+              }`}
+            />
+
+            {/* Captured Still Preview */}
+            {capturedImage && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={capturedImage}
+                alt="Captured Identity"
+                className="w-full h-full object-cover"
+              />
+            )}
+
+            {/* Live Badge overlay */}
+            {!capturedImage && !cameraError && !isInitializing && (
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded bg-black/60 backdrop-blur-xs border border-white/20 text-emerald-400 font-mono text-[9px] flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                LIVE CAMERA
+              </div>
+            )}
+
+            {/* Captured Badge */}
+            {capturedImage && (
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded bg-black/70 backdrop-blur-xs border border-emerald-500/40 text-emerald-300 font-mono text-[9px] flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                PHOTO CAPTURED
+              </div>
+            )}
+          </div>
+
+          {/* Action Control Strip */}
+          <div className="pt-2">
+            {!capturedImage ? (
+              <button
+                type="button"
+                onClick={handleCapture}
+                disabled={isInitializing || !!cameraError}
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
+              >
+                <Camera className="w-4 h-4" />
+                Take Photo
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleRetake}
+                  disabled={isSubmitting}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-md border border-neutral-300 text-neutral-700 hover:bg-neutral-100 text-xs font-semibold transition-colors disabled:opacity-50"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Retake Photo
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirm}
+                  disabled={isSubmitting}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-md bg-emerald-700 text-white hover:bg-emerald-800 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Verifying location...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Confirm & Submit
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-5 py-2 border-t border-neutral-200 bg-neutral-50 text-[10px] font-mono text-neutral-500 flex items-center justify-between">
+          <span>Live photo required</span>
+          <span>Uploads not permitted</span>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,568 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { RoleLevel, AttendanceType } from "@prisma/client";
+import {
+  Users,
+  Search,
+  Filter,
+  Building2,
+  Phone,
+  Mail,
+  CheckCircle2,
+  Briefcase,
+  CalendarCheck,
+  XCircle,
+  LayoutGrid,
+  Table as TableIcon,
+  ChevronDown,
+  Clock,
+  Shield,
+  Layers,
+} from "lucide-react";
+
+export interface StaffMemberItem {
+  id: string;
+  name: string;
+  employeeId: string;
+  email: string;
+  phone: string | null;
+  designation: {
+    id: string;
+    title: string;
+    roleLevel: RoleLevel;
+  };
+  product: {
+    id: string;
+    name: string;
+  } | null;
+  attendanceToday: {
+    type: AttendanceType;
+    punchInTime: string | null;
+    punchOutTime: string | null;
+  } | null;
+  activeOD: {
+    destination: string;
+    purpose: string;
+  } | null;
+  activeLeave: {
+    leaveType: string;
+  } | null;
+}
+
+export interface BranchOptionItem {
+  id: string;
+  name: string;
+  code: string;
+  clusterName: string;
+}
+
+interface BranchTeamClientProps {
+  currentBranch: {
+    id: string;
+    name: string;
+    code: string;
+    clusterName: string;
+    managerName: string | null;
+    managerEmail: string | null;
+    managerPhone: string | null;
+  } | null;
+  branchesList: BranchOptionItem[];
+  canSwitchBranch: boolean;
+  staffList: StaffMemberItem[];
+  productsList: string[];
+}
+
+export function BranchTeamClient({
+  currentBranch,
+  branchesList,
+  canSwitchBranch,
+  staffList,
+  productsList,
+}: BranchTeamClientProps) {
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState<string>("ALL");
+  const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
+  const [viewMode, setViewMode] = useState<"GRID" | "TABLE">("GRID");
+
+  // Format time helper
+  const formatTime = (isoString?: string | null) => {
+    if (!isoString) return "--:--";
+    return new Date(isoString).toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
+  // Branch selector handler
+  const handleBranchChange = (branchId: string) => {
+    router.push(`/branch/team?branchId=${branchId}`);
+  };
+
+  // Compute live statistics for this branch
+  const stats = useMemo(() => {
+    let present = 0;
+    let field = 0;
+    let onLeave = 0;
+
+    for (const staff of staffList) {
+      if (staff.attendanceToday) {
+        if (staff.attendanceToday.type === AttendanceType.ON_DUTY) {
+          field += 1;
+        } else {
+          present += 1;
+        }
+      } else if (staff.activeLeave) {
+        onLeave += 1;
+      }
+    }
+
+    const absent = Math.max(0, staffList.length - present - field - onLeave);
+    return {
+      total: staffList.length,
+      present,
+      field,
+      onLeave,
+      absent,
+    };
+  }, [staffList]);
+
+  // Filter staff members
+  const filteredStaff = useMemo(() => {
+    return staffList.filter((staff) => {
+      // Product Filter
+      if (selectedProduct !== "ALL") {
+        if (!staff.product || staff.product.name !== selectedProduct) {
+          return false;
+        }
+      }
+
+      // Status Filter
+      if (selectedStatus === "PRESENT") {
+        if (!staff.attendanceToday || staff.attendanceToday.type !== AttendanceType.REGULAR) {
+          return false;
+        }
+      } else if (selectedStatus === "FIELD") {
+        if (!staff.attendanceToday || staff.attendanceToday.type !== AttendanceType.ON_DUTY) {
+          return false;
+        }
+      } else if (selectedStatus === "LEAVE") {
+        if (!staff.activeLeave) return false;
+      } else if (selectedStatus === "ABSENT") {
+        if (staff.attendanceToday || staff.activeLeave) return false;
+      }
+
+      // Search Query Filter
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchesName = staff.name.toLowerCase().includes(q);
+        const matchesEmpId = staff.employeeId.toLowerCase().includes(q);
+        const matchesDesig = staff.designation.title.toLowerCase().includes(q);
+        const matchesProd = staff.product?.name.toLowerCase().includes(q) || false;
+        if (!matchesName && !matchesEmpId && !matchesDesig && !matchesProd) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [staffList, selectedProduct, selectedStatus, searchQuery]);
+
+  return (
+    <div className="space-y-5 max-w-7xl mx-auto">
+      {/* 1. TOP HEADER & BRANCH SELECTOR */}
+      <div className="bg-white border border-[#E4EAE5] rounded-xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-[#EDF7F0] text-[#087443] flex items-center justify-center shrink-0">
+              <Building2 className="w-4 h-4" />
+            </div>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold text-[#17231C]">
+                {currentBranch ? currentBranch.name : "Branch Team Roster"}
+              </h1>
+              <p className="text-xs text-[#66736A] mt-0.5">
+                {currentBranch
+                  ? `Branch Code: ${currentBranch.code} • Region: ${currentBranch.clusterName} • Manager: ${currentBranch.managerName || "Unassigned"}`
+                  : "Operational line of business allocations and live staff roster"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Branch Selector (Visible to Super Admin & Cluster Managers) */}
+        {canSwitchBranch && branchesList.length > 0 && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-[#66736A] whitespace-nowrap">
+              Select Branch:
+            </span>
+            <div className="relative">
+              <select
+                value={currentBranch?.id || ""}
+                onChange={(e) => handleBranchChange(e.target.value)}
+                className="h-9 px-3 pr-8 rounded-lg border border-[#E4EAE5] bg-[#F7F9F8] text-xs font-semibold text-[#17231C] focus:outline-hidden focus:ring-2 focus:ring-[#087443]/20 focus:border-[#087443] transition-all cursor-pointer"
+              >
+                {branchesList.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} ({b.code}) &mdash; {b.clusterName}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-[#66736A] absolute right-2.5 top-2.5 pointer-events-none" />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 2. LIVE ATTENDANCE & TEAM SUMMARY METRICS */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {/* Total Staff */}
+        <div className="bg-white border border-[#E4EAE5] rounded-xl p-3.5 shadow-xs">
+          <div className="flex items-center justify-between text-[#66736A]">
+            <span className="text-xs uppercase font-bold tracking-tight">Total Staff</span>
+            <Users className="w-4 h-4 text-[#66736A]" />
+          </div>
+          <div className="mt-1 text-2xl font-bold font-mono text-[#17231C]">
+            {stats.total}
+          </div>
+          <p className="text-[11px] text-[#66736A] mt-0.5">Assigned to branch</p>
+        </div>
+
+        {/* In Office / Present */}
+        <div className="bg-white border border-[#A6F4C5] rounded-xl p-3.5 shadow-xs bg-[#EDF7F0]/20">
+          <div className="flex items-center justify-between text-[#087443]">
+            <span className="text-xs uppercase font-bold tracking-tight">In Office</span>
+            <CheckCircle2 className="w-4 h-4 text-[#087443]" />
+          </div>
+          <div className="mt-1 text-2xl font-bold font-mono text-[#087443]">
+            {stats.present}
+          </div>
+          <p className="text-[11px] text-[#087443]/80 mt-0.5">Checked in at branch</p>
+        </div>
+
+        {/* Outdoor Duty */}
+        <div className="bg-white border border-[#E4EAE5] rounded-xl p-3.5 shadow-xs">
+          <div className="flex items-center justify-between text-[#087443]">
+            <span className="text-xs uppercase font-bold tracking-tight">Outdoor Duty</span>
+            <Briefcase className="w-4 h-4 text-[#087443]" />
+          </div>
+          <div className="mt-1 text-2xl font-bold font-mono text-[#17231C]">
+            {stats.field}
+          </div>
+          <p className="text-[11px] text-[#66736A] mt-0.5">Client visits & field</p>
+        </div>
+
+        {/* On Leave */}
+        <div className="bg-white border border-[#FDEB84] rounded-xl p-3.5 shadow-xs bg-[#FFF9D9]/30">
+          <div className="flex items-center justify-between text-[#7A6400]">
+            <span className="text-xs uppercase font-bold tracking-tight">On Leave</span>
+            <CalendarCheck className="w-4 h-4 text-[#7A6400]" />
+          </div>
+          <div className="mt-1 text-2xl font-bold font-mono text-[#7A6400]">
+            {stats.onLeave}
+          </div>
+          <p className="text-[11px] text-[#7A6400]/80 mt-0.5">Approved leave today</p>
+        </div>
+
+        {/* Not Checked In */}
+        <div className="bg-white border border-[#E4EAE5] rounded-xl p-3.5 shadow-xs col-span-2 sm:col-span-1">
+          <div className="flex items-center justify-between text-[#66736A]">
+            <span className="text-xs uppercase font-bold tracking-tight">Pending</span>
+            <XCircle className="w-4 h-4 text-[#D92D20]" />
+          </div>
+          <div className="mt-1 text-2xl font-bold font-mono text-[#D92D20]">
+            {stats.absent}
+          </div>
+          <p className="text-[11px] text-[#66736A] mt-0.5">Not yet punched in</p>
+        </div>
+      </div>
+
+      {/* 3. SEARCH & FILTER TOOLBAR */}
+      <div className="bg-white border border-[#E4EAE5] rounded-xl p-4 shadow-xs space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Search Box */}
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-[#66736A] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by name, employee ID, designation..."
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#E4EAE5] bg-[#F7F9F8] placeholder-[#66736A]/60 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#087443]/20 focus:border-[#087443] transition-all"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Status Filter */}
+            <select
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
+              className="h-9 px-3 rounded-lg border border-[#E4EAE5] bg-[#F7F9F8] text-xs font-semibold text-[#17231C] focus:outline-hidden focus:ring-1 focus:ring-[#087443]"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="PRESENT">In Office (Present)</option>
+              <option value="FIELD">Outdoor Duty</option>
+              <option value="LEAVE">On Leave</option>
+              <option value="ABSENT">Not Checked In</option>
+            </select>
+
+            {/* View Mode Toggle */}
+            <div className="flex items-center border border-[#E4EAE5] rounded-lg p-0.5 bg-[#F7F9F8]">
+              <button
+                type="button"
+                onClick={() => setViewMode("GRID")}
+                className={`p-1.5 rounded-md transition-all ${
+                  viewMode === "GRID"
+                    ? "bg-white text-[#087443] shadow-2xs font-bold"
+                    : "text-[#66736A] hover:text-[#17231C]"
+                }`}
+                title="Grid View"
+                aria-label="Grid view"
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("TABLE")}
+                className={`p-1.5 rounded-md transition-all ${
+                  viewMode === "TABLE"
+                    ? "bg-white text-[#087443] shadow-2xs font-bold"
+                    : "text-[#66736A] hover:text-[#17231C]"
+                }`}
+                title="Table View"
+                aria-label="Table view"
+              >
+                <TableIcon className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Product / Line-of-Business Pills Strip */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 border-t border-[#E4EAE5]">
+          <span className="text-[11px] font-bold text-[#66736A] uppercase mr-1 flex items-center gap-1">
+            <Layers className="w-3.5 h-3.5 text-[#087443]" />
+            Products:
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedProduct("ALL")}
+            className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
+              selectedProduct === "ALL"
+                ? "bg-[#087443] text-white shadow-xs"
+                : "bg-[#F7F9F8] text-[#66736A] hover:text-[#17231C] border border-[#E4EAE5]"
+            }`}
+          >
+            All Products ({staffList.length})
+          </button>
+          {productsList.map((prod) => {
+            const count = staffList.filter((s) => s.product?.name === prod).length;
+            const isSelected = selectedProduct === prod;
+            return (
+              <button
+                key={prod}
+                type="button"
+                onClick={() => setSelectedProduct(prod)}
+                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${
+                  isSelected
+                    ? "bg-[#087443] text-white shadow-xs"
+                    : "bg-[#F7F9F8] text-[#66736A] hover:text-[#17231C] border border-[#E4EAE5]"
+                }`}
+              >
+                {prod} ({count})
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 4. ROSTER CONTENT VIEW */}
+      {filteredStaff.length === 0 ? (
+        <div className="bg-white border border-[#E4EAE5] rounded-xl p-12 text-center shadow-xs">
+          <div className="w-12 h-12 rounded-full bg-[#EDF7F0] text-[#087443] flex items-center justify-center mx-auto mb-3">
+            <Users className="w-6 h-6" />
+          </div>
+          <h3 className="text-sm font-bold text-[#17231C]">No Team Members Found</h3>
+          <p className="text-xs text-[#66736A] mt-1 max-w-sm mx-auto">
+            {searchQuery || selectedProduct !== "ALL" || selectedStatus !== "ALL"
+              ? "No staff members matched your current filter criteria. Try resetting filters."
+              : "No employees are currently assigned to this branch."}
+          </p>
+        </div>
+      ) : viewMode === "GRID" ? (
+        /* GRID VIEW */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredStaff.map((staff) => {
+            const isPresent = staff.attendanceToday?.type === AttendanceType.REGULAR;
+            const isField = staff.attendanceToday?.type === AttendanceType.ON_DUTY;
+            const isLeave = !!staff.activeLeave;
+            const isAbsent = !staff.attendanceToday && !staff.activeLeave;
+
+            return (
+              <div
+                key={staff.id}
+                className="bg-white border border-[#E4EAE5] hover:border-[#087443]/40 rounded-xl p-4 shadow-xs transition-all space-y-3 flex flex-col justify-between"
+              >
+                <div>
+                  {/* Card Header: Avatar, Name, Role */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5] font-bold text-sm flex items-center justify-center shrink-0">
+                        {staff.name.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold text-[#17231C] leading-snug">
+                          {staff.name}
+                        </h4>
+                        <span className="text-[10px] text-[#66736A] font-mono">
+                          {staff.employeeId}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Product Pill */}
+                    {staff.product ? (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EDF7F0] text-[#087443] font-semibold border border-[#A6F4C5] whitespace-nowrap">
+                        {staff.product.name}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F7F9F8] text-[#66736A] border border-[#E4EAE5] whitespace-nowrap">
+                        Operations
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Designation */}
+                  <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[#17231C] font-medium">
+                    <Shield className="w-3.5 h-3.5 text-[#087443]" />
+                    <span>{staff.designation.title}</span>
+                  </div>
+
+                  {/* Contact Info */}
+                  <div className="mt-2 text-xs text-[#66736A] space-y-1">
+                    <div className="flex items-center gap-2 truncate">
+                      <Mail className="w-3.5 h-3.5 shrink-0 text-[#66736A]" />
+                      <span className="truncate">{staff.email}</span>
+                    </div>
+                    {staff.phone && (
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-3.5 h-3.5 shrink-0 text-[#66736A]" />
+                        <span className="font-mono">{staff.phone}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Status Footer Badge */}
+                <div className="pt-3 border-t border-[#E4EAE5] flex items-center justify-between text-xs">
+                  {isPresent ? (
+                    <div className="flex items-center gap-1.5 text-[#087443] font-semibold">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>In Office ({formatTime(staff.attendanceToday?.punchInTime)})</span>
+                    </div>
+                  ) : isField ? (
+                    <div className="flex items-center gap-1.5 text-[#087443] font-semibold">
+                      <Briefcase className="w-3.5 h-3.5" />
+                      <span>Outdoor ({staff.activeOD?.destination || "Field"})</span>
+                    </div>
+                  ) : isLeave ? (
+                    <div className="flex items-center gap-1.5 text-[#7A6400] font-semibold">
+                      <CalendarCheck className="w-3.5 h-3.5" />
+                      <span>On Leave ({staff.activeLeave?.leaveType})</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5 text-[#D92D20] font-semibold">
+                      <XCircle className="w-3.5 h-3.5" />
+                      <span>Not Checked In</span>
+                    </div>
+                  )}
+
+                  {staff.attendanceToday?.punchOutTime && (
+                    <span className="text-[10px] text-[#66736A] font-mono">
+                      Out: {formatTime(staff.attendanceToday.punchOutTime)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* TABLE VIEW */
+        <div className="bg-white border border-[#E4EAE5] rounded-xl shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-[#E4EAE5] bg-[#F7F9F8] text-[11px] font-bold text-[#66736A] uppercase tracking-wider">
+                  <th className="py-3 px-4">Employee</th>
+                  <th className="py-3 px-4">Designation</th>
+                  <th className="py-3 px-4">Product Line</th>
+                  <th className="py-3 px-4">Contact</th>
+                  <th className="py-3 px-4">Today&apos;s Status</th>
+                  <th className="py-3 px-4 text-right">Check-In</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4EAE5]">
+                {filteredStaff.map((staff) => {
+                  const isPresent = staff.attendanceToday?.type === AttendanceType.REGULAR;
+                  const isField = staff.attendanceToday?.type === AttendanceType.ON_DUTY;
+                  const isLeave = !!staff.activeLeave;
+
+                  return (
+                    <tr key={staff.id} className="hover:bg-[#F7F9F8]/60 transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-[#17231C]">{staff.name}</div>
+                        <div className="text-[10px] text-[#66736A] font-mono">{staff.employeeId}</div>
+                      </td>
+                      <td className="py-3 px-4 text-[#17231C] font-medium">
+                        {staff.designation.title}
+                      </td>
+                      <td className="py-3 px-4">
+                        {staff.product ? (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EDF7F0] text-[#087443] font-semibold border border-[#A6F4C5]">
+                            {staff.product.name}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-[#66736A]">Operations</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-[#66736A]">
+                        <div>{staff.email}</div>
+                        {staff.phone && <div className="text-[10px] font-mono">{staff.phone}</div>}
+                      </td>
+                      <td className="py-3 px-4">
+                        {isPresent ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#087443] bg-[#EDF7F0] px-2 py-0.5 rounded-full border border-[#A6F4C5]">
+                            <CheckCircle2 className="w-3 h-3" /> In Office
+                          </span>
+                        ) : isField ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#087443] bg-[#EDF7F0] px-2 py-0.5 rounded-full border border-[#A6F4C5]">
+                            <Briefcase className="w-3 h-3" /> Outdoor Duty
+                          </span>
+                        ) : isLeave ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#7A6400] bg-[#FFF9D9] px-2 py-0.5 rounded-full border border-[#FDEB84]">
+                            <CalendarCheck className="w-3 h-3" /> On Leave ({staff.activeLeave?.leaveType})
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#D92D20] bg-[#FEF3F2] px-2 py-0.5 rounded-full border border-[#FECDCA]">
+                            <XCircle className="w-3 h-3" /> Not Checked In
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono text-[11px] text-[#17231C]">
+                        {formatTime(staff.attendanceToday?.punchInTime)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
