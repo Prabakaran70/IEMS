@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { SlideOver } from "@/components/ui/slide-over";
+import { toast } from "@/components/ui/toast";
 import { createBranchAction, updateBranchAction } from "@/actions/branches";
 import { createClusterAction } from "@/actions/clusters";
 
@@ -95,12 +96,6 @@ export function BranchesClient({
   // Search & Filter state
   const selectedClusterFilter = searchParams.get("cluster") || "ALL";
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
-
-  // Notifications
-  const [serverFeedback, setServerFeedback] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
 
   // Modals & Slide-overs
   const [isCreateClusterOpen, setIsCreateClusterOpen] = useState(false);
@@ -229,21 +224,17 @@ export function BranchesClient({
   const handleClusterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setClusterErrors({});
-    setServerFeedback(null);
 
     startTransition(async () => {
       const res = await createClusterAction(clusterForm);
       if (res.success) {
         setIsCreateClusterOpen(false);
         setClusterForm({ name: "", clusterManagerId: "" });
-        setServerFeedback({
-          type: "success",
-          text: `Cluster created successfully.`,
-        });
+        toast.success("Cluster created successfully.");
         router.refresh();
       } else {
         if (res.fieldErrors) setClusterErrors(res.fieldErrors);
-        if (res.error) setServerFeedback({ type: "error", text: res.error });
+        if (res.error) toast.error(res.error);
       }
     });
   };
@@ -252,7 +243,6 @@ export function BranchesClient({
   const handleBranchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setBranchErrors({});
-    setServerFeedback(null);
 
     startTransition(async () => {
       let res;
@@ -264,16 +254,15 @@ export function BranchesClient({
 
       if (res.success) {
         setIsBranchSlideOverOpen(false);
-        setServerFeedback({
-          type: "success",
-          text: editingBranch
+        toast.success(
+          editingBranch
             ? `Branch "${branchForm.code}" updated successfully.`
-            : `Branch "${branchForm.code}" created successfully with ${branchForm.geofenceRadiusMeters}m geofence.`,
-        });
+            : `Branch "${branchForm.code}" created successfully with ${branchForm.geofenceRadiusMeters}m geofence.`
+        );
         router.refresh();
       } else {
         if (res.fieldErrors) setBranchErrors(res.fieldErrors);
-        if (res.error) setServerFeedback({ type: "error", text: res.error });
+        if (res.error) toast.error(res.error);
       }
     });
   };
@@ -327,33 +316,6 @@ export function BranchesClient({
           </div>
         )}
       </div>
-
-      {/* Server Feedback Alert */}
-      {serverFeedback && (
-        <div
-          className={`px-3 py-2 rounded-md text-xs font-mono flex items-center justify-between border ${
-            serverFeedback.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : "bg-red-50 text-red-800 border-red-200"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {serverFeedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
-            )}
-            <span>{serverFeedback.text}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setServerFeedback(null)}
-            className="text-neutral-400 hover:text-neutral-700 text-xs font-bold px-1"
-          >
-            &times;
-          </button>
-        </div>
-      )}
 
       {/* SECTION 1: CLUSTER MANAGEMENT OVERVIEW (TOP STRIP) */}
       <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-2.5">
@@ -746,7 +708,7 @@ export function BranchesClient({
 
           <div>
             <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Parent Cluster <span className="text-red-500">*</span>
+              Parent Cluster <span className="text-neutral-400 font-normal">(Optional)</span>
             </label>
             <select
               value={branchForm.clusterId}
@@ -754,9 +716,8 @@ export function BranchesClient({
                 setBranchForm({ ...branchForm, clusterId: e.target.value })
               }
               className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-              required
             >
-              <option value="">-- Select Target Cluster --</option>
+              <option value="">-- None / Standalone Branch --</option>
               {clusters.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}

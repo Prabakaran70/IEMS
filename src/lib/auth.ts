@@ -36,6 +36,7 @@ export const authOptions: NextAuthOptions = {
           },
           include: {
             designation: true,
+            appRole: true,
             branch: {
               include: {
                 cluster: true,
@@ -79,6 +80,7 @@ export const authOptions: NextAuthOptions = {
           branchId: resolvedBranchId,
           clusterId: resolvedClusterId,
           productId: user.productId,
+          appRole: user.appRole || null,
         };
       },
     }),
@@ -93,6 +95,7 @@ export const authOptions: NextAuthOptions = {
         token.branchId = user.branchId;
         token.clusterId = user.clusterId;
         token.productId = user.productId;
+        token.appRole = user.appRole || null;
       }
       return token;
     },
@@ -105,6 +108,7 @@ export const authOptions: NextAuthOptions = {
         session.user.branchId = token.branchId;
         session.user.clusterId = token.clusterId;
         session.user.productId = token.productId;
+        session.user.appRole = token.appRole || null;
       }
       return session;
     },

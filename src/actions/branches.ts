@@ -17,7 +17,11 @@ const branchSchema = z.object({
     .min(2, "Branch name must be at least 2 characters")
     .max(100, "Branch name cannot exceed 100 characters")
     .transform((val) => val.trim()),
-  clusterId: z.string().min(1, "Cluster is required"),
+  clusterId: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
   branchManagerId: z
     .string()
     .optional()
@@ -76,16 +80,18 @@ export async function createBranchAction(
       };
     }
 
-    // Check cluster exists
-    const cluster = await prisma.cluster.findUnique({
-      where: { id: clusterId },
-    });
-    if (!cluster) {
-      return {
-        success: false,
-        error: "Selected cluster not found",
-        fieldErrors: { clusterId: "Valid cluster selection is required" },
-      };
+    // Check cluster exists if provided
+    if (clusterId) {
+      const cluster = await prisma.cluster.findUnique({
+        where: { id: clusterId },
+      });
+      if (!cluster) {
+        return {
+          success: false,
+          error: "Selected cluster not found",
+          fieldErrors: { clusterId: "Valid cluster selection is required" },
+        };
+      }
     }
 
     // Check branch manager if selected
@@ -210,16 +216,18 @@ export async function updateBranchAction(
       };
     }
 
-    // Check cluster exists
-    const cluster = await prisma.cluster.findUnique({
-      where: { id: clusterId },
-    });
-    if (!cluster) {
-      return {
-        success: false,
-        error: "Selected cluster not found",
-        fieldErrors: { clusterId: "Valid cluster selection is required" },
-      };
+    // Check cluster exists if provided
+    if (clusterId) {
+      const cluster = await prisma.cluster.findUnique({
+        where: { id: clusterId },
+      });
+      if (!cluster) {
+        return {
+          success: false,
+          error: "Selected cluster not found",
+          fieldErrors: { clusterId: "Valid cluster selection is required" },
+        };
+      }
     }
 
     // Check branch manager if selected

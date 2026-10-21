@@ -19,6 +19,7 @@ import {
 import { approveOnDutyAction, rejectOnDutyAction } from "@/actions/on-duty";
 import { MovementHistory, MovementLogItem } from "@/components/on-duty/movement-history";
 import { Modal } from "@/components/ui/modal";
+import { toast } from "@/components/ui/toast";
 
 interface PendingRequestItem {
   id: string;
@@ -69,11 +70,6 @@ export function ApprovalsClient({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const [notification, setNotification] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
-
   // Reject modal state
   const [rejectingItem, setRejectingItem] = useState<PendingRequestItem | null>(null);
   const [rejectReason, setRejectReason] = useState("");
@@ -87,20 +83,13 @@ export function ApprovalsClient({
   };
 
   const handleApprove = (req: PendingRequestItem) => {
-    setNotification(null);
     startTransition(async () => {
       const res = await approveOnDutyAction(req.id);
       if (res.success) {
-        setNotification({
-          type: "success",
-          message: `Outdoor duty request for ${req.user.name} (${req.destination}) APPROVED.`,
-        });
+        toast.success(`Outdoor duty request for ${req.user.name} (${req.destination}) APPROVED.`);
         router.refresh();
       } else {
-        setNotification({
-          type: "error",
-          message: res.error || "Failed to approve request",
-        });
+        toast.error(res.error || "Failed to approve request");
       }
     });
   };
@@ -118,16 +107,10 @@ export function ApprovalsClient({
       const res = await rejectOnDutyAction(rejectingItem.id, rejectReason);
       if (res.success) {
         setRejectingItem(null);
-        setNotification({
-          type: "success",
-          message: `Outdoor duty request for ${rejectingItem.user.name} rejected.`,
-        });
+        toast.success(`Outdoor duty request for ${rejectingItem.user.name} rejected.`);
         router.refresh();
       } else {
-        setNotification({
-          type: "error",
-          message: res.error || "Failed to reject request",
-        });
+        toast.error(res.error || "Failed to reject request");
       }
     });
   };
@@ -151,33 +134,6 @@ export function ApprovalsClient({
           </span>
         </div>
       </div>
-
-      {/* Notification */}
-      {notification && (
-        <div
-          className={`p-3 rounded-md text-xs font-mono border flex items-center justify-between ${
-            notification.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : "bg-rose-50 text-rose-800 border-rose-200"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {notification.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            )}
-            <span>{notification.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotification(null)}
-            className="text-neutral-400 hover:text-neutral-700 font-bold px-1"
-          >
-            &times;
-          </button>
-        </div>
-      )}
 
       {/* ACTIVE FLOOR STATUS STRIP */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

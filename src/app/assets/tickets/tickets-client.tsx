@@ -17,8 +17,6 @@ import {
   CreditCard,
   Truck,
   Sparkles,
-  ChevronRight,
-  Filter,
 } from "lucide-react";
 import {
   AssetCategory,
@@ -104,13 +102,15 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
 
     setIsSubmitting(false);
 
-    if (res.success) {
+    if (res.success && res.data) {
+      setTickets((prev) => [res.data as any, ...prev]);
       setIsModalOpen(false);
       setItemDetails("");
       setReason("");
+      setQuantity(1);
       router.refresh();
     } else {
-      setErrorMsg(res.error || "Failed to submit ticket");
+      setErrorMsg(res.error || "Failed to submit asset request");
     }
   };
 
@@ -132,15 +132,15 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
   const getCategoryIcon = (cat: AssetCategory) => {
     switch (cat) {
       case "LAPTOP":
-        return <Laptop className="w-5 h-5 text-blue-500" />;
+        return <Laptop className="w-4 h-4 text-blue-600" />;
       case "PRINTER":
-        return <Printer className="w-5 h-5 text-purple-500" />;
+        return <Printer className="w-4 h-4 text-purple-600" />;
       case "MOBILE":
-        return <Smartphone className="w-5 h-5 text-emerald-500" />;
+        return <Smartphone className="w-4 h-4 text-emerald-600" />;
       case "ACCESSORY":
-        return <Headphones className="w-5 h-5 text-amber-500" />;
+        return <Headphones className="w-4 h-4 text-amber-600" />;
       default:
-        return <Package className="w-5 h-5 text-slate-500" />;
+        return <Package className="w-4 h-4 text-neutral-600" />;
     }
   };
 
@@ -148,37 +148,37 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
     switch (stage) {
       case "PENDING_L1":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-500 border border-amber-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
             <Clock className="w-3.5 h-3.5" /> L1 Review (Branch Manager)
           </span>
         );
       case "PENDING_L2":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
             <Sparkles className="w-3.5 h-3.5" /> L2 Review (Corporate IT)
           </span>
         );
       case "READY_FOR_PAYMENT":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
             <CreditCard className="w-3.5 h-3.5" /> Ready for Payment (Finance)
           </span>
         );
       case "PAID":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
             <CheckCircle2 className="w-3.5 h-3.5" /> Paid & Code Generated
           </span>
         );
       case "DELIVERED":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
             <Truck className="w-3.5 h-3.5" /> Delivered to Location
           </span>
         );
       case "REJECTED":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
             <XCircle className="w-3.5 h-3.5" /> Request Rejected
           </span>
         );
@@ -186,42 +186,44 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/20 p-6 rounded-2xl shadow-xl">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-              IT Lifecycle
-            </span>
-            <span className="text-xs text-slate-400">Maker & Approval Workflow</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-            <Laptop className="w-7 h-7 text-indigo-400" />
+    <div className="space-y-4 max-w-7xl mx-auto">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-neutral-200 gap-3">
+        <div>
+          <h1 className="text-base font-bold text-neutral-900 font-sans tracking-tight">
             IT Asset Procurement Tickets
           </h1>
-          <p className="text-sm text-slate-400">
-            Raise requests for laptops, printers, biometrics, and field devices with dynamic 2-tier approval and automated code generation.
+          <p className="text-xs text-neutral-500 font-mono mt-0.5">
+            Maker & approval workflow &bull; Technical validation &bull; Automated asset code generation
           </p>
         </div>
+
         <button
           onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white font-medium shadow-lg shadow-indigo-500/25 transition-all transform active:scale-95"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#087443] text-white hover:bg-[#075B36] text-xs font-semibold shadow-xs transition-colors focus:ring-2 focus:ring-[#F5D000]"
         >
-          <Plus className="w-5 h-5" />
+          <Plus className="w-3.5 h-3.5" />
           Raise IT Ticket
         </button>
       </div>
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl">
-          <p className="text-xs text-slate-400 font-medium">Total Tickets</p>
-          <p className="text-2xl font-bold text-white mt-1">{tickets.length}</p>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1 shadow-2xs">
+          <span className="text-[10px] font-mono uppercase text-neutral-500 font-bold">
+            Total Tickets
+          </span>
+          <div className="text-2xl font-bold font-mono text-neutral-900">
+            {tickets.length}
+          </div>
+          <p className="text-[10px] text-neutral-400 font-mono">All lifecycle requests</p>
         </div>
-        <div className="bg-slate-900/60 border border-amber-500/20 p-4 rounded-xl">
-          <p className="text-xs text-amber-400 font-medium">Pending Approvals</p>
-          <p className="text-2xl font-bold text-amber-300 mt-1">
+
+        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1 shadow-2xs">
+          <span className="text-[10px] font-mono uppercase text-amber-700 font-bold">
+            Pending Approvals
+          </span>
+          <div className="text-2xl font-bold font-mono text-amber-600">
             {
               tickets.filter(
                 (t) =>
@@ -229,17 +231,25 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
                   t.stage === AssetTicketStage.PENDING_L2
               ).length
             }
-          </p>
+          </div>
+          <p className="text-[10px] text-neutral-400 font-mono">L1 / L2 review in-progress</p>
         </div>
-        <div className="bg-slate-900/60 border border-cyan-500/20 p-4 rounded-xl">
-          <p className="text-xs text-cyan-400 font-medium">Payment Desk</p>
-          <p className="text-2xl font-bold text-cyan-300 mt-1">
+
+        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1 shadow-2xs">
+          <span className="text-[10px] font-mono uppercase text-indigo-700 font-bold">
+            Payment Desk
+          </span>
+          <div className="text-2xl font-bold font-mono text-indigo-600">
             {tickets.filter((t) => t.stage === AssetTicketStage.READY_FOR_PAYMENT).length}
-          </p>
+          </div>
+          <p className="text-[10px] text-neutral-400 font-mono">Approved for purchase</p>
         </div>
-        <div className="bg-slate-900/60 border border-emerald-500/20 p-4 rounded-xl">
-          <p className="text-xs text-emerald-400 font-medium">Disbursed / Delivered</p>
-          <p className="text-2xl font-bold text-emerald-300 mt-1">
+
+        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1 shadow-2xs">
+          <span className="text-[10px] font-mono uppercase text-emerald-700 font-bold">
+            Disbursed / Delivered
+          </span>
+          <div className="text-2xl font-bold font-mono text-emerald-600">
             {
               tickets.filter(
                 (t) =>
@@ -247,12 +257,13 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
                   t.stage === AssetTicketStage.DELIVERED
               ).length
             }
-          </p>
+          </div>
+          <p className="text-[10px] text-neutral-400 font-mono">Coded & stationed</p>
         </div>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-800">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-neutral-200">
         {[
           { id: "ALL", label: "All Tickets" },
           { id: "PENDING", label: "Under Approval (L1/L2)" },
@@ -264,10 +275,10 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
           <button
             key={tab.id}
             onClick={() => setFilterStage(tab.id)}
-            className={`px-4 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
               filterStage === tab.id
-                ? "bg-indigo-600 text-white shadow"
-                : "text-slate-400 hover:text-white hover:bg-slate-800"
+                ? "bg-[#087443] text-white shadow-xs"
+                : "bg-white text-neutral-700 hover:bg-neutral-50 border border-neutral-200"
             }`}
           >
             {tab.label}
@@ -277,44 +288,44 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
 
       {/* Tickets List */}
       {filteredTickets.length === 0 ? (
-        <div className="text-center py-16 bg-slate-900/40 rounded-2xl border border-slate-800/80">
-          <Package className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-          <h3 className="text-base font-semibold text-white">No Tickets Found</h3>
-          <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-            No IT asset tickets match this status filter. Click &quot;Raise IT Ticket&quot; to submit a new equipment request.
+        <div className="text-center py-16 bg-white rounded-md border border-neutral-200 shadow-2xs">
+          <Package className="w-10 h-10 text-neutral-400 mx-auto mb-2" />
+          <h3 className="text-sm font-bold text-neutral-900 font-sans">No Tickets Found</h3>
+          <p className="text-xs text-neutral-500 font-mono mt-1 max-w-sm mx-auto">
+            No IT asset tickets match this filter. Click &quot;Raise IT Ticket&quot; to submit a new equipment request.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4">
+        <div className="grid grid-cols-1 gap-3">
           {filteredTickets.map((ticket) => (
             <div
               key={ticket.id}
-              className="bg-slate-900/70 border border-slate-800 hover:border-slate-700/80 p-5 rounded-2xl shadow-sm transition-all space-y-4"
+              className="bg-white border border-neutral-200 hover:border-neutral-300 p-4 rounded-md shadow-2xs transition-colors space-y-3"
             >
               {/* Header row */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/60 pb-3">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-slate-800 border border-slate-700/60">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-md bg-neutral-100 border border-neutral-200 shrink-0">
                     {getCategoryIcon(ticket.category)}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-indigo-400">
+                      <span className="font-mono text-xs font-bold text-neutral-900">
                         {ticket.ticketNumber}
                       </span>
-                      <span className="text-xs text-slate-400">•</span>
-                      <span className="text-xs text-slate-400">
+                      <span className="text-neutral-300">&bull;</span>
+                      <span className="text-[11px] font-mono text-neutral-500">
                         {new Date(ticket.createdAt).toLocaleDateString("en-IN", {
                           day: "numeric",
                           month: "short",
                           year: "numeric",
                         })}
                       </span>
-                      <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-medium">
+                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-700 border border-neutral-200">
                         Qty: {ticket.quantity}
                       </span>
                     </div>
-                    <h3 className="text-base font-semibold text-white mt-0.5">
+                    <h3 className="text-sm font-semibold text-neutral-900 mt-0.5">
                       {ticket.itemDetails}
                     </h3>
                   </div>
@@ -327,39 +338,48 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
 
               {/* Details & Location Row */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div className="space-y-1">
-                  <span className="text-slate-500 font-medium">Requester (Maker)</span>
-                  <p className="text-slate-300 font-medium">
-                    {ticket.requester.name} ({ticket.requester.employeeId})
+                <div className="space-y-0.5">
+                  <span className="text-[10px] font-mono uppercase text-neutral-400 font-bold block">
+                    Requester (Maker)
+                  </span>
+                  <p className="text-neutral-900 font-medium">
+                    {ticket.requester.name}{" "}
+                    <span className="font-mono text-neutral-500">({ticket.requester.employeeId})</span>
                   </p>
-                  <p className="text-slate-500">{ticket.requester.designation.title}</p>
+                  <p className="text-neutral-500 text-[11px]">{ticket.requester.designation.title}</p>
                 </div>
 
-                <div className="space-y-1">
-                  <span className="text-slate-500 font-medium">Destination Office</span>
-                  <div className="flex items-center gap-1.5 text-slate-300 font-medium">
-                    <Building className="w-3.5 h-3.5 text-indigo-400" />
+                <div className="space-y-0.5">
+                  <span className="text-[10px] font-mono uppercase text-neutral-400 font-bold block">
+                    Destination Office
+                  </span>
+                  <div className="flex items-center gap-1 text-neutral-900 font-medium">
+                    <Building className="w-3.5 h-3.5 text-neutral-500" />
                     <span>
                       {ticket.locationType === "BRANCH" && ticket.branch
                         ? `${ticket.branch.code} - ${ticket.branch.name}`
                         : ticket.locationType.replace(/_/g, " ")}
                     </span>
                   </div>
-                  <p className="text-slate-500">Urgency: {ticket.urgency}</p>
+                  <p className="text-neutral-500 text-[11px] font-mono">Urgency: {ticket.urgency}</p>
                 </div>
 
-                <div className="space-y-1">
-                  <span className="text-slate-500 font-medium">Business Purpose</span>
-                  <p className="text-slate-300 line-clamp-2">{ticket.reason}</p>
+                <div className="space-y-0.5">
+                  <span className="text-[10px] font-mono uppercase text-neutral-400 font-bold block">
+                    Business Purpose
+                  </span>
+                  <p className="text-neutral-700 line-clamp-2 text-xs">{ticket.reason}</p>
                 </div>
               </div>
 
               {/* Progress Milestones Tracker */}
-              <div className="bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/60 space-y-2">
-                <div className="flex items-center justify-between text-xs text-slate-400">
-                  <span className="font-semibold text-slate-300">Procurement & Delivery Milestones</span>
+              <div className="bg-[#F7F9F8] p-3 rounded-md border border-neutral-200 space-y-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-bold text-neutral-700 uppercase font-mono tracking-tight">
+                    Procurement Milestones
+                  </span>
                   {ticket.assets.length > 0 && (
-                    <span className="text-emerald-400 font-mono font-medium">
+                    <span className="text-[#087443] font-mono font-bold text-xs">
                       Asset Code: {ticket.assets.map((a) => a.assetCode).join(", ")}
                     </span>
                   )}
@@ -368,46 +388,46 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1 text-xs">
                   {/* Step 1: L1 */}
                   <div
-                    className={`p-2 rounded-lg border ${
+                    className={`p-2 rounded-md border ${
                       ticket.l1Approver
-                        ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
-                        : "bg-slate-900 border-slate-800 text-slate-500"
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        : "bg-white border-neutral-200 text-neutral-500"
                     }`}
                   >
-                    <p className="font-semibold">1. Branch Manager L1</p>
-                    <p className="text-[11px] truncate">
+                    <p className="font-semibold text-xs">1. Branch Manager L1</p>
+                    <p className="text-[11px] truncate mt-0.5">
                       {ticket.l1Approver ? `✓ ${ticket.l1Approver.name}` : "Pending Review"}
                     </p>
                   </div>
 
                   {/* Step 2: L2 */}
                   <div
-                    className={`p-2 rounded-lg border ${
+                    className={`p-2 rounded-md border ${
                       ticket.l2Approver
-                        ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                         : ticket.stage === "PENDING_L2"
-                        ? "bg-indigo-500/10 border-indigo-500/20 text-indigo-300"
-                        : "bg-slate-900 border-slate-800 text-slate-500"
+                        ? "bg-blue-50 border-blue-200 text-blue-800"
+                        : "bg-white border-neutral-200 text-neutral-500"
                     }`}
                   >
-                    <p className="font-semibold">2. Corporate IT L2</p>
-                    <p className="text-[11px] truncate">
+                    <p className="font-semibold text-xs">2. Corporate IT L2</p>
+                    <p className="text-[11px] truncate mt-0.5">
                       {ticket.l2Approver ? `✓ Tech Specs Verified` : "Tech Review"}
                     </p>
                   </div>
 
                   {/* Step 3: Payment */}
                   <div
-                    className={`p-2 rounded-lg border ${
+                    className={`p-2 rounded-md border ${
                       ticket.paymentStatus === "PAID"
-                        ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                         : ticket.stage === "READY_FOR_PAYMENT"
-                        ? "bg-cyan-500/10 border-cyan-500/20 text-cyan-300"
-                        : "bg-slate-900 border-slate-800 text-slate-500"
+                        ? "bg-indigo-50 border-indigo-200 text-indigo-800"
+                        : "bg-white border-neutral-200 text-neutral-500"
                     }`}
                   >
-                    <p className="font-semibold">3. Finance Desk</p>
-                    <p className="text-[11px] truncate">
+                    <p className="font-semibold text-xs">3. Finance Desk</p>
+                    <p className="text-[11px] truncate mt-0.5">
                       {ticket.paymentStatus === "PAID"
                         ? `Paid (₹${ticket.amountPaid?.toLocaleString("en-IN") || "0"})`
                         : "Finance Clearance"}
@@ -416,17 +436,17 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
 
                   {/* Step 4: Physical Delivery */}
                   <div
-                    className={`p-2 rounded-lg border ${
+                    className={`p-2 rounded-md border ${
                       ticket.stage === "DELIVERED" ||
                       ticket.assets.some((a) => a.deliveryStatus === "RECEIVED")
-                        ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                         : ticket.assets.some((a) => a.deliveryStatus === "MOVED")
-                        ? "bg-amber-500/10 border-amber-500/20 text-amber-300"
-                        : "bg-slate-900 border-slate-800 text-slate-500"
+                        ? "bg-amber-50 border-amber-200 text-amber-800"
+                        : "bg-white border-neutral-200 text-neutral-500"
                     }`}
                   >
-                    <p className="font-semibold">4. Delivery Area</p>
-                    <p className="text-[11px] truncate">
+                    <p className="font-semibold text-xs">4. Delivery Area</p>
+                    <p className="text-[11px] truncate mt-0.5">
                       {ticket.stage === "DELIVERED"
                         ? "✓ Stock Received"
                         : ticket.assets.some((a) => a.deliveryStatus === "MOVED")
@@ -443,33 +463,35 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
 
       {/* Raise Ticket Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/60 backdrop-blur-xs">
+          <div className="bg-white border border-neutral-200 rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div className="flex items-center gap-2">
-                <Laptop className="w-5 h-5 text-indigo-400" />
-                <h3 className="text-lg font-bold text-white">Raise IT Asset Ticket</h3>
+                <Laptop className="w-5 h-5 text-[#087443]" />
+                <h3 className="text-base font-bold text-neutral-900 font-sans">
+                  Raise IT Asset Ticket
+                </h3>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-white text-sm"
+                className="text-neutral-400 hover:text-neutral-700 text-sm font-bold"
               >
                 ✕
               </button>
             </div>
 
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2 font-mono">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
-            <form onSubmit={handleRaiseTicket} className="space-y-4 text-xs">
+            <form onSubmit={handleRaiseTicket} className="space-y-3.5 text-xs">
               {/* Category */}
               <div>
-                <label className="block text-slate-300 font-medium mb-1.5">
-                  Asset Category <span className="text-red-400">*</span>
+                <label className="block text-neutral-700 font-semibold mb-1">
+                  Asset Category <span className="text-red-500">*</span>
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                   {[
@@ -480,19 +502,20 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
                     { id: AssetCategory.OTHER, label: "Other", icon: Package },
                   ].map((cat) => {
                     const Icon = cat.icon;
+                    const isSelected = category === cat.id;
                     return (
                       <button
                         type="button"
                         key={cat.id}
                         onClick={() => setCategory(cat.id)}
-                        className={`flex flex-col items-center justify-center p-2.5 rounded-xl border transition-all ${
-                          category === cat.id
-                            ? "bg-indigo-600/20 border-indigo-500 text-white"
-                            : "bg-slate-800/50 border-slate-700/60 text-slate-400 hover:bg-slate-800"
+                        className={`flex flex-col items-center justify-center p-2 rounded-md border text-center transition-all ${
+                          isSelected
+                            ? "bg-[#087443] text-white border-[#087443] shadow-xs"
+                            : "bg-neutral-50 border-neutral-200 text-neutral-700 hover:bg-neutral-100"
                         }`}
                       >
                         <Icon className="w-4 h-4 mb-1" />
-                        <span className="text-[11px] font-medium">{cat.label}</span>
+                        <span className="text-[10px] font-semibold">{cat.label}</span>
                       </button>
                     );
                   })}
@@ -501,38 +524,38 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
 
               {/* Item Details */}
               <div>
-                <label className="block text-slate-300 font-medium mb-1">
-                  Required Item Details / Specifications <span className="text-red-400">*</span>
+                <label className="block text-neutral-700 font-semibold mb-1">
+                  Item Details / Specifications <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Core i5 16GB RAM Laptop, Thermal Receipt Printer, Barcode Scanner"
+                  placeholder="e.g. Core i5 16GB RAM Laptop, Thermal Printer, Barcode Scanner"
                   value={itemDetails}
                   onChange={(e) => setItemDetails(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 rounded-md bg-white border border-neutral-200 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
                 />
               </div>
 
               {/* Quantity & Urgency */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Quantity</label>
+                  <label className="block text-neutral-700 font-semibold mb-1">Quantity</label>
                   <input
                     type="number"
                     min={1}
                     max={50}
                     value={quantity}
                     onChange={(e) => setQuantity(parseInt(e.target.value, 10) || 1)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 rounded-md bg-white border border-neutral-200 text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-400 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Urgency</label>
+                  <label className="block text-neutral-700 font-semibold mb-1">Urgency</label>
                   <select
                     value={urgency}
                     onChange={(e) => setUrgency(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 rounded-md bg-white border border-neutral-200 text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-400"
                   >
                     <option value="LOW">Low</option>
                     <option value="MEDIUM">Medium (Standard)</option>
@@ -544,13 +567,13 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
 
               {/* Location Type */}
               <div>
-                <label className="block text-slate-300 font-medium mb-1">
-                  Deployment Office / Destination <span className="text-red-400">*</span>
+                <label className="block text-neutral-700 font-semibold mb-1">
+                  Deployment Office / Destination <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={locationType}
                   onChange={(e) => setLocationType(e.target.value as AssetLocationType)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 rounded-md bg-white border border-neutral-200 text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-400"
                 >
                   <option value={AssetLocationType.BRANCH}>Branch Wise</option>
                   <option value={AssetLocationType.HEAD_OFFICE}>Head Office (HO)</option>
@@ -564,11 +587,11 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
               {/* Specific Branch Selector if location is BRANCH */}
               {locationType === AssetLocationType.BRANCH && (
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Select Branch</label>
+                  <label className="block text-neutral-700 font-semibold mb-1">Select Branch</label>
                   <select
                     value={branchId}
                     onChange={(e) => setBranchId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 rounded-md bg-white border border-neutral-200 text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-400"
                   >
                     {branches.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -581,8 +604,8 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
 
               {/* Reason */}
               <div>
-                <label className="block text-slate-300 font-medium mb-1">
-                  Business Justification / Reason <span className="text-red-400">*</span>
+                <label className="block text-neutral-700 font-semibold mb-1">
+                  Business Justification / Reason <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   required
@@ -590,23 +613,23 @@ export function AssetTicketsClient({ user, initialTickets, branches }: Props) {
                   placeholder="Explain why this equipment is needed for operations or branch expansion..."
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 rounded-md bg-white border border-neutral-200 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
                 />
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium"
+                  className="px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium shadow-md shadow-indigo-600/30 transition-all disabled:opacity-50"
+                  className="px-4 py-1.5 rounded-lg bg-[#087443] hover:bg-[#075B36] text-white text-xs font-semibold shadow-xs disabled:opacity-50"
                 >
                   {isSubmitting ? "Submitting..." : "Submit Ticket"}
                 </button>

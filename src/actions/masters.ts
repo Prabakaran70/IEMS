@@ -12,7 +12,7 @@ const createDesignationSchema = z.object({
     .min(2, "Title must be at least 2 characters")
     .max(100, "Title cannot exceed 100 characters")
     .transform((val) => val.trim()),
-  roleLevel: z.nativeEnum(RoleLevel),
+  roleLevel: z.nativeEnum(RoleLevel).optional().default(RoleLevel.BRANCH_STAFF),
 });
 
 const createProductSchema = z.object({
@@ -248,3 +248,62 @@ export async function updateProductAction(
     return { success: false, error: message };
   }
 }
+
+export async function deleteDesignationAction(id: string): Promise<ActionResponse> {
+  try {
+    await requireSuperAdminSession();
+
+    const userCount = await prisma.user.count({
+      where: { designationId: id },
+    });
+
+    if (userCount > 0) {
+      return {
+        success: false,
+        error: `Cannot delete designation because ${userCount} employee(s) are currently assigned to it. Please reassign them first.`,
+      };
+    }
+
+    await prisma.designation.delete({
+      where: { id },
+    });
+
+    revalidatePath("/admin/masters");
+    revalidatePath("/admin/employees");
+
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to delete designation";
+    return { success: false, error: message };
+  }
+}
+
+export async function deleteProductAction(id: string): Promise<ActionResponse> {
+  try {
+    await requireSuperAdminSession();
+
+    const userCount = await prisma.user.count({
+      where: { productId: id },
+    });
+
+    if (userCount > 0) {
+      return {
+        success: false,
+        error: `Cannot delete product because ${userCount} employee(s) are currently assigned to it. Please reassign them first.`,
+      };
+    }
+
+    await prisma.product.delete({
+      where: { id },
+    });
+
+    revalidatePath("/admin/masters");
+    revalidatePath("/admin/employees");
+
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to delete product";
+    return { success: false, error: message };
+  }
+}
+

@@ -18,6 +18,7 @@ import {
   Layers,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import { toast } from "@/components/ui/toast";
 import {
   createDepartmentAction,
   updateDepartmentAction,
@@ -76,8 +77,6 @@ export function DepartmentsClient({
     departmentHeadId: "",
   });
 
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Search filtering
@@ -105,8 +104,6 @@ export function DepartmentsClient({
       description: "",
       departmentHeadId: "",
     });
-    setErrorMessage(null);
-    setSuccessMessage(null);
     setFieldErrors({});
     setIsCreateModalOpen(true);
   };
@@ -119,15 +116,12 @@ export function DepartmentsClient({
       description: dept.description || "",
       departmentHeadId: dept.departmentHeadId || "",
     });
-    setErrorMessage(null);
-    setSuccessMessage(null);
     setFieldErrors({});
     setIsCreateModalOpen(true);
   };
 
   const handleSaveDepartment = (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
     setFieldErrors({});
 
     startTransition(async () => {
@@ -140,14 +134,14 @@ export function DepartmentsClient({
 
       if (res.success) {
         setIsCreateModalOpen(false);
-        setSuccessMessage(
+        toast.success(
           editingDept
             ? `Department "${formData.name}" successfully updated.`
             : `Department "${formData.name}" successfully created.`
         );
         router.refresh();
       } else {
-        setErrorMessage(res.error || "Failed to save department");
+        toast.error(res.error || "Failed to save department");
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
       }
     });
@@ -155,52 +149,21 @@ export function DepartmentsClient({
 
   const handleDeleteDepartment = () => {
     if (!deletingDept) return;
-    setErrorMessage(null);
 
     startTransition(async () => {
       const res = await deleteDepartmentAction(deletingDept.id);
       if (res.success) {
         setDeletingDept(null);
-        setSuccessMessage(`Department "${deletingDept.name}" deleted.`);
+        toast.success(`Department "${deletingDept.name}" deleted.`);
         router.refresh();
       } else {
-        setErrorMessage(res.error || "Failed to delete department");
+        toast.error(res.error || "Failed to delete department");
       }
     });
   };
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Notifications */}
-      {successMessage && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 rounded-lg flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{successMessage}</span>
-          </div>
-          <button
-            onClick={() => setSuccessMessage(null)}
-            className="text-emerald-700 hover:text-emerald-900 text-xs font-semibold"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {errorMessage && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-800 text-sm px-4 py-3 rounded-lg flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-          <button
-            onClick={() => setErrorMessage(null)}
-            className="text-rose-700 hover:text-rose-900 text-xs font-semibold"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
 
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-200 pb-5">
@@ -419,13 +382,6 @@ export function DepartmentsClient({
         maxWidth="max-w-md"
       >
         <form onSubmit={handleSaveDepartment} className="space-y-4">
-          {errorMessage && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
           <div>
             <label className="block text-xs font-semibold text-neutral-700 mb-1">
               Department Name <span className="text-rose-500">*</span>

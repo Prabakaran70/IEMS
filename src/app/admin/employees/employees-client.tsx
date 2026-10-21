@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { SlideOver } from "@/components/ui/slide-over";
 import { Modal } from "@/components/ui/modal";
+import { toast } from "@/components/ui/toast";
 import {
   createEmployeeAction,
   updateEmployeeAction,
@@ -44,9 +45,32 @@ interface ClusterOption {
   branches: { id: string; name: string; code: string }[];
 }
 
+interface BranchOption {
+  id: string;
+  name: string;
+  code: string;
+  clusterId: string | null;
+  cluster?: {
+    id: string;
+    name: string;
+  } | null;
+}
+
 interface ProductOption {
   id: string;
   name: string;
+}
+
+interface AppRoleOption {
+  id: string;
+  name: string;
+  description: string | null;
+}
+
+interface DepartmentOption {
+  id: string;
+  name: string;
+  code: string;
 }
 
 interface EmployeeItem {
@@ -62,6 +86,17 @@ interface EmployeeItem {
     title: string;
     roleLevel: RoleLevel;
   };
+  appRoleId?: string | null;
+  appRole?: {
+    id: string;
+    name: string;
+  } | null;
+  departmentId?: string | null;
+  department?: {
+    id: string;
+    name: string;
+    code: string;
+  } | null;
   branchId: string | null;
   branch: {
     id: string;
@@ -88,7 +123,10 @@ interface EmployeesClientProps {
   employees: EmployeeItem[];
   designations: DesignationOption[];
   clusters: ClusterOption[];
+  branches: BranchOption[];
   products: ProductOption[];
+  appRoles: AppRoleOption[];
+  departments: DepartmentOption[];
   nextSuggestedEmpId: string;
   isSuperAdmin: boolean;
 }
@@ -110,7 +148,10 @@ export function EmployeesClient({
   employees,
   designations,
   clusters,
+  branches,
   products,
+  appRoles,
+  departments,
   nextSuggestedEmpId,
   isSuperAdmin,
 }: EmployeesClientProps) {
@@ -125,12 +166,6 @@ export function EmployeesClient({
   const statusFilter = searchParams.get("status") || "ALL";
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
 
-  // Notification feedback
-  const [serverFeedback, setServerFeedback] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
-
   // Modals & Slide-overs
   const [isOnboardOpen, setIsOnboardOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -144,6 +179,8 @@ export function EmployeesClient({
     phone: string;
     password: string;
     designationId: string;
+    appRoleId: string;
+    departmentId: string;
     branchId: string;
     clusterId: string;
     productId: string;
@@ -155,6 +192,8 @@ export function EmployeesClient({
     phone: "",
     password: "Password123!",
     designationId: designations[0]?.id || "",
+    appRoleId: appRoles[0]?.id || "",
+    departmentId: "",
     branchId: "",
     clusterId: clusters[0]?.id || "",
     productId: "",
@@ -169,6 +208,8 @@ export function EmployeesClient({
     email: string;
     phone: string;
     designationId: string;
+    appRoleId: string;
+    departmentId: string;
     branchId: string;
     clusterId: string;
     productId: string;
@@ -178,6 +219,8 @@ export function EmployeesClient({
     email: "",
     phone: "",
     designationId: "",
+    appRoleId: "",
+    departmentId: "",
     branchId: "",
     clusterId: "",
     productId: "",
@@ -188,8 +231,8 @@ export function EmployeesClient({
   // Dynamic branch list for cluster filter
   const availableBranchesForFilter =
     clusterFilter === "ALL"
-      ? clusters.flatMap((c) => c.branches)
-      : clusters.find((c) => c.id === clusterFilter)?.branches || [];
+      ? branches
+      : branches.filter((b) => b.clusterId === clusterFilter);
 
   // Update URL search parameters
   const updateParams = (updates: Record<string, string>) => {
@@ -308,9 +351,13 @@ export function EmployeesClient({
   const editRoleLevel = selectedEditDesignation?.roleLevel || RoleLevel.BRANCH_STAFF;
 
   // All branches flattened for dropdowns
-  const allBranches = clusters.flatMap((c) =>
-    c.branches.map((b) => ({ ...b, clusterName: c.name }))
-  );
+  const allBranches = branches.map((b) => ({
+    id: b.id,
+    name: b.name,
+    code: b.code,
+    clusterId: b.clusterId,
+    clusterName: b.cluster?.name || "Independent",
+  }));
 
   // Open Onboard Slide-over
   const handleOpenOnboard = () => {
@@ -322,6 +369,8 @@ export function EmployeesClient({
       phone: "",
       password: "Password123!",
       designationId: defaultDes,
+      appRoleId: appRoles[0]?.id || "",
+      departmentId: "",
       branchId: allBranches[0]?.id || "",
       clusterId: clusters[0]?.id || "",
       productId: "",
@@ -340,6 +389,8 @@ export function EmployeesClient({
       email: emp.email,
       phone: emp.phone || "",
       designationId: emp.designationId,
+      appRoleId: emp.appRoleId || emp.appRole?.id || "",
+      departmentId: emp.departmentId || emp.department?.id || "",
       branchId: emp.branchId || allBranches[0]?.id || "",
       clusterId: emp.managedCluster?.id || emp.branch?.clusterId || clusters[0]?.id || "",
       productId: emp.productId || "",
@@ -353,7 +404,6 @@ export function EmployeesClient({
   const handleOnboardSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setOnboardErrors({});
-    setServerFeedback(null);
 
     startTransition(async () => {
       const payload = {
@@ -364,14 +414,11 @@ export function EmployeesClient({
       const res = await createEmployeeAction(payload);
       if (res.success) {
         setIsOnboardOpen(false);
-        setServerFeedback({
-          type: "success",
-          text: `Employee ${onboardForm.name} (${onboardForm.employeeId}) successfully onboarded.`,
-        });
+        toast.success(`Employee ${onboardForm.name} (${onboardForm.employeeId}) successfully onboarded.`);
         router.refresh();
       } else {
         if (res.fieldErrors) setOnboardErrors(res.fieldErrors);
-        if (res.error) setServerFeedback({ type: "error", text: res.error });
+        if (res.error) toast.error(res.error);
       }
     });
   };
@@ -382,7 +429,6 @@ export function EmployeesClient({
     if (!editingEmployee) return;
 
     setEditErrors({});
-    setServerFeedback(null);
 
     startTransition(async () => {
       const payload = {
@@ -393,14 +439,11 @@ export function EmployeesClient({
       const res = await updateEmployeeAction(payload);
       if (res.success) {
         setIsEditModalOpen(false);
-        setServerFeedback({
-          type: "success",
-          text: `Employee record for ${editForm.name} updated successfully.`,
-        });
+        toast.success(`Employee record for ${editForm.name} updated successfully.`);
         router.refresh();
       } else {
         if (res.fieldErrors) setEditErrors(res.fieldErrors);
-        if (res.error) setServerFeedback({ type: "error", text: res.error });
+        if (res.error) toast.error(res.error);
       }
     });
   };
@@ -414,16 +457,10 @@ export function EmployeesClient({
     startTransition(async () => {
       const res = await toggleEmployeeStatusAction(emp.id, newStatus);
       if (res.success) {
-        setServerFeedback({
-          type: "success",
-          text: `Status for ${emp.name} set to ${newStatus}.`,
-        });
+        toast.success(`Status for ${emp.name} set to ${newStatus}.`);
         router.refresh();
       } else {
-        setServerFeedback({
-          type: "error",
-          text: res.error || "Failed to update status",
-        });
+        toast.error(res.error || "Failed to update status");
       }
     });
   };
@@ -462,33 +499,6 @@ export function EmployeesClient({
           )}
         </div>
       </div>
-
-      {/* Server Alert Feedback */}
-      {serverFeedback && (
-        <div
-          className={`px-3 py-2 rounded-md text-xs font-mono flex items-center justify-between border ${
-            serverFeedback.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : "bg-red-50 text-red-800 border-red-200"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {serverFeedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
-            )}
-            <span>{serverFeedback.text}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setServerFeedback(null)}
-            className="text-neutral-400 hover:text-neutral-700 text-xs font-bold px-1"
-          >
-            &times;
-          </button>
-        </div>
-      )}
 
       {/* MULTI-FILTER TOOLBAR */}
       <div className="bg-white p-2.5 rounded-md border border-neutral-200 space-y-2.5">
@@ -641,13 +651,19 @@ export function EmployeesClient({
                       {emp.designation.title}
                     </td>
                     <td className="px-4 py-1.5">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border font-mono ${
-                          roleBadgeColors[emp.designation.roleLevel]
-                        }`}
-                      >
-                        {emp.designation.roleLevel}
-                      </span>
+                      {emp.appRole ? (
+                        <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold border bg-neutral-900 text-white border-neutral-800 font-mono">
+                          {emp.appRole.name}
+                        </span>
+                      ) : (
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border font-mono ${
+                            roleBadgeColors[emp.designation.roleLevel]
+                          }`}
+                        >
+                          {emp.designation.roleLevel}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-1.5 text-neutral-700">
                       {emp.branch ? (
@@ -907,6 +923,59 @@ export function EmployeesClient({
                 )}
               </div>
 
+              {/* App Role Selection */}
+              <div>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                  App Role (Permissions & Menus)
+                </label>
+                <select
+                  value={onboardForm.appRoleId}
+                  onChange={(e) =>
+                    setOnboardForm({
+                      ...onboardForm,
+                      appRoleId: e.target.value,
+                    })
+                  }
+                  className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                >
+                  <option value="">-- Standard Staff (No Special Role) --</option>
+                  {appRoles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-neutral-500 font-mono mt-1">
+                  Grants administrative software permissions and navigation menus.
+                </p>
+              </div>
+
+              {/* Corporate Department */}
+              {departments.length > 0 && (
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Corporate Department (Optional)
+                  </label>
+                  <select
+                    value={onboardForm.departmentId}
+                    onChange={(e) =>
+                      setOnboardForm({
+                        ...onboardForm,
+                        departmentId: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  >
+                    <option value="">-- None / Branch Staff --</option>
+                    {departments.map((dep) => (
+                      <option key={dep.id} value={dep.id}>
+                        {dep.code} - {dep.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               {/* Branch Selection: Visible & required ONLY IF roleLevel is BRANCH_MANAGER or BRANCH_STAFF */}
               {(onboardRoleLevel === RoleLevel.BRANCH_MANAGER ||
                 onboardRoleLevel === RoleLevel.BRANCH_STAFF) && (
@@ -1164,6 +1233,50 @@ export function EmployeesClient({
               ))}
             </select>
           </div>
+
+          {/* App Role Selection (Edit) */}
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1">
+              App Role (System Permissions)
+            </label>
+            <select
+              value={editForm.appRoleId}
+              onChange={(e) =>
+                setEditForm({ ...editForm, appRoleId: e.target.value })
+              }
+              className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+            >
+              <option value="">-- Standard Staff (No Special Role) --</option>
+              {appRoles.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Department Selection (Edit) */}
+          {departments.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Corporate Department
+              </label>
+              <select
+                value={editForm.departmentId}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, departmentId: e.target.value })
+                }
+                className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              >
+                <option value="">-- None / Branch Staff --</option>
+                {departments.map((dep) => (
+                  <option key={dep.id} value={dep.id}>
+                    {dep.code} - {dep.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Transfer Branch Section */}
           <div className="p-3 bg-neutral-50 rounded-md border border-neutral-200 space-y-2">

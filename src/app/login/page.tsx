@@ -6,51 +6,10 @@ import { useRouter } from "next/navigation";
 import {
   Lock,
   User,
-  ChevronDown,
-  ChevronRight,
   AlertCircle,
   ArrowRight,
   Building2,
 } from "lucide-react";
-
-interface DemoAccount {
-  role: string;
-  badge: string;
-  name: string;
-  identifier: string;
-  scope: string;
-}
-
-const DEMO_ACCOUNTS: DemoAccount[] = [
-  {
-    role: "Super Admin",
-    badge: "Admin",
-    name: "Marcus Vance",
-    identifier: "admin@company.com",
-    scope: "HR & Head Office",
-  },
-  {
-    role: "Cluster Manager",
-    badge: "Cluster Mgr",
-    name: "Eleanor Sterling",
-    identifier: "cm.north@company.com",
-    scope: "North Metro Region",
-  },
-  {
-    role: "Branch Manager",
-    badge: "Branch Mgr",
-    name: "David Miller",
-    identifier: "bm.downtown@company.com",
-    scope: "Downtown Branch",
-  },
-  {
-    role: "Branch Staff",
-    badge: "Staff",
-    name: "Sarah Chen (ABM)",
-    identifier: "abm.downtown@company.com",
-    scope: "Downtown Branch • Gold Loan",
-  },
-];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -58,7 +17,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [showDemoAccounts, setShowDemoAccounts] = useState(true);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,32 +44,6 @@ export default function LoginPage() {
       }
     } catch {
       setErrorMessage("An unexpected network error occurred. Please try again.");
-      setIsLoading(false);
-    }
-  };
-
-  const handleSelectDemo = async (demo: DemoAccount) => {
-    setIdentifier(demo.identifier);
-    setPassword("Password123!");
-    setErrorMessage(null);
-    setIsLoading(true);
-
-    try {
-      const res = await signIn("credentials", {
-        redirect: false,
-        identifier: demo.identifier,
-        password: "Password123!",
-      });
-
-      if (res?.error) {
-        setErrorMessage(res.error);
-        setIsLoading(false);
-      } else {
-        router.push("/dashboard");
-        router.refresh();
-      }
-    } catch {
-      setErrorMessage("Could not sign in with selected account.");
       setIsLoading(false);
     }
   };
@@ -190,9 +122,6 @@ export default function LoginPage() {
                 >
                   Password
                 </label>
-                <span className="text-[11px] text-[#66736A] font-mono">
-                  Default: Password123!
-                </span>
               </div>
               <div className="relative">
                 <input
@@ -227,62 +156,6 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-        </div>
-
-        {/* Demo Accounts Accordion */}
-        <div className="border-t border-[#E4EAE5] bg-[#F7F9F8]/60">
-          <button
-            type="button"
-            onClick={() => setShowDemoAccounts(!showDemoAccounts)}
-            className="w-full px-5 py-2.5 flex items-center justify-between text-left text-xs font-medium text-[#17231C] hover:bg-[#EDF7F0]/50 transition-colors"
-          >
-            <span className="text-xs font-semibold text-[#17231C]">
-              Sample Demo Roles (1-Click Login)
-            </span>
-            {showDemoAccounts ? (
-              <ChevronDown className="w-3.5 h-3.5 text-[#66736A]" />
-            ) : (
-              <ChevronRight className="w-3.5 h-3.5 text-[#66736A]" />
-            )}
-          </button>
-
-          {showDemoAccounts && (
-            <div className="p-3 pt-0 space-y-1.5">
-              {DEMO_ACCOUNTS.map((demo) => (
-                <div
-                  key={demo.identifier}
-                  className="p-2.5 rounded-lg border border-[#E4EAE5] bg-white hover:border-[#087443]/40 transition-colors flex items-center justify-between gap-2 shadow-2xs"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold text-[#17231C] truncate">
-                        {demo.name}
-                      </span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5] font-semibold">
-                        {demo.badge}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-[#66736A] truncate mt-0.5 font-mono">
-                      {demo.identifier}
-                    </div>
-                    <div className="text-[10px] text-[#66736A]/80 truncate">
-                      {demo.scope}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={isLoading}
-                    onClick={() => handleSelectDemo(demo)}
-                    className="shrink-0 px-2.5 py-1 bg-[#087443] hover:bg-[#075B36] text-white rounded-md text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-60 shadow-2xs"
-                  >
-                    <span>Login</span>
-                    <ArrowRight className="w-2.5 h-2.5 text-[#F5D000]" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </div>
 

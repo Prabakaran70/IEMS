@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { SlideOver } from "@/components/ui/slide-over";
+import { toast } from "@/components/ui/toast";
 import { applyLeaveAction, cancelLeaveAction } from "@/actions/leaves";
 import { ApproverPreviewInfo } from "@/lib/leave-routing";
 
@@ -95,10 +96,6 @@ export function LeavesClient({
   const [isPending, startTransition] = useTransition();
 
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
-  const [notification, setNotification] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
 
   // Form State
   const [form, setForm] = useState<{
@@ -136,39 +133,30 @@ export function LeavesClient({
   const handleApplySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
-    setNotification(null);
 
     startTransition(async () => {
       const res = await applyLeaveAction(form);
       if (res.success) {
         setIsApplyModalOpen(false);
-        setNotification({
-          type: "success",
-          message: `Leave application submitted successfully. Routed to ${approverPreview.approverName} for authorization.`,
-        });
+        toast.success(
+          `Leave application submitted successfully. Routed to ${approverPreview.approverName} for authorization.`
+        );
         router.refresh();
       } else {
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
-        if (res.error) setNotification({ type: "error", message: res.error });
+        if (res.error) toast.error(res.error);
       }
     });
   };
 
   const handleCancelLeave = (leaveId: string) => {
-    setNotification(null);
     startTransition(async () => {
       const res = await cancelLeaveAction(leaveId);
       if (res.success) {
-        setNotification({
-          type: "success",
-          message: "Leave application cancelled and withdrawn successfully.",
-        });
+        toast.success("Leave application cancelled and withdrawn successfully.");
         router.refresh();
       } else {
-        setNotification({
-          type: "error",
-          message: res.error || "Failed to cancel leave request.",
-        });
+        toast.error(res.error || "Failed to cancel leave request.");
       }
     });
   };
@@ -220,33 +208,6 @@ export function LeavesClient({
           </button>
         </div>
       </div>
-
-      {/* Notification */}
-      {notification && (
-        <div
-          className={`p-3 rounded-md text-xs font-mono border flex items-center justify-between ${
-            notification.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : "bg-rose-50 text-rose-800 border-rose-200"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {notification.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            )}
-            <span>{notification.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotification(null)}
-            className="text-neutral-400 hover:text-neutral-700 font-bold px-1"
-          >
-            &times;
-          </button>
-        </div>
-      )}
 
       {/* 1. LEAVE BALANCE CARDS (TOP STRIP) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

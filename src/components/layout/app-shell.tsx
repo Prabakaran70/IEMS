@@ -29,6 +29,7 @@ import {
   Boxes,
   BarChart3,
   Search,
+  Shield,
 } from "lucide-react";
 
 interface AppShellProps {
@@ -42,6 +43,7 @@ interface AppShellProps {
     branchId: string | null;
     clusterId: string | null;
     productId: string | null;
+    appRole?: any | null;
   };
   children: React.ReactNode;
 }
@@ -50,7 +52,8 @@ interface NavItem {
   name: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
-  allowedRoles: RoleLevel[];
+  allowedRoles?: RoleLevel[];
+  permissionCheck?: (user: AppShellProps["user"]) => boolean;
 }
 
 interface NavSection {
@@ -167,12 +170,14 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
+          permissionCheck: (u) => Boolean(u.appRole?.canApproveL1Assets || u.appRole?.canApproveL2Assets),
         },
         {
           name: "Finance Desk",
           href: "/assets/payments",
           icon: CreditCard,
           allowedRoles: [RoleLevel.SUPER_ADMIN],
+          permissionCheck: (u) => Boolean(u.appRole?.canManageAssetPayments),
         },
         {
           name: "Final Stock & Delivery",
@@ -184,6 +189,7 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
+          permissionCheck: (u) => Boolean(u.appRole?.canManageInventory),
         },
         {
           name: "Asset Reports",
@@ -194,6 +200,7 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
+          permissionCheck: (u) => Boolean(u.appRole?.canViewReports),
         },
       ],
     },
@@ -207,10 +214,25 @@ export function AppShell({ user, children }: AppShellProps) {
           allowedRoles: [RoleLevel.SUPER_ADMIN],
         },
         {
+          name: "Roles & Access",
+          href: "/admin/roles",
+          icon: Shield,
+          allowedRoles: [RoleLevel.SUPER_ADMIN],
+          permissionCheck: (u) => Boolean(u.appRole?.canManageRoles),
+        },
+        {
+          name: "Departments",
+          href: "/admin/departments",
+          icon: Building2,
+          allowedRoles: [RoleLevel.SUPER_ADMIN],
+          permissionCheck: (u) => Boolean(u.appRole?.canManageDepartments),
+        },
+        {
           name: "Branches",
           href: "/admin/branches",
           icon: MapPin,
           allowedRoles: [RoleLevel.SUPER_ADMIN, RoleLevel.CLUSTER_MANAGER],
+          permissionCheck: (u) => Boolean(u.appRole?.canViewBranches),
         },
         {
           name: "Employees",
@@ -221,12 +243,14 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.BRANCH_MANAGER,
           ],
+          permissionCheck: (u) => Boolean(u.appRole?.canViewEmployees),
         },
         {
           name: "Payroll Reports",
           href: "/admin/reports",
           icon: FileSpreadsheet,
           allowedRoles: [RoleLevel.SUPER_ADMIN, RoleLevel.CLUSTER_MANAGER],
+          permissionCheck: (u) => Boolean(u.appRole?.canViewReports),
         },
         {
           name: "Settings",
@@ -238,13 +262,16 @@ export function AppShell({ user, children }: AppShellProps) {
     },
   ];
 
-  // Filter sections and items strictly based on user's RoleLevel
+  // Filter sections and items based on user's SuperAdmin status, RoleLevel, and dynamic AppRole
   const filteredSections = navSections
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) =>
-        item.allowedRoles.includes(user.roleLevel)
-      ),
+      items: section.items.filter((item) => {
+        if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
+        if (item.permissionCheck && item.permissionCheck(user)) return true;
+        if (item.allowedRoles && item.allowedRoles.includes(user.roleLevel)) return true;
+        return false;
+      }),
     }))
     .filter((section) => section.items.length > 0);
 
@@ -401,7 +428,7 @@ export function AppShell({ user, children }: AppShellProps) {
                     roleBadgeStyles[user.roleLevel]
                   }`}
                 >
-                  {roleLabels[user.roleLevel]}
+                  {user.appRole?.name ? user.appRole.name.toUpperCase() : roleLabels[user.roleLevel]}
                 </span>
               </div>
             )}
@@ -523,7 +550,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 roleBadgeStyles[user.roleLevel]
               }`}
             >
-              {roleLabels[user.roleLevel]}
+              {user.appRole?.name ? user.appRole.name.toUpperCase() : roleLabels[user.roleLevel]}
             </span>
           </div>
         </header>

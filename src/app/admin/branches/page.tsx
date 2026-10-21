@@ -108,9 +108,6 @@ export default async function AdminBranchesPage() {
     isSuperAdmin
       ? prisma.user.findMany({
           where: {
-            designation: {
-              roleLevel: RoleLevel.BRANCH_MANAGER,
-            },
             status: "ACTIVE",
           },
           select: {

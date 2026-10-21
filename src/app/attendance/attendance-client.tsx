@@ -22,6 +22,7 @@ import { calculateDistanceMeters } from "@/lib/geo";
 import { CameraModal } from "@/components/attendance/camera-modal";
 import { AttendanceHistory, AttendanceRecordItem } from "@/components/attendance/attendance-history";
 import { punchInAction, punchOutAction } from "@/actions/attendance";
+import { toast } from "@/components/ui/toast";
 
 interface AssignedBranchData {
   id: string;
@@ -103,12 +104,6 @@ export function AttendanceClient({
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [activePunchType, setActivePunchType] = useState<"PUNCH_IN" | "PUNCH_OUT">("PUNCH_IN");
 
-  // Notifications
-  const [notice, setNotice] = useState<{
-    type: "success" | "error" | "warning";
-    message: string;
-  } | null>(null);
-
   // Retrieve browser GPS coordinates
   const fetchCurrentPosition = useCallback(() => {
     if (!navigator.geolocation) {
@@ -169,23 +164,17 @@ export function AttendanceClient({
 
   // Punch workflow
   const handleOpenPunchModal = (type: "PUNCH_IN" | "PUNCH_OUT") => {
-    setNotice(null);
-
     // If device coords not yet fetched
     if (!deviceCoords) {
-      setNotice({
-        type: "error",
-        message: "GPS position not acquired. Please allow location access to punch.",
-      });
+      toast.error("GPS position not acquired. Please allow location access to punch.");
       return;
     }
 
     // Geofence check
     if (!isInsideGeofence && currentDistanceMeters !== null) {
-      setNotice({
-        type: "error",
-        message: `Geofence check failed: You are ${currentDistanceMeters}m away from ${targetBranch.name} (allowed limit: ${targetBranch.geofenceRadiusMeters}m). Punch is disabled outside branch perimeter.`,
-      });
+      toast.error(
+        `Geofence check failed: You are ${currentDistanceMeters}m away from ${targetBranch.name} (allowed limit: ${targetBranch.geofenceRadiusMeters}m). Punch is disabled outside branch perimeter.`
+      );
       return;
     }
 
@@ -215,19 +204,14 @@ export function AttendanceClient({
       if (res.success && res.data) {
         setIsCameraOpen(false);
         setTodayRecord(res.data as AttendanceRecordItem);
-        setNotice({
-          type: "success",
-          message:
-            activePunchType === "PUNCH_IN"
-              ? `Punch In confirmed successfully at ${new Date().toLocaleTimeString()}!`
-              : `Punch Out confirmed successfully! Shift complete.`,
-        });
+        toast.success(
+          activePunchType === "PUNCH_IN"
+            ? `Punch In confirmed successfully at ${new Date().toLocaleTimeString()}!`
+            : `Punch Out confirmed successfully! Shift complete.`
+        );
         router.refresh();
       } else {
-        setNotice({
-          type: "error",
-          message: res.error || "Punch transaction failed. Please retry.",
-        });
+        toast.error(res.error || "Punch transaction failed. Please retry.");
         setIsCameraOpen(false);
       }
     });
@@ -242,10 +226,7 @@ export function AttendanceClient({
       longitude: parseFloat((targetBranch.longitude + 0.0001).toFixed(6)),
       accuracy: 5,
     });
-    setNotice({
-      type: "success",
-      message: `Simulated coordinates set inside ${targetBranch.name} boundary (15m offset).`,
-    });
+    toast.success(`Simulated coordinates set inside ${targetBranch.name} boundary (15m offset).`);
   };
 
   const handleSimulateOutsideGeofence = () => {
@@ -256,10 +237,7 @@ export function AttendanceClient({
       longitude: parseFloat((targetBranch.longitude + 0.004).toFixed(6)),
       accuracy: 10,
     });
-    setNotice({
-      type: "warning",
-      message: `Simulated coordinates set outside ${targetBranch.name} boundary (~450m away).`,
-    });
+    toast.warning(`Simulated coordinates set outside ${targetBranch.name} boundary (~450m away).`);
   };
 
   const handleResetToRealGps = () => {
@@ -328,39 +306,6 @@ export function AttendanceClient({
           </div>
         </div>
       </div>
-
-      {/* Notice Banner */}
-      {notice && (
-        <div
-          className={`p-3 rounded-md text-xs font-mono border flex items-start justify-between gap-3 ${
-            notice.type === "success"
-              ? "bg-emerald-50 text-emerald-900 border-emerald-300"
-              : notice.type === "warning"
-              ? "bg-amber-50 text-amber-900 border-amber-300"
-              : "bg-rose-50 text-rose-900 border-rose-300"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {notice.type === "success" && (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            )}
-            {notice.type === "warning" && (
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-            )}
-            {notice.type === "error" && (
-              <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            )}
-            <span>{notice.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            className="text-neutral-400 hover:text-neutral-700 font-bold px-1"
-          >
-            &times;
-          </button>
-        </div>
-      )}
 
       {/* 2 & 3. DUAL STATUS CARDS: ASSIGNED BRANCH & REAL-TIME PROXIMITY */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

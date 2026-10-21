@@ -12,14 +12,18 @@ import {
   CheckCircle2,
   AlertCircle,
   Edit2,
+  Trash2,
   Loader2,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import { toast } from "@/components/ui/toast";
 import {
   createDesignationAction,
   updateDesignationAction,
+  deleteDesignationAction,
   createProductAction,
   updateProductAction,
+  deleteProductAction,
 } from "@/actions/masters";
 
 interface DesignationItem {
@@ -71,6 +75,13 @@ export function MastersClient({
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
 
+  // Delete Confirmation Modal State
+  const [deleteTarget, setDeleteTarget] = useState<{
+    type: "designation" | "product";
+    id: string;
+    title: string;
+  } | null>(null);
+
   // Form states
   const [designationForm, setDesignationForm] = useState<{
     title: string;
@@ -87,11 +98,6 @@ export function MastersClient({
   });
   const [productErrors, setProductErrors] = useState<Record<string, string>>({});
 
-  const [serverMessage, setServerMessage] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
-
   // Tab switcher
   const handleTabChange = (tab: "designations" | "products") => {
     const params = new URLSearchParams(searchParams.toString());
@@ -101,8 +107,7 @@ export function MastersClient({
 
   // Filtered lists
   const filteredDesignations = initialDesignations.filter((des) =>
-    des.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    des.roleLevel.toLowerCase().includes(searchQuery.toLowerCase())
+    des.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const filteredProducts = initialProducts.filter((prod) =>
@@ -130,7 +135,6 @@ export function MastersClient({
   const handleDesignationSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setDesignationErrors({});
-    setServerMessage(null);
 
     startTransition(async () => {
       let res;
@@ -142,19 +146,18 @@ export function MastersClient({
 
       if (res.success) {
         setIsDesignationModalOpen(false);
-        setServerMessage({
-          type: "success",
-          text: editingDesignation
+        toast.success(
+          editingDesignation
             ? "Designation updated successfully"
-            : "Designation created successfully",
-        });
+            : "Designation created successfully"
+        );
         router.refresh();
       } else {
         if (res.fieldErrors) {
           setDesignationErrors(res.fieldErrors);
         }
         if (res.error) {
-          setServerMessage({ type: "error", text: res.error });
+          toast.error(res.error);
         }
       }
     });
@@ -180,7 +183,6 @@ export function MastersClient({
   const handleProductSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setProductErrors({});
-    setServerMessage(null);
 
     startTransition(async () => {
       let res;
@@ -192,19 +194,76 @@ export function MastersClient({
 
       if (res.success) {
         setIsProductModalOpen(false);
-        setServerMessage({
-          type: "success",
-          text: editingProduct
+        toast.success(
+          editingProduct
             ? "Product updated successfully"
-            : "Product created successfully",
-        });
+            : "Product created successfully"
+        );
         router.refresh();
       } else {
         if (res.fieldErrors) {
           setProductErrors(res.fieldErrors);
         }
         if (res.error) {
-          setServerMessage({ type: "error", text: res.error });
+          toast.error(res.error);
+        }
+      }
+    });
+  };
+
+  const openDeleteDesignation = (des: DesignationItem) => {
+    if (des._count.users > 0) {
+      toast.error(
+        `Cannot delete "${des.title}"`,
+        `${des._count.users} employee(s) are assigned to it. Reassign employees first.`
+      );
+      return;
+    }
+
+    setDeleteTarget({
+      type: "designation",
+      id: des.id,
+      title: des.title,
+    });
+  };
+
+  const openDeleteProduct = (prod: ProductItem) => {
+    if (prod._count.users > 0) {
+      toast.error(
+        `Cannot delete "${prod.name}"`,
+        `${prod._count.users} employee(s) are assigned to it. Reassign employees first.`
+      );
+      return;
+    }
+
+    setDeleteTarget({
+      type: "product",
+      id: prod.id,
+      title: prod.name,
+    });
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+
+    startTransition(async () => {
+      if (deleteTarget.type === "designation") {
+        const res = await deleteDesignationAction(deleteTarget.id);
+        if (res.success) {
+          toast.success(`Designation "${deleteTarget.title}" deleted successfully`);
+          setDeleteTarget(null);
+          router.refresh();
+        } else {
+          toast.error(res.error || "Failed to delete designation");
+        }
+      } else {
+        const res = await deleteProductAction(deleteTarget.id);
+        if (res.success) {
+          toast.success(`Product "${deleteTarget.title}" deleted successfully`);
+          setDeleteTarget(null);
+          router.refresh();
+        } else {
+          toast.error(res.error || "Failed to delete product");
         }
       }
     });
@@ -247,33 +306,6 @@ export function MastersClient({
           </div>
         )}
       </div>
-
-      {/* Server Feedback Notification */}
-      {serverMessage && (
-        <div
-          className={`px-3 py-2 rounded-md text-xs font-mono flex items-center justify-between border ${
-            serverMessage.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : "bg-red-50 text-red-800 border-red-200"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {serverMessage.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
-            )}
-            <span>{serverMessage.text}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setServerMessage(null)}
-            className="text-neutral-400 hover:text-neutral-700 text-xs font-bold px-1"
-          >
-            &times;
-          </button>
-        </div>
-      )}
 
       {/* Control Bar: Tabs & Search Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-2 rounded-md border border-neutral-200">
@@ -336,7 +368,7 @@ export function MastersClient({
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50/50 text-[11px] font-mono font-medium text-neutral-600 uppercase tracking-wider h-9">
                   <th className="px-4 py-2 font-medium">Designation Title</th>
-                  <th className="px-4 py-2 font-medium">Role Level Category</th>
+                  <th className="px-4 py-2 font-medium">Role Level / System Tier</th>
                   <th className="px-4 py-2 font-medium text-right">Employee Count</th>
                   {isSuperAdmin && (
                     <th className="px-4 py-2 font-medium text-right">Actions</th>
@@ -364,11 +396,17 @@ export function MastersClient({
                       </td>
                       <td className="px-4 py-1.5">
                         <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border font-mono ${
-                            roleBadgeColors[des.roleLevel]
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider ${
+                            des.roleLevel === RoleLevel.SUPER_ADMIN
+                              ? "bg-neutral-900 text-white"
+                              : des.roleLevel === RoleLevel.CLUSTER_MANAGER
+                              ? "bg-purple-100 text-purple-800 border border-purple-200"
+                              : des.roleLevel === RoleLevel.BRANCH_MANAGER
+                              ? "bg-blue-100 text-blue-800 border border-blue-200"
+                              : "bg-emerald-100 text-emerald-800 border border-emerald-200"
                           }`}
                         >
-                          {des.roleLevel}
+                          {des.roleLevel.replace("_", " ")}
                         </span>
                       </td>
                       <td className="px-4 py-1.5 text-right font-mono text-neutral-600">
@@ -379,14 +417,30 @@ export function MastersClient({
                       </td>
                       {isSuperAdmin && (
                         <td className="px-4 py-1.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => openEditDesignation(des)}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-600 hover:text-neutral-900 px-2 py-1 rounded hover:bg-neutral-100 border border-neutral-200 transition-colors"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                            Edit
-                          </button>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditDesignation(des)}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-600 hover:text-neutral-900 px-2 py-1 rounded hover:bg-neutral-100 border border-neutral-200 transition-colors"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isPending || des._count.users > 0}
+                              onClick={() => openDeleteDesignation(des)}
+                              title={
+                                des._count.users > 0
+                                  ? `Cannot delete: ${des._count.users} employee(s) assigned`
+                                  : "Delete designation"
+                              }
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 border border-rose-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              Delete
+                            </button>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -447,14 +501,30 @@ export function MastersClient({
                       </td>
                       {isSuperAdmin && (
                         <td className="px-4 py-1.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => openEditProduct(prod)}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-600 hover:text-neutral-900 px-2 py-1 rounded hover:bg-neutral-100 border border-neutral-200 transition-colors"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                            Edit
-                          </button>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditProduct(prod)}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-600 hover:text-neutral-900 px-2 py-1 rounded hover:bg-neutral-100 border border-neutral-200 transition-colors"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isPending || prod._count.users > 0}
+                              onClick={() => openDeleteProduct(prod)}
+                              title={
+                                prod._count.users > 0
+                                  ? `Cannot delete: ${prod._count.users} employee(s) assigned`
+                                  : "Delete product"
+                              }
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 border border-rose-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              Delete
+                            </button>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -475,7 +545,7 @@ export function MastersClient({
         isOpen={isDesignationModalOpen}
         onClose={() => setIsDesignationModalOpen(false)}
         title={editingDesignation ? "Edit Designation" : "Add Designation"}
-        description="Configure enterprise designation title and its role-level category"
+        description="Configure organizational job title (system access is governed by App Roles)"
       >
         <form onSubmit={handleDesignationSubmit} className="space-y-4">
           <div>
@@ -488,7 +558,7 @@ export function MastersClient({
               onChange={(e) =>
                 setDesignationForm({ ...designationForm, title: e.target.value })
               }
-              placeholder="e.g. Cashier, Field Recovery Agent, Loan Auditor"
+              placeholder="e.g. Cashier, Field Recovery Agent, Loan Auditor, IT Executive"
               className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
               required
             />
@@ -501,7 +571,7 @@ export function MastersClient({
 
           <div>
             <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Role Level Category <span className="text-red-500">*</span>
+              Role Level (Operational Authority Tier) <span className="text-red-500">*</span>
             </label>
             <select
               value={designationForm.roleLevel}
@@ -512,28 +582,24 @@ export function MastersClient({
                 })
               }
               className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              required
             >
               <option value={RoleLevel.BRANCH_STAFF}>
-                BRANCH_STAFF (Base Staff & Field Officers)
+                BRANCH_STAFF — Base staff, individual contributor (loan officer, cashier, etc.)
               </option>
               <option value={RoleLevel.BRANCH_MANAGER}>
-                BRANCH_MANAGER (Branch Leadership & Tier 1 Approver)
+                BRANCH_MANAGER — Branch head (manages branch staff, approvals & team attendance)
               </option>
               <option value={RoleLevel.CLUSTER_MANAGER}>
-                CLUSTER_MANAGER (Cluster Leadership & Tier 2 Approver)
+                CLUSTER_MANAGER — Regional cluster lead (oversees multiple branches)
               </option>
               <option value={RoleLevel.SUPER_ADMIN}>
-                SUPER_ADMIN (Executive & HR System Control)
+                SUPER_ADMIN — Executive / Corporate HR administration
               </option>
             </select>
             <p className="text-[11px] text-neutral-500 font-mono mt-1">
-              Determines system hierarchy, branch scoping, and leave approval chains.
+              Determines managerial scope (e.g. Branch Manager unlocks the "My Team" & "Approvals" modules).
             </p>
-            {designationErrors.roleLevel && (
-              <p className="text-[11px] text-red-600 mt-1">
-                {designationErrors.roleLevel}
-              </p>
-            )}
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
@@ -623,6 +689,63 @@ export function MastersClient({
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* CONFIRM DELETE MODAL */}
+      <Modal
+        isOpen={!!deleteTarget}
+        onClose={() => !isPending && setDeleteTarget(null)}
+        title={`Delete ${deleteTarget?.type === "designation" ? "Designation" : "Product"}`}
+        maxWidth="max-w-md"
+      >
+        <div className="p-5 space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-full bg-rose-50 border border-rose-100 text-rose-600 shrink-0">
+              <AlertCircle className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-neutral-900">
+                Are you sure you want to delete{" "}
+                <span className="font-bold underline text-rose-700">
+                  {deleteTarget?.title}
+                </span>
+                ?
+              </p>
+              <p className="text-xs text-neutral-500 mt-1 leading-relaxed">
+                This action cannot be undone. This master record will be permanently removed from the system.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-100">
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => setDeleteTarget(null)}
+              className="px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-semibold transition-colors disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleConfirmDelete}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Deleting...</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Permanently</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

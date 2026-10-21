@@ -50,7 +50,7 @@ export default async function AdminEmployeesPage() {
   const totalEmployees = await prisma.user.count();
   const nextSuggestedEmpId = `EMP-${String(totalEmployees + 1).padStart(3, "0")}`;
 
-  const [employees, designations, clusters, products] = await Promise.all([
+  const [employees, designations, clusters, branches, products, appRoles, departments] = await Promise.all([
     prisma.user.findMany({
       where: employeeWhere,
       include: {
@@ -59,6 +59,19 @@ export default async function AdminEmployeesPage() {
             id: true,
             title: true,
             roleLevel: true,
+          },
+        },
+        appRole: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        department: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
           },
         },
         branch: {
@@ -116,10 +129,44 @@ export default async function AdminEmployeesPage() {
       orderBy: { name: "asc" },
     }),
 
+    prisma.branch.findMany({
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        clusterId: true,
+        cluster: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+      orderBy: { code: "asc" },
+    }),
+
     prisma.product.findMany({
       select: {
         id: true,
         name: true,
+      },
+      orderBy: { name: "asc" },
+    }),
+
+    prisma.appRole.findMany({
+      select: {
+        id: true,
+        name: true,
+        description: true,
+      },
+      orderBy: { name: "asc" },
+    }),
+
+    prisma.department.findMany({
+      select: {
+        id: true,
+        name: true,
+        code: true,
       },
       orderBy: { name: "asc" },
     }),
@@ -131,7 +178,10 @@ export default async function AdminEmployeesPage() {
         employees={employees}
         designations={designations}
         clusters={clusters}
+        branches={branches}
         products={products}
+        appRoles={appRoles}
+        departments={departments}
         nextSuggestedEmpId={nextSuggestedEmpId}
         isSuperAdmin={isSuperAdmin}
       />

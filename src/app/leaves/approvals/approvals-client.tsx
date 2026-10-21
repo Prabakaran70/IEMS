@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { approveLeaveAction, rejectLeaveAction } from "@/actions/leaves";
 import { Modal } from "@/components/ui/modal";
+import { toast } from "@/components/ui/toast";
 
 export interface PendingLeaveItem {
   id: string;
@@ -75,11 +76,6 @@ export function LeaveApprovalsClient({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const [notification, setNotification] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
-
   // Reject modal state
   const [rejectingLeave, setRejectingLeave] = useState<PendingLeaveItem | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
@@ -102,20 +98,13 @@ export function LeaveApprovalsClient({
   };
 
   const handleApprove = (leave: PendingLeaveItem) => {
-    setNotification(null);
     startTransition(async () => {
       const res = await approveLeaveAction(leave.id);
       if (res.success) {
-        setNotification({
-          type: "success",
-          message: `Leave request for ${leave.user.name} approved successfully.`,
-        });
+        toast.success(`Leave request for ${leave.user.name} approved successfully.`);
         router.refresh();
       } else {
-        setNotification({
-          type: "error",
-          message: res.error || "Failed to approve leave request.",
-        });
+        toast.error(res.error || "Failed to approve leave request.");
       }
     });
   };
@@ -139,10 +128,7 @@ export function LeaveApprovalsClient({
       const res = await rejectLeaveAction(rejectingLeave.id, rejectionReason);
       if (res.success) {
         setRejectingLeave(null);
-        setNotification({
-          type: "success",
-          message: `Leave request for ${rejectingLeave.user.name} rejected.`,
-        });
+        toast.success(`Leave request for ${rejectingLeave.user.name} rejected.`);
         router.refresh();
       } else {
         setRejectionError(res.error || "Failed to reject leave.");
@@ -169,33 +155,6 @@ export function LeaveApprovalsClient({
           </span>
         </div>
       </div>
-
-      {/* Notification */}
-      {notification && (
-        <div
-          className={`p-3 rounded-md text-xs font-mono border flex items-center justify-between ${
-            notification.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : "bg-rose-50 text-rose-800 border-rose-200"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {notification.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            )}
-            <span>{notification.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotification(null)}
-            className="text-neutral-400 hover:text-neutral-700 font-bold px-1"
-          >
-            &times;
-          </button>
-        </div>
-      )}
 
       {/* PENDING APPROVALS QUEUE */}
       <div className="space-y-3">

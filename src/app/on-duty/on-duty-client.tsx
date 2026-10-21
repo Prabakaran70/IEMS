@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Modal } from "@/components/ui/modal";
+import { toast } from "@/components/ui/toast";
 import { CameraModal } from "@/components/attendance/camera-modal";
 import { MovementHistory, MovementLogItem } from "@/components/on-duty/movement-history";
 import { requestOnDutyAction, markReturnedAction } from "@/actions/on-duty";
@@ -86,12 +87,6 @@ export function OnDutyClient({
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
 
-  // Notification state
-  const [notification, setNotification] = useState<{
-    type: "success" | "error" | "warning";
-    message: string;
-  } | null>(null);
-
   // GPS for field punch-out
   const [deviceCoords, setDeviceCoords] = useState<{
     latitude: number;
@@ -139,7 +134,6 @@ export function OnDutyClient({
   const handleSubmitRequest = (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
-    setNotification(null);
 
     const resolvedPurpose =
       form.purpose === "Other" && form.customPurpose.trim()
@@ -157,15 +151,13 @@ export function OnDutyClient({
       if (res.success && res.data) {
         setIsRequestModalOpen(false);
         setActiveRequest(res.data as ActiveOnDutyData);
-        setNotification({
-          type: "success",
-          message:
-            "Movement gate pass submitted successfully. Awaiting Branch Manager approval.",
-        });
+        toast.success(
+          "Movement gate pass submitted successfully. Awaiting Branch Manager approval."
+        );
         router.refresh();
       } else {
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
-        if (res.error) setNotification({ type: "error", message: res.error });
+        if (res.error) toast.error(res.error);
       }
     });
   };
@@ -173,23 +165,17 @@ export function OnDutyClient({
   // Mark Returned to Branch
   const handleMarkReturned = () => {
     if (!activeRequest) return;
-    setNotification(null);
 
     startTransition(async () => {
       const res = await markReturnedAction(activeRequest.id);
       if (res.success) {
         setActiveRequest(null);
-        setNotification({
-          type: "success",
-          message:
-            "Status updated: You are verified as returned to branch office.",
-        });
+        toast.success(
+          "Status updated: You are verified as returned to branch office."
+        );
         router.refresh();
       } else {
-        setNotification({
-          type: "error",
-          message: res.error || "Failed to mark return",
-        });
+        toast.error(res.error || "Failed to mark return");
       }
     });
   };
@@ -217,7 +203,6 @@ export function OnDutyClient({
   // Submit Field Punch Out with Live Selfie
   const handleConfirmFieldPunchOut = (selfieBase64: string) => {
     if (!activeRequest) return;
-    setNotification(null);
 
     startTransition(async () => {
       const coords = deviceCoords || { latitude: 12.9716, longitude: 77.5946 };
@@ -231,17 +216,13 @@ export function OnDutyClient({
       if (res.success) {
         setIsCameraModalOpen(false);
         setActiveRequest(null);
-        setNotification({
-          type: "success",
-          message: `Field Punch Out confirmed at ${new Date().toLocaleTimeString()}! Geofence waived via approved On-Duty pass. Attendance logged as ON_DUTY.`,
-        });
+        toast.success(
+          `Field Punch Out confirmed at ${new Date().toLocaleTimeString()}! Geofence waived via approved On-Duty pass. Attendance logged as ON_DUTY.`
+        );
         router.refresh();
       } else {
         setIsCameraModalOpen(false);
-        setNotification({
-          type: "error",
-          message: res.error || "Field punch-out failed.",
-        });
+        toast.error(res.error || "Field punch-out failed.");
       }
     });
   };
@@ -279,39 +260,6 @@ export function OnDutyClient({
           </Link>
         )}
       </div>
-
-      {/* Alert Notification */}
-      {notification && (
-        <div
-          className={`p-3 rounded-md text-xs font-mono border flex items-center justify-between ${
-            notification.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : notification.type === "warning"
-              ? "bg-amber-50 text-amber-800 border-amber-200"
-              : "bg-rose-50 text-rose-800 border-rose-200"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {notification.type === "success" && (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            )}
-            {notification.type === "warning" && (
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-            )}
-            {notification.type === "error" && (
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            )}
-            <span>{notification.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotification(null)}
-            className="text-neutral-400 hover:text-neutral-700 font-bold px-1"
-          >
-            &times;
-          </button>
-        </div>
-      )}
 
       {/* 1. CURRENT MOVEMENT STATUS WIDGET */}
       <div className="bg-white border border-neutral-200 rounded-md p-5 space-y-4">

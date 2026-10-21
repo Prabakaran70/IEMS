@@ -22,6 +22,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import { toast } from "@/components/ui/toast";
 import {
   updateLeaveSettingAction,
   createLeaveSettingAction,
@@ -48,10 +49,6 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
   const [isPending, startTransition] = useTransition();
 
   const [settings, setSettings] = useState<LeaveTypeSettingItem[]>(initialSettings);
-  const [notification, setNotification] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
 
   // Modal States
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -96,7 +93,6 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
     const newDays = quickDays[item.id];
     if (newDays === undefined || newDays === item.daysAllowed) return;
 
-    setNotification(null);
     startTransition(async () => {
       const res = await updateLeaveSettingAction({
         id: item.id,
@@ -112,16 +108,12 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
         setSettings((prev) =>
           prev.map((s) => (s.id === item.id ? res.data! : s))
         );
-        setNotification({
-          type: "success",
-          message: `Leave quota for "${item.name}" successfully updated to ${newDays} days.`,
-        });
+        toast.success(
+          `Leave quota for "${item.name}" successfully updated to ${newDays} days.`
+        );
         router.refresh();
       } else {
-        setNotification({
-          type: "error",
-          message: res.error || "Failed to update leave policy.",
-        });
+        toast.error(res.error || "Failed to update leave policy.");
       }
     });
   };
@@ -138,7 +130,6 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
     if (!editingItem) return;
 
     setFieldErrors({});
-    setNotification(null);
 
     startTransition(async () => {
       const res = await updateLeaveSettingAction(editingItem);
@@ -151,14 +142,11 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
           [editingItem.id]: res.data!.daysAllowed,
         }));
         setIsEditModalOpen(false);
-        setNotification({
-          type: "success",
-          message: `Leave policy "${res.data.name}" updated successfully.`,
-        });
+        toast.success(`Leave policy "${res.data.name}" updated successfully.`);
         router.refresh();
       } else {
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
-        if (res.error) setNotification({ type: "error", message: res.error });
+        if (res.error) toast.error(res.error);
       }
     });
   };
@@ -167,7 +155,6 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
-    setNotification(null);
 
     startTransition(async () => {
       const res = await createLeaveSettingAction(createForm);
@@ -187,14 +174,13 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
           color: "blue",
           isActive: true,
         });
-        setNotification({
-          type: "success",
-          message: `New leave category "${res.data.name}" created with ${res.data.daysAllowed} days allowance.`,
-        });
+        toast.success(
+          `New leave category "${res.data.name}" created with ${res.data.daysAllowed} days allowance.`
+        );
         router.refresh();
       } else {
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
-        if (res.error) setNotification({ type: "error", message: res.error });
+        if (res.error) toast.error(res.error);
       }
     });
   };
@@ -209,21 +195,14 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
       return;
     }
 
-    setNotification(null);
     startTransition(async () => {
       const res = await deleteLeaveSettingAction(item.id);
       if (res.success) {
         setSettings((prev) => prev.filter((s) => s.id !== item.id));
-        setNotification({
-          type: "success",
-          message: `Leave category "${item.name}" deleted successfully.`,
-        });
+        toast.success(`Leave category "${item.name}" deleted successfully.`);
         router.refresh();
       } else {
-        setNotification({
-          type: "error",
-          message: res.error || "Failed to delete leave setting.",
-        });
+        toast.error(res.error || "Failed to delete leave setting.");
       }
     });
   };
@@ -238,7 +217,6 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
       return;
     }
 
-    setNotification(null);
     startTransition(async () => {
       const res = await resetLeaveSettingsToDefaultAction();
       if (res.success && res.data) {
@@ -248,16 +226,12 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
           map[s.id] = s.daysAllowed;
         });
         setQuickDays(map);
-        setNotification({
-          type: "success",
-          message: "Leave policies successfully reset to Corporate Standard defaults.",
-        });
+        toast.success(
+          "Leave policies successfully reset to Corporate Standard defaults."
+        );
         router.refresh();
       } else {
-        setNotification({
-          type: "error",
-          message: res.error || "Failed to reset leave policies.",
-        });
+        toast.error(res.error || "Failed to reset leave policies.");
       }
     });
   };
@@ -309,33 +283,6 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
           </button>
         </div>
       </div>
-
-      {/* Notification Banner */}
-      {notification && (
-        <div
-          className={`p-3 rounded-md text-xs font-mono border flex items-center justify-between animate-in fade-in duration-150 ${
-            notification.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : "bg-rose-50 text-rose-800 border-rose-200"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {notification.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            )}
-            <span>{notification.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotification(null)}
-            className="text-neutral-400 hover:text-neutral-700 font-bold px-1"
-          >
-            &times;
-          </button>
-        </div>
-      )}
 
       {/* Top Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

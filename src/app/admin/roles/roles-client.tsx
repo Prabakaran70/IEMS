@@ -20,6 +20,7 @@ import {
   Laptop,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import { toast } from "@/components/ui/toast";
 import {
   createRoleAction,
   updateRoleAction,
@@ -109,8 +110,6 @@ export function RolesClient({ roles }: RolesClientProps) {
   const [deletingRole, setDeletingRole] = useState<RoleWithCount | null>(null);
 
   const [formData, setFormData] = useState(defaultRoleForm);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Filter roles
@@ -132,8 +131,6 @@ export function RolesClient({ roles }: RolesClientProps) {
   const openCreateModal = () => {
     setEditingRole(null);
     setFormData(defaultRoleForm);
-    setErrorMessage(null);
-    setSuccessMessage(null);
     setFieldErrors({});
     setIsCreateModalOpen(true);
   };
@@ -171,8 +168,6 @@ export function RolesClient({ roles }: RolesClientProps) {
       canManageAssetPayments: role.canManageAssetPayments ?? false,
       canManageInventory: role.canManageInventory ?? false,
     });
-    setErrorMessage(null);
-    setSuccessMessage(null);
     setFieldErrors({});
     setIsCreateModalOpen(true);
   };
@@ -284,7 +279,6 @@ export function RolesClient({ roles }: RolesClientProps) {
 
   const handleSaveRole = (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
     setFieldErrors({});
 
     startTransition(async () => {
@@ -297,14 +291,14 @@ export function RolesClient({ roles }: RolesClientProps) {
 
       if (res.success) {
         setIsCreateModalOpen(false);
-        setSuccessMessage(
+        toast.success(
           editingRole
             ? `Role "${formData.name}" successfully updated.`
             : `Role "${formData.name}" successfully created.`
         );
         router.refresh();
       } else {
-        setErrorMessage(res.error || "Failed to save role");
+        toast.error(res.error || "Failed to save role");
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
       }
     });
@@ -312,52 +306,21 @@ export function RolesClient({ roles }: RolesClientProps) {
 
   const handleDeleteRole = () => {
     if (!deletingRole) return;
-    setErrorMessage(null);
 
     startTransition(async () => {
       const res = await deleteRoleAction(deletingRole.id);
       if (res.success) {
         setDeletingRole(null);
-        setSuccessMessage(`Role "${deletingRole.name}" deleted.`);
+        toast.success(`Role "${deletingRole.name}" deleted.`);
         router.refresh();
       } else {
-        setErrorMessage(res.error || "Failed to delete role");
+        toast.error(res.error || "Failed to delete role");
       }
     });
   };
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Top Banner / Notifications */}
-      {successMessage && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 rounded-lg flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{successMessage}</span>
-          </div>
-          <button
-            onClick={() => setSuccessMessage(null)}
-            className="text-emerald-700 hover:text-emerald-900 text-xs font-semibold"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {errorMessage && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-800 text-sm px-4 py-3 rounded-lg flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-          <button
-            onClick={() => setErrorMessage(null)}
-            className="text-rose-700 hover:text-rose-900 text-xs font-semibold"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
 
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-200 pb-5">
@@ -628,13 +591,6 @@ export function RolesClient({ roles }: RolesClientProps) {
         maxWidth="max-w-3xl"
       >
         <form onSubmit={handleSaveRole} className="space-y-6">
-          {errorMessage && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
           {/* Basic Details */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
