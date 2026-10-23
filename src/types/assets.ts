@@ -1,11 +1,28 @@
 export const AssetCategory = {
   LAPTOP: "LAPTOP",
+  DESKTOP: "DESKTOP",
+  MONITOR: "MONITOR",
   PRINTER: "PRINTER",
+  SERVER: "SERVER",
+  NETWORK: "NETWORK",
+  PROJECTOR: "PROJECTOR",
+  UPS: "UPS",
   MOBILE: "MOBILE",
   ACCESSORY: "ACCESSORY",
   OTHER: "OTHER",
 } as const;
 export type AssetCategory = (typeof AssetCategory)[keyof typeof AssetCategory];
+
+export const AssetStatus = {
+  AVAILABLE: "AVAILABLE",
+  RESERVED: "RESERVED",
+  ASSIGNED: "ASSIGNED",
+  UNDER_MAINTENANCE: "UNDER_MAINTENANCE",
+  DAMAGED: "DAMAGED",
+  LOST: "LOST",
+  RETIRED: "RETIRED",
+} as const;
+export type AssetStatus = (typeof AssetStatus)[keyof typeof AssetStatus];
 
 export const AssetTicketStage = {
   PENDING_L1: "PENDING_L1",

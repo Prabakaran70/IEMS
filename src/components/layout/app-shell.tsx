@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { RoleLevel } from "@prisma/client";
-import { isHRTeam } from "@/lib/rbac";
+import { isHRTeam, canAccessAssetModule, canAccessOnDutyModule } from "@/lib/rbac";
 import {
   LayoutDashboard,
   Clock,
@@ -253,8 +253,44 @@ export function AppShell({ user, children }: AppShellProps) {
       ],
     },
     {
-      title: "IT ASSET MANAGEMENT",
+      title: "IT ASSET & STOCK",
       items: [
+        {
+          name: "Asset Dashboard",
+          href: "/assets",
+          icon: LayoutDashboard,
+          allowedRoles: [
+            RoleLevel.BRANCH_STAFF,
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.SUPER_ADMIN,
+          ],
+          permissionCheck: (u) => canAccessAssetModule(u),
+        },
+        {
+          name: "Asset Register",
+          href: "/assets/register",
+          icon: Laptop,
+          allowedRoles: [
+            RoleLevel.BRANCH_STAFF,
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.SUPER_ADMIN,
+          ],
+          permissionCheck: (u) => canAccessAssetModule(u),
+        },
+        {
+          name: "Stock & Inventory",
+          href: "/assets/inventory",
+          icon: Boxes,
+          allowedRoles: [
+            RoleLevel.BRANCH_STAFF,
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.SUPER_ADMIN,
+          ],
+          permissionCheck: (u) => canAccessAssetModule(u),
+        },
         {
           name: "Asset Tickets",
           href: "/assets/tickets",
@@ -265,6 +301,7 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
+          permissionCheck: (u) => canAccessAssetModule(u),
         },
         {
           name: "Approvals Hub",
@@ -275,26 +312,17 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
-          permissionCheck: (u) => Boolean(u.appRole?.canApproveL1Assets || u.appRole?.canApproveL2Assets),
+          permissionCheck: (u) =>
+            canAccessAssetModule(u) &&
+            Boolean(u.appRole?.canApproveL1Assets || u.appRole?.canApproveL2Assets),
         },
         {
           name: "Finance Desk",
           href: "/assets/payments",
           icon: CreditCard,
           allowedRoles: [RoleLevel.SUPER_ADMIN],
-          permissionCheck: (u) => Boolean(u.appRole?.canManageAssetPayments),
-        },
-        {
-          name: "Final Stock & Delivery",
-          href: "/assets/inventory",
-          icon: Boxes,
-          allowedRoles: [
-            RoleLevel.BRANCH_STAFF,
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
-          permissionCheck: (u) => Boolean(u.appRole?.canManageInventory),
+          permissionCheck: (u) =>
+            canAccessAssetModule(u) && Boolean(u.appRole?.canManageAssetPayments),
         },
         {
           name: "Asset Reports",
@@ -305,7 +333,9 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
-          permissionCheck: (u) => Boolean(u.appRole?.canViewReports),
+          permissionCheck: (u) =>
+            canAccessAssetModule(u) &&
+            (u.roleLevel === RoleLevel.SUPER_ADMIN || Boolean(u.appRole?.canViewReports)),
         },
       ],
     },
@@ -317,6 +347,8 @@ export function AppShell({ user, children }: AppShellProps) {
       ...section,
       items: section.items.filter((item) => {
         if (item.hideForSuperAdmin && user.roleLevel === RoleLevel.SUPER_ADMIN) return false;
+        if (item.href.startsWith("/assets") && !canAccessAssetModule(user)) return false;
+        if (item.href.startsWith("/on-duty") && !canAccessOnDutyModule(user)) return false;
         if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
         if (item.permissionCheck && item.permissionCheck(user)) return true;
         if (item.allowedRoles && item.allowedRoles.includes(user.roleLevel)) return true;
@@ -343,11 +375,21 @@ export function AppShell({ user, children }: AppShellProps) {
   const getPageTitle = () => {
     for (const section of navSections) {
       for (const item of section.items) {
-        if (pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))) {
+        if (pathname === item.href) return item.name;
+      }
+    }
+    for (const section of navSections) {
+      for (const item of section.items) {
+        if (
+          item.href !== "/dashboard" &&
+          item.href !== "/assets" &&
+          pathname.startsWith(item.href)
+        ) {
           return item.name;
         }
       }
     }
+    if (pathname.startsWith("/assets")) return "IT Asset & Stock Management";
     return "Portal";
   };
 
@@ -363,8 +405,10 @@ export function AppShell({ user, children }: AppShellProps) {
           <div className="space-y-0.5">
             {section.items.map((item) => {
               const isActive =
-                pathname === item.href ||
-                (item.href !== "/dashboard" && pathname.startsWith(item.href));
+                item.href === "/assets"
+                  ? pathname === "/assets"
+                  : pathname === item.href ||
+                    (item.href !== "/dashboard" && pathname.startsWith(item.href));
               const Icon = item.icon;
               return (
                 <Link

@@ -4,10 +4,9 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/layout/app-shell";
 import { AssetReportsClient } from "./reports-client";
-import { getAssetReportsAction } from "@/actions/assets";
 
 export const metadata = {
-  title: "IT Asset Stock & Valuation Reports | RupeeApex HRMS",
+  title: "IT Asset & Stock Management Reports | Apex HRMS",
 };
 
 export default async function AssetReportsPage() {
@@ -16,20 +15,28 @@ export default async function AssetReportsPage() {
     redirect("/login");
   }
 
-  const [branches, initialReportsRes] = await Promise.all([
-    prisma.branch.findMany({
-      select: { id: true, name: true, code: true },
+  const [departments, auditLogs] = await Promise.all([
+    prisma.department.findMany({
+      select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
-    getAssetReportsAction(),
+    prisma.assetAuditLog.findMany({
+      include: {
+        performedBy: {
+          select: { id: true, name: true, employeeId: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    }),
   ]);
 
   return (
     <AppShell user={session.user}>
       <AssetReportsClient
         user={session.user}
-        branches={branches}
-        initialData={initialReportsRes.data}
+        departments={departments}
+        initialAuditLogs={auditLogs}
       />
     </AppShell>
   );

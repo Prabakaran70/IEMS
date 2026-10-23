@@ -1,5 +1,15 @@
 import { RoleLevel } from "@prisma/client";
 
+export type UserRoleType =
+  | "SUPER_ADMIN"
+  | "HR_MANAGER"
+  | "ADMIN_MANAGER"
+  | "IT_MANAGER"
+  | "OPERATIONS_MANAGER"
+  | "CLUSTER_MANAGER"
+  | "BRANCH_MANAGER"
+  | "BRANCH_STAFF";
+
 export interface SessionUserInfo {
   id?: string;
   roleLevel?: RoleLevel | string;
@@ -9,6 +19,189 @@ export interface SessionUserInfo {
   clusterId?: string | null;
   departmentId?: string | null;
   departmentName?: string | null;
+}
+
+/**
+ * Resolves the user's functional role strictly from authentication/session data
+ */
+export function getUserRole(user?: SessionUserInfo | null): UserRoleType {
+  if (!user) return "BRANCH_STAFF";
+
+  const designation = (user.designationTitle || "").toLowerCase().trim();
+  const appRole = (user.appRoleName || "").toLowerCase().trim();
+  const roleLevel = user.roleLevel;
+
+  // 1. Administration Manager
+  const isAdmin =
+    (designation.includes("admin") && designation.includes("manager") && !designation.includes("super")) ||
+    (appRole.includes("admin") && appRole.includes("manager") && !appRole.includes("super"));
+  if (isAdmin) return "ADMIN_MANAGER";
+
+  // 2. IT Manager
+  const isIT =
+    designation.includes("it manager") ||
+    designation.includes("information technology manager") ||
+    appRole.includes("it manager") ||
+    appRole.includes("information technology manager");
+  if (isIT) return "IT_MANAGER";
+
+  // 3. Operations Manager
+  const isOps =
+    designation.includes("operation manager") ||
+    designation.includes("operations manager") ||
+    appRole.includes("operation manager") ||
+    appRole.includes("operations manager");
+  if (isOps) return "OPERATIONS_MANAGER";
+
+  // 4. HR Manager
+  const isHR =
+    designation.includes("hr manager") ||
+    designation.includes("human resources manager") ||
+    appRole.includes("hr manager") ||
+    appRole.includes("human resources manager");
+  if (isHR) return "HR_MANAGER";
+
+  // 5. Super Admin
+  const isSuper =
+    designation.includes("super admin") ||
+    appRole.includes("super admin") ||
+    roleLevel === RoleLevel.SUPER_ADMIN;
+  if (isSuper) return "SUPER_ADMIN";
+
+  // 6. Cluster Manager
+  if (roleLevel === RoleLevel.CLUSTER_MANAGER || designation.includes("cluster manager")) {
+    return "CLUSTER_MANAGER";
+  }
+
+  // 7. Branch Manager
+  if (roleLevel === RoleLevel.BRANCH_MANAGER || designation.includes("branch manager")) {
+    return "BRANCH_MANAGER";
+  }
+
+  return "BRANCH_STAFF";
+}
+
+/**
+ * Checks whether user has permission to access the IT Asset module
+ */
+export function canAccessAssetModule(user?: SessionUserInfo | null): boolean {
+  if (!user) return false;
+  const role = getUserRole(user);
+  if (role === "ADMIN_MANAGER" || role === "OPERATIONS_MANAGER") {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Checks whether user has permission to access the On-Duty module
+ */
+export function canAccessOnDutyModule(user?: SessionUserInfo | null): boolean {
+  if (!user) return false;
+  const role = getUserRole(user);
+  if (
+    role === "ADMIN_MANAGER" ||
+    role === "IT_MANAGER" ||
+    role === "OPERATIONS_MANAGER"
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Backend authorization checks for administration routes
+ */
+export function canAccessAdministration(user?: SessionUserInfo | null): boolean {
+  const role = getUserRole(user);
+  return role === "SUPER_ADMIN" || role === "HR_MANAGER";
+}
+
+/**
+ * Checks whether a route is allowed for the user
+ */
+export function isRouteAllowed(user?: SessionUserInfo | null, pathname?: string | null): boolean {
+  if (!pathname) return true;
+  const role = getUserRole(user);
+
+  const cleanPath = pathname.split("?")[0].replace(/\/+$/, "") || "/";
+  if (cleanPath === "/dashboard" || cleanPath === "" || cleanPath === "/") {
+    return true;
+  }
+
+  if (cleanPath.startsWith("/office-requests")) {
+    return true;
+  }
+
+  if (role === "ADMIN_MANAGER") {
+    if (cleanPath.startsWith("/on-duty")) return false;
+    if (cleanPath.startsWith("/assets")) return false;
+    if (cleanPath.startsWith("/admin")) return false;
+    if (cleanPath.startsWith("/branch/approvals")) return false;
+
+    if (cleanPath.startsWith("/attendance")) return true;
+    if (cleanPath.startsWith("/leaves")) return true;
+    if (cleanPath === "/branch/team" || cleanPath.startsWith("/branch/team/")) return true;
+
+    return false;
+  }
+
+  if (role === "IT_MANAGER") {
+    if (cleanPath.startsWith("/on-duty")) return false;
+    if (cleanPath.startsWith("/admin")) return false;
+    if (cleanPath.startsWith("/branch/approvals")) return false;
+
+    if (cleanPath.startsWith("/attendance")) return true;
+    if (cleanPath.startsWith("/leaves")) return true;
+    if (cleanPath === "/branch/team" || cleanPath.startsWith("/branch/team/")) return true;
+    if (cleanPath.startsWith("/assets")) return true;
+
+    return false;
+  }
+
+  if (role === "OPERATIONS_MANAGER") {
+    if (cleanPath.startsWith("/on-duty")) return false;
+    if (cleanPath.startsWith("/assets")) return false;
+    if (cleanPath.startsWith("/admin")) return false;
+    if (cleanPath.startsWith("/branch/approvals")) return false;
+
+    if (cleanPath.startsWith("/attendance")) return true;
+    if (cleanPath.startsWith("/leaves")) return true;
+    if (cleanPath === "/branch/team" || cleanPath.startsWith("/branch/team/")) return true;
+
+    return false;
+  }
+
+  if (role === "HR_MANAGER" || role === "SUPER_ADMIN") {
+    return true;
+  }
+
+  if (
+    cleanPath.startsWith("/admin/masters") ||
+    cleanPath.startsWith("/admin/settings") ||
+    cleanPath.startsWith("/admin/roles") ||
+    cleanPath.startsWith("/admin/departments")
+  ) {
+    return false;
+  }
+
+  if (cleanPath.startsWith("/admin/branches") || cleanPath.startsWith("/admin/reports")) {
+    return role === "CLUSTER_MANAGER";
+  }
+
+  if (cleanPath.startsWith("/admin/employees")) {
+    return role === "CLUSTER_MANAGER" || role === "BRANCH_MANAGER";
+  }
+
+  if (cleanPath.startsWith("/branch/approvals")) {
+    return role === "CLUSTER_MANAGER" || role === "BRANCH_MANAGER";
+  }
+
+  if (cleanPath.startsWith("/branch/team")) {
+    return role === "CLUSTER_MANAGER" || role === "BRANCH_MANAGER";
+  }
+
+  return true;
 }
 
 /**

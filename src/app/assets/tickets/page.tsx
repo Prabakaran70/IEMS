@@ -6,7 +6,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { AssetTicketsClient } from "./tickets-client";
 
 export const metadata = {
-  title: "IT Asset Tickets | RupeeApex HRMS",
+  title: "IT Asset Tickets | Apex HRMS",
 };
 
 export default async function AssetTicketsPage() {

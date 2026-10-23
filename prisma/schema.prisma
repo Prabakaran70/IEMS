@@ -61,10 +61,26 @@ enum UserStatus {
 
 enum AssetCategory {
   LAPTOP
+  DESKTOP
+  MONITOR
   PRINTER
+  SERVER
+  NETWORK
+  PROJECTOR
+  UPS
   MOBILE
   ACCESSORY
   OTHER
+}
+
+enum AssetStatus {
+  AVAILABLE
+  RESERVED
+  ASSIGNED
+  UNDER_MAINTENANCE
+  DAMAGED
+  LOST
+  RETIRED
 }
 
 enum AssetTicketStage {
@@ -139,6 +155,7 @@ model Branch {
   onDutyRequests       OnDutyRequest[]
   assets               Asset[]
   assetTickets         AssetTicket[]
+  stockItems           StockItem[]
   officeRequests       OfficeRequest[] @relation("BranchOfficeRequests")
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
@@ -166,6 +183,7 @@ model Department {
   departmentHeadId String?  @unique
   departmentHead   User?    @relation("DepartmentHead", fields: [departmentHeadId], references: [id])
   users            User[]   @relation("DepartmentMembers")
+  assets           Asset[]  @relation("DepartmentAssets")
   officeRequests   OfficeRequest[] @relation("DepartmentOfficeRequests")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -285,6 +303,15 @@ model User {
   rejectedOfficeRequests       OfficeRequest[]             @relation("RejectedOfficeRequests")
   officeRequestHistories       OfficeRequestHistory[]      @relation("OfficeRequestHistoryUser")
   officeNotifications          OfficeRequestNotification[] @relation("UserOfficeNotifications")
+
+  createdAssets             Asset[]                     @relation("AssetCreator")
+  stockReceipts             StockReceipt[]              @relation("UserStockReceipts")
+  stockMovements            StockMovement[]             @relation("UserStockMovements")
+  stockAssignments          StockAssignment[]           @relation("UserStockAssignments")
+  issuedStockAssignments    StockAssignment[]           @relation("IssuedByStockUser")
+  receivedAssetReturns      AssetAllocation[]           @relation("ReturnReceivedByUser")
+  reportedMaintenances      AssetMaintenance[]          @relation("ReportedByMaintenance")
+  assetAuditLogs            AssetAuditLog[]             @relation("UserAssetAuditLogs")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -450,8 +477,25 @@ model Asset {
   warrantyExpiry     DateTime?
   specifications     String?
 
+  // Extended Specifications, Location & Condition
+  brand              String?
+  model              String?
+  barcode            String?
+  warrantyStart      DateTime?
+  locationName       String?
+  departmentId       String?
+  department         Department?         @relation("DepartmentAssets", fields: [departmentId], references: [id], onDelete: SetNull)
+  condition          String?             @default("GOOD")
+  status             AssetStatus         @default(AVAILABLE)
+  notes              String?
+  attachmentUrl      String?
+  createdById        String?
+  createdBy          User?               @relation("AssetCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
   movements          AssetMovement[]
   allocations        AssetAllocation[]
+  maintenances       AssetMaintenance[]
+  alerts             StockAlert[]
 
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
@@ -497,6 +541,15 @@ model AssetAllocation {
   conditionOnIssue   String?
   conditionOnReturn  String?
   notes              String?
+  expectedReturnDate DateTime?
+  accessories        String?
+  handoverNotes      String?
+  handoverDocUrl     String?
+  inspectionNotes    String?
+  damageNotes        String?
+  isRepairRequired   Boolean             @default(false)
+  returnReceivedById String?
+  returnReceivedBy   User?               @relation("ReturnReceivedByUser", fields: [returnReceivedById], references: [id])
   createdAt          DateTime            @default(now())
 
   @@index([assetId])
@@ -670,3 +723,203 @@ model OfficeRequestNotification {
   @@index([requestId])
   @@map("office_request_notifications")
 }
+
+// -------------------------------------------------------------
+// IT ASSET & STOCK MANAGEMENT EXTENSIONS
+// -------------------------------------------------------------
+
+model StockItem {
+  id                 String             @id @default(uuid())
+  name               String
+  sku                String             @unique
+  category           String             // CABLES, ADAPTERS, PERIPHERALS, STORAGE, POWER, CONNECTORS, OTHER
+  description        String?
+  uom                String             @default("PCS") // Pieces, Meters, Box, Pack
+  currentStock       Int                @default(0)     // On-hand physical stock
+  reservedQuantity   Int                @default(0)     // Allocated but not yet issued
+  availableQuantity  Int                @default(0)     // currentStock - reservedQuantity
+  minimumStock       Int                @default(5)     // Low stock trigger threshold
+  reorderLevel       Int                @default(10)    // Reorder recommendation trigger
+  maxStock           Int?               @default(100)
+  storageLocation    String?
+  vendor             String?
+  purchaseCost       Float?             @default(0)
+  status             String             @default("ACTIVE") // ACTIVE, INACTIVE, DISCONTINUED
+  branchId           String?
+  branch             Branch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  
+  movements          StockMovement[]
+  receiptLines       StockReceiptLine[]
+  assignments        StockAssignment[]
+  alerts             StockAlert[]
+
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([category])
+  @@index([status])
+  @@index([branchId])
+  @@map("stock_items")
+}
+
+model StockReceipt {
+  id                 String             @id @default(uuid())
+  receiptNumber      String             @unique // e.g. REC-2026-001
+  receiptDate        DateTime           @default(now())
+  vendor             String
+  purchaseOrderRef   String?
+  invoiceNumber      String?
+  totalAmount        Float              @default(0)
+  storageLocation    String?
+  receivedById       String
+  receivedBy         User               @relation("UserStockReceipts", fields: [receivedById], references: [id])
+  status             String             @default("DRAFT") // DRAFT, CONFIRMED, CANCELLED
+  receivedCondition  String?            @default("GOOD")
+  notes              String?
+  attachmentUrl      String?
+  
+  lines              StockReceiptLine[]
+  
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([receiptNumber])
+  @@index([status])
+  @@index([receivedById])
+  @@map("stock_receipts")
+}
+
+model StockReceiptLine {
+  id                 String             @id @default(uuid())
+  receiptId          String
+  receipt            StockReceipt       @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  stockItemId        String
+  stockItem          StockItem          @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
+  quantity           Int
+  unitCost           Float              @default(0)
+  totalCost          Float              @default(0)
+  receivedCondition  String?            @default("GOOD")
+  storageLocation    String?
+  notes              String?
+
+  @@index([receiptId])
+  @@index([stockItemId])
+  @@map("stock_receipt_lines")
+}
+
+model StockMovement {
+  id                 String             @id @default(uuid())
+  stockItemId        String
+  stockItem          StockItem          @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+  type               String             // RECEIPT, ISSUE, RETURN, DAMAGE, ADJUSTMENT
+  quantity           Int                // Delta quantity
+  balanceAfter       Int                // On-hand balance after this movement
+  fromLocation       String?
+  toLocation         String?
+  performedById      String
+  performedBy        User               @relation("UserStockMovements", fields: [performedById], references: [id])
+  referenceType      String?            // RECEIPT, ASSIGNMENT, RETURN, ADJUSTMENT
+  referenceId        String?
+  reason             String?
+  notes              String?
+  createdAt          DateTime           @default(now())
+
+  @@index([stockItemId])
+  @@index([type])
+  @@index([createdAt])
+  @@map("stock_movements")
+}
+
+model StockAssignment {
+  id                 String             @id @default(uuid())
+  stockItemId        String
+  stockItem          StockItem          @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
+  userId             String
+  user               User               @relation("UserStockAssignments", fields: [userId], references: [id], onDelete: Cascade)
+  issuedById         String
+  issuedBy           User               @relation("IssuedByStockUser", fields: [issuedById], references: [id])
+  quantity           Int                @default(1)
+  returnedQuantity   Int                @default(0)
+  issuedAt           DateTime           @default(now())
+  expectedReturnDate DateTime?
+  returnedAt         DateTime?
+  purpose            String?
+  status             String             @default("ISSUED") // ISSUED, RETURNED, PARTIALLY_RETURNED, CONSUMED
+  notes              String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([stockItemId])
+  @@index([userId])
+  @@index([status])
+  @@map("stock_assignments")
+}
+
+model AssetMaintenance {
+  id                  String            @id @default(uuid())
+  maintenanceCode     String            @unique // e.g. MNT-2026-001
+  assetId             String
+  asset               Asset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  problemDescription  String
+  reportedDate        DateTime          @default(now())
+  reportedById        String
+  reportedBy          User              @relation("ReportedByMaintenance", fields: [reportedById], references: [id])
+  technicianName      String?
+  serviceVendor       String?
+  startDate           DateTime?
+  completionDate      DateTime?
+  cost                Float?            @default(0)
+  warrantyClaimStatus String?           @default("NOT_APPLICABLE") // NOT_APPLICABLE, PENDING_CLAIM, APPROVED, REJECTED
+  partsReplaced       String?
+  workPerformed       String?
+  status              String            @default("REPORTED") // REPORTED, PENDING, IN_PROGRESS, WAITING_PARTS, WAITING_VENDOR, COMPLETED, CANCELLED
+  nextServiceDate     DateTime?
+  notes               String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([assetId])
+  @@index([status])
+  @@map("asset_maintenances")
+}
+
+model StockAlert {
+  id                 String             @id @default(uuid())
+  type               String             // LOW_STOCK, WARRANTY_EXPIRING, WARRANTY_EXPIRED, MAINTENANCE_DUE, MAINTENANCE_OVERDUE
+  severity           String             @default("WARNING") // INFO, WARNING, CRITICAL
+  title              String
+  message            String
+  stockItemId        String?
+  stockItem          StockItem?         @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+  assetId            String?
+  asset              Asset?             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  isResolved         Boolean            @default(false)
+  resolvedAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([type, isResolved])
+  @@index([stockItemId])
+  @@index([assetId])
+  @@map("stock_alerts")
+}
+
+model AssetAuditLog {
+  id                 String             @id @default(uuid())
+  entityType         String             // ASSET, STOCK_ITEM, RECEIPT, ASSIGNMENT, MAINTENANCE, SETTINGS
+  entityId           String
+  action             String             // CREATE, UPDATE, RECEIPT_CONFIRMED, ISSUED, RETURNED, ADJUSTED, MAINTENANCE_STATUS, DAMAGED, RETIRED
+  performedById      String
+  performedBy        User               @relation("UserAssetAuditLogs", fields: [performedById], references: [id])
+  beforeValue        String?            // JSON string
+  afterValue         String?            // JSON string
+  details            String?
+  createdAt          DateTime           @default(now())
+
+  @@index([entityType, entityId])
+  @@index([action])
+  @@index([performedById])
+  @@index([createdAt])
+  @@map("asset_audit_logs")
+}
+

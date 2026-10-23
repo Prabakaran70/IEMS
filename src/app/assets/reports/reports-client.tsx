@@ -1,307 +1,436 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   BarChart3,
+  Calendar,
   Filter,
   Download,
   IndianRupee,
+  Boxes,
   Building,
   Laptop,
-  Printer,
-  Smartphone,
-  Headphones,
-  Package,
+  CheckCircle2,
+  Clock,
+  ShieldCheck,
+  Search,
+  FileSpreadsheet,
+  History,
+  RefreshCw,
 } from "lucide-react";
-import { AssetCategory, AssetLocationType } from "@/types/assets";
-import { getAssetReportsAction } from "@/actions/assets";
+import { AssetNavTabs } from "@/components/assets/asset-nav-tabs";
+import {
+  generateITAssetReportAction,
+  getAuditLogsAction,
+} from "@/actions/stock-management";
 
-interface ReportsData {
-  totalAssets: number;
-  totalValuation: number;
-  categoryBreakdown: Record<string, { count: number; totalValue: number }>;
-  locationBreakdown: Record<string, { count: number; totalValue: number }>;
-  deliveryStats: {
-    received: number;
-    moved: number;
-    unmoved: number;
+interface AuditLogRecord {
+  id: string;
+  entityType: string;
+  entityId: string;
+  action: string;
+  details: string | null;
+  createdAt: Date | string;
+  performedBy: {
+    id: string;
+    name: string;
+    employeeId: string;
   };
-  assets: any[];
 }
 
 interface Props {
   user: {
     id: string;
     name?: string | null;
+    roleLevel: string;
   };
-  branches: { id: string; name: string; code: string }[];
-  initialData?: ReportsData;
+  departments: { id: string; name: string }[];
+  initialAuditLogs: AuditLogRecord[];
 }
 
-export function AssetReportsClient({ user, branches, initialData }: Props) {
-  const [data, setData] = useState<ReportsData | undefined>(initialData);
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [locationType, setLocationType] = useState<string>("ALL");
-  const [branchId, setBranchId] = useState<string>("ALL");
-  const [category, setCategory] = useState<string>("ALL");
+const REPORT_DEFINITIONS = [
+  { id: "COMPLETE_ASSET_REGISTER", name: "1. Complete Asset Register", category: "Hardware" },
+  { id: "AVAILABLE_ASSETS", name: "2. Available Assets Pool", category: "Hardware" },
+  { id: "EMPLOYEE_ASSIGNMENTS", name: "3. Employee-Wise Asset Assignments", category: "Allocations" },
+  { id: "DEPARTMENT_DISTRIBUTION", name: "4. Department-Wise Asset Distribution", category: "Allocations" },
+  { id: "STOCK_INVENTORY_SUMMARY", name: "5. Stock Inventory Summary", category: "Stock" },
+  { id: "STOCK_RECEIPTS", name: "6. Stock Receipts & Inward Vouchers", category: "Stock" },
+  { id: "STOCK_ISSUES", name: "7. Stock Issues to Employees", category: "Stock" },
+  { id: "STOCK_RETURNS", name: "8. Stock Returns to Inventory", category: "Stock" },
+  { id: "STOCK_ADJUSTMENTS", name: "9. Stock Adjustments & Write-Offs", category: "Stock" },
+  { id: "LOW_STOCK_REPORT", name: "10. Low-Stock & Reorder Report", category: "Stock" },
+  { id: "DAMAGED_LOST_ASSETS", name: "11. Damaged and Lost Assets", category: "Lifecycle" },
+  { id: "RETIRED_ASSETS", name: "12. Retired & Decommissioned Assets", category: "Lifecycle" },
+  { id: "MAINTENANCE_HISTORY", name: "13. Maintenance & Repair History", category: "Maintenance" },
+  { id: "WARRANTY_EXPIRY", name: "14. Warranty Expiry & Lifecycle Report", category: "Lifecycle" },
+  { id: "ASSIGNMENT_RETURN_HISTORY", name: "15. Asset Assignment & Return History", category: "Allocations" },
+  { id: "INVENTORY_MOVEMENT_HISTORY", name: "16. Comprehensive Inventory Movement History", category: "Audit" },
+];
+
+import { useSearchParams, useRouter } from "next/navigation";
+
+export function AssetReportsClient({ user, departments, initialAuditLogs }: Props) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams?.get("tab");
+
+  const [activeTab, setActiveTab] = useState<"REPORTS" | "AUDIT">(
+    tabParam?.toUpperCase() === "AUDIT" ? "AUDIT" : "REPORTS"
+  );
+
+  useEffect(() => {
+    if (tabParam?.toUpperCase() === "AUDIT") {
+      setActiveTab("AUDIT");
+    } else if (tabParam?.toUpperCase() === "REPORTS") {
+      setActiveTab("REPORTS");
+    }
+  }, [tabParam]);
+
+  const handleTabChange = (newTab: "REPORTS" | "AUDIT") => {
+    setActiveTab(newTab);
+    router.replace(`/assets/reports?tab=${newTab.toLowerCase()}`, { scroll: false });
+  };
+
+  // Report Controls State
+  const [selectedReport, setSelectedReport] = useState("COMPLETE_ASSET_REGISTER");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [departmentId, setDepartmentId] = useState("ALL");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleApplyFilter = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Report Result Data State
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [rows, setRows] = useState<(string | number)[][]>([]);
+
+  // Audit Logs State
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>(initialAuditLogs);
+  const [auditEntityTypeFilter, setAuditEntityTypeFilter] = useState("ALL");
+  const [isLoadingAudit, setIsLoadingAudit] = useState(false);
+
+  // Fetch report on change or mount
+  useEffect(() => {
+    fetchReport(selectedReport);
+  }, [selectedReport]);
+
+  const fetchReport = async (reportType: string) => {
     setIsLoading(true);
-
-    const res = await getAssetReportsAction({
-      dateFrom: dateFrom || undefined,
-      dateTo: dateTo || undefined,
-      locationType:
-        locationType !== "ALL" ? (locationType as AssetLocationType) : undefined,
-      branchId: branchId !== "ALL" ? branchId : undefined,
-      category: category !== "ALL" ? (category as AssetCategory) : undefined,
+    const res = await generateITAssetReportAction(reportType, {
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
+      departmentId: departmentId || undefined,
     });
-
     setIsLoading(false);
+
     if (res.success && res.data) {
-      setData(res.data);
+      setHeaders(res.data.headers);
+      setRows(res.data.rows);
     }
   };
 
-  const getCategoryIcon = (cat: string) => {
-    switch (cat) {
-      case "LAPTOP":
-        return <Laptop className="w-4 h-4 text-blue-600" />;
-      case "PRINTER":
-        return <Printer className="w-4 h-4 text-purple-600" />;
-      case "MOBILE":
-        return <Smartphone className="w-4 h-4 text-emerald-600" />;
-      case "ACCESSORY":
-        return <Headphones className="w-4 h-4 text-amber-600" />;
-      default:
-        return <Package className="w-4 h-4 text-neutral-500" />;
-    }
+  const handleApplyFilter = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchReport(selectedReport);
   };
+
+  const handleExportCSV = () => {
+    if (rows.length === 0) return;
+    const reportName = REPORT_DEFINITIONS.find((r) => r.id === selectedReport)?.name || "Report";
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [
+        headers.map((h) => `"${h}"`).join(","),
+        ...rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")),
+      ].join("\n");
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `${reportName.replace(/[^a-zA-Z0-9]/g, "_")}_${new Date().toISOString().split("T")[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Filtered Audit Logs
+  const filteredAuditLogs = auditLogs.filter((log) => {
+    if (auditEntityTypeFilter === "ALL") return true;
+    return log.entityType === auditEntityTypeFilter;
+  });
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-neutral-200 gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-200">
-              Executive Audit
-            </span>
-            <span className="text-xs text-neutral-500 font-mono">Capital Asset Valuation</span>
-          </div>
-          <h1 className="text-base font-bold text-neutral-900 font-sans tracking-tight mt-1 flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-[#087443]" />
-            IT Asset Stock & Valuation Reports
-          </h1>
-          <p className="text-xs text-neutral-500 font-mono mt-0.5">
-            Filter stock by date range, branch breakdown, and calculate total capitalized hardware valuation.
-          </p>
-        </div>
+    <div className="flex flex-col min-h-screen bg-[#F7F9F8]">
+      <AssetNavTabs />
 
-        <button
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-semibold shadow-2xs transition-colors self-start sm:self-auto"
-        >
-          <Download className="w-4 h-4 text-neutral-500" />
-          Print / Export Report
-        </button>
-      </div>
-
-      {/* Date & Filter Bar (Spreadsheet criteria) */}
-      <form
-        onSubmit={handleApplyFilter}
-        className="bg-white border border-neutral-200 p-4 rounded-md shadow-2xs space-y-3"
-      >
-        <div className="flex items-center gap-2 text-xs font-semibold text-neutral-800">
-          <Filter className="w-4 h-4 text-[#087443]" />
-          <span>Audit Filters (Date From, Date To, Location, Branch, Category)</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+      <main className="flex-1 p-4 md:p-6 space-y-6 max-w-7xl mx-auto w-full">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E4EAE5] shadow-xs">
           <div>
-            <label className="block text-neutral-600 font-medium mb-1">Date From</label>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full px-3 py-2 rounded-md bg-white border border-neutral-200 text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-400 text-xs"
-            />
-          </div>
-
-          <div>
-            <label className="block text-neutral-600 font-medium mb-1">Date To</label>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="w-full px-3 py-2 rounded-md bg-white border border-neutral-200 text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-400 text-xs"
-            />
-          </div>
-
-          <div>
-            <label className="block text-neutral-600 font-medium mb-1">Location Office</label>
-            <select
-              value={locationType}
-              onChange={(e) => setLocationType(e.target.value)}
-              className="w-full px-3 py-2 rounded-md bg-white border border-neutral-200 text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-400 text-xs"
-            >
-              <option value="ALL">All Locations</option>
-              <option value={AssetLocationType.BRANCH}>Branch Wise</option>
-              <option value={AssetLocationType.HEAD_OFFICE}>Head Office (HO)</option>
-              <option value={AssetLocationType.BACK_OFFICE}>Back Office</option>
-              <option value={AssetLocationType.ADMINISTRATIVE}>Administrative</option>
-              <option value={AssetLocationType.CHENNAI_OFFICE}>Chennai Office</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-neutral-600 font-medium mb-1">Branch</label>
-            <select
-              value={branchId}
-              onChange={(e) => setBranchId(e.target.value)}
-              className="w-full px-3 py-2 rounded-md bg-white border border-neutral-200 text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-400 text-xs"
-            >
-              <option value="ALL">All Branches</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.code} - {b.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-end">
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-2 rounded-md bg-[#087443] hover:bg-[#075B36] text-white font-medium shadow-xs transition-colors text-xs"
-            >
-              {isLoading ? "Generating..." : "Apply Filter"}
-            </button>
-          </div>
-        </div>
-      </form>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="bg-white border border-neutral-200 p-4 rounded-md shadow-2xs">
-          <p className="text-xs text-neutral-500 font-medium">Total Capital Valuation</p>
-          <p className="text-xl font-bold text-emerald-700 mt-1 flex items-center">
-            <IndianRupee className="w-5 h-5 mr-0.5" />
-            {(data?.totalValuation || 0).toLocaleString("en-IN")}
-          </p>
-          <span className="text-[11px] text-neutral-400 mt-1 block">
-            Capitalized hardware assets
-          </span>
-        </div>
-
-        <div className="bg-white border border-neutral-200 p-4 rounded-md shadow-2xs">
-          <p className="text-xs text-neutral-500 font-medium">Total Stocked Hardware</p>
-          <p className="text-xl font-bold text-neutral-900 mt-1">
-            {data?.totalAssets || 0} Units
-          </p>
-          <span className="text-[11px] text-neutral-400 mt-1 block">
-            Physical units registered
-          </span>
-        </div>
-
-        <div className="bg-white border border-neutral-200 p-4 rounded-md shadow-2xs">
-          <p className="text-xs text-emerald-700 font-medium">Received at Destination</p>
-          <p className="text-xl font-bold text-emerald-700 mt-1">
-            {data?.deliveryStats.received || 0} Units
-          </p>
-          <span className="text-[11px] text-neutral-400 mt-1 block">
-            Confirmed on-premise
-          </span>
-        </div>
-
-        <div className="bg-white border border-neutral-200 p-4 rounded-md shadow-2xs">
-          <p className="text-xs text-amber-700 font-medium">Moved / In-Transit</p>
-          <p className="text-xl font-bold text-amber-700 mt-1">
-            {data?.deliveryStats.moved || 0} Units
-          </p>
-          <span className="text-[11px] text-neutral-400 mt-1 block">
-            Dispatched & in delivery
-          </span>
-        </div>
-      </div>
-
-      {/* Category Breakdown Cards */}
-      <div className="space-y-3">
-        <h3 className="text-xs font-semibold text-neutral-700 uppercase tracking-wider">
-          Category Capitalization Breakdown
-        </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {Object.entries(data?.categoryBreakdown || {}).map(([cat, info]) => (
-            <div
-              key={cat}
-              className="bg-white border border-neutral-200 p-4 rounded-md shadow-2xs space-y-1.5"
-            >
-              <div className="flex items-center gap-2">
-                {getCategoryIcon(cat)}
-                <span className="text-xs font-bold text-neutral-900">{cat}</span>
-              </div>
-              <p className="text-lg font-bold text-neutral-900">
-                ₹{info.totalValue.toLocaleString("en-IN")}
-              </p>
-              <p className="text-[11px] text-neutral-500 font-mono">{info.count} active units</p>
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5]">
+                Authorized Reporting & Governance
+              </span>
+              <span className="text-xs text-[#66736A]">16 Standard Reports</span>
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Location Breakdown Table */}
-      <div className="bg-white border border-neutral-200 rounded-md overflow-hidden shadow-2xs">
-        <div className="p-4 border-b border-neutral-200 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Building className="w-4 h-4 text-[#087443]" />
-            <h3 className="text-xs font-bold text-neutral-900">
-              Location & Branch Stock Valuation Breakdown
-            </h3>
+            <h1 className="text-xl md:text-2xl font-bold text-[#17231C] mt-1.5">
+              Reports & Audit History
+            </h1>
+            <p className="text-xs text-[#66736A] mt-0.5">
+              Comprehensive equipment registers, inventory movement logs, valuation summaries, and tamper-proof audit trails.
+            </p>
           </div>
-          <span className="text-xs text-neutral-500 font-mono">
-            {Object.keys(data?.locationBreakdown || {}).length} Locations Reported
-          </span>
+
+          <div className="flex items-center gap-2">
+            {activeTab === "REPORTS" && (
+              <button
+                onClick={handleExportCSV}
+                disabled={rows.length === 0}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#087443] text-xs font-semibold text-white hover:bg-[#075B36] transition-colors shadow-xs disabled:opacity-50"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export Report to CSV</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-neutral-50 text-neutral-600 border-b border-neutral-200 font-semibold">
-              <tr>
-                <th className="p-3.5 font-medium">Location / Branch</th>
-                <th className="p-3.5 font-medium text-center">Unit Count</th>
-                <th className="p-3.5 font-medium text-right">Total Capital Valuation (₹)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-200">
-              {Object.entries(data?.locationBreakdown || {}).map(([loc, info]) => (
-                <tr key={loc} className="hover:bg-neutral-50/80 transition-colors">
-                  <td className="p-3.5 font-medium text-neutral-900 flex items-center gap-2">
-                    <Building className="w-3.5 h-3.5 text-neutral-400" />
-                    <span>{loc.replace(/_/g, " ")}</span>
-                  </td>
-                  <td className="p-3.5 text-center text-neutral-700 font-mono">
-                    {info.count}
-                  </td>
-                  <td className="p-3.5 text-right font-mono font-bold text-emerald-700">
-                    ₹{info.totalValue.toLocaleString("en-IN")}
-                  </td>
-                </tr>
-              ))}
-              {Object.keys(data?.locationBreakdown || {}).length === 0 && (
-                <tr>
-                  <td colSpan={3} className="p-8 text-center text-neutral-400 font-mono text-xs">
-                    No location breakdown data available for the selected filters.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        {/* Tab Toggle: Reports vs Audit Trail */}
+        <div className="flex items-center gap-2 border-b border-[#E4EAE5] pb-2">
+          <button
+            onClick={() => handleTabChange("REPORTS")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+              activeTab === "REPORTS"
+                ? "bg-white text-[#087443] border border-[#A6F4C5] shadow-xs"
+                : "text-[#66736A] hover:bg-white"
+            }`}
+          >
+            <BarChart3 className="w-4 h-4" />
+            <span>Standard IT Inventory Reports (16)</span>
+          </button>
+
+          <button
+            onClick={() => handleTabChange("AUDIT")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+              activeTab === "AUDIT"
+                ? "bg-white text-[#087443] border border-[#A6F4C5] shadow-xs"
+                : "text-[#66736A] hover:bg-white"
+            }`}
+          >
+            <History className="w-4 h-4" />
+            <span>Immutable Audit History ({auditLogs.length})</span>
+          </button>
         </div>
-      </div>
+
+        {/* Tab 1: Standard Reports */}
+        {activeTab === "REPORTS" && (
+          <div className="space-y-4">
+            {/* Report Selector & Filters */}
+            <form onSubmit={handleApplyFilter} className="bg-white p-4 rounded-xl border border-[#E4EAE5] shadow-xs space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                {/* 1. Report Type Dropdown */}
+                <div className="md:col-span-2">
+                  <label className="font-bold text-[#17231C] block mb-1">
+                    Select Report
+                  </label>
+                  <select
+                    value={selectedReport}
+                    onChange={(e) => setSelectedReport(e.target.value)}
+                    className="w-full p-2.5 rounded-lg border border-[#E4EAE5] text-[#17231C] focus:border-[#087443] outline-none bg-white font-bold"
+                  >
+                    {REPORT_DEFINITIONS.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* 2. Department Filter */}
+                <div>
+                  <label className="font-bold text-[#17231C] block mb-1">
+                    Department
+                  </label>
+                  <select
+                    value={departmentId}
+                    onChange={(e) => setDepartmentId(e.target.value)}
+                    className="w-full p-2.5 rounded-lg border border-[#E4EAE5] text-[#17231C] focus:border-[#087443] outline-none bg-white font-medium"
+                  >
+                    <option value="ALL">All Departments</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* 3. Date Range */}
+                <div className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <label className="font-bold text-[#17231C] block mb-1">From</label>
+                    <input
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className="w-full p-2 rounded-lg border border-[#E4EAE5] text-[#17231C] focus:border-[#087443] outline-none"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="font-bold text-[#17231C] block mb-1">To</label>
+                    <input
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="w-full p-2 rounded-lg border border-[#E4EAE5] text-[#17231C] focus:border-[#087443] outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-[#F0F3F1]">
+                <span className="text-xs text-[#66736A]">
+                  Showing <strong className="text-[#17231C]">{rows.length}</strong> matching records from database.
+                </span>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="px-4 py-1.5 rounded-lg bg-[#087443] text-white text-xs font-bold hover:bg-[#075B36] transition-colors flex items-center gap-1.5"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+                    <span>Run Report</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            {/* Report Data Table */}
+            <div className="bg-white rounded-xl border border-[#E4EAE5] shadow-xs overflow-hidden">
+              {isLoading ? (
+                <div className="p-16 text-center text-xs text-[#66736A]">
+                  <RefreshCw className="w-8 h-8 text-[#087443] animate-spin mx-auto mb-2" />
+                  <p className="font-bold text-[#17231C]">Generating Report...</p>
+                  <p className="mt-0.5">Fetching records and calculating metrics.</p>
+                </div>
+              ) : rows.length === 0 ? (
+                <div className="p-12 text-center text-xs text-[#66736A]">
+                  <BarChart3 className="w-10 h-10 text-[#A0AFA4] mx-auto mb-2 opacity-60" />
+                  <p className="font-bold text-[#17231C] text-sm">No records match the report criteria</p>
+                  <p className="mt-1">Try broadening the date range or filters above.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#F7F9F8] border-b border-[#E4EAE5] text-[#66736A] font-bold">
+                        {headers.map((h, i) => (
+                          <th key={i} className="p-3 first:pl-4 last:pr-4 whitespace-nowrap">
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E4EAE5]">
+                      {rows.map((row, rIdx) => (
+                        <tr key={rIdx} className="hover:bg-[#F7F9F8]/60 transition-colors">
+                          {row.map((cell, cIdx) => (
+                            <td
+                              key={cIdx}
+                              className="p-3 first:pl-4 last:pr-4 text-[#17231C] font-medium whitespace-nowrap"
+                            >
+                              {String(cell)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Tab 2: Audit History */}
+        {activeTab === "AUDIT" && (
+          <div className="space-y-4">
+            <div className="bg-white p-4 rounded-xl border border-[#E4EAE5] shadow-xs flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-[#17231C]">Immutable Audit Trail</h3>
+                <p className="text-xs text-[#66736A]">
+                  System records of all asset registrations, procurement confirmations, issues, returns, and adjustments.
+                </p>
+              </div>
+
+              <select
+                value={auditEntityTypeFilter}
+                onChange={(e) => setAuditEntityTypeFilter(e.target.value)}
+                className="px-3 py-1.5 rounded-lg border border-[#E4EAE5] text-xs text-[#17231C] focus:outline-none focus:border-[#087443] bg-white font-medium"
+              >
+                <option value="ALL">All Entity Types</option>
+                <option value="ASSET">ASSET</option>
+                <option value="STOCK_ITEM">STOCK_ITEM</option>
+                <option value="STOCK_RECEIPT">STOCK_RECEIPT</option>
+                <option value="ASSIGNMENT">ASSIGNMENT</option>
+                <option value="MAINTENANCE">MAINTENANCE</option>
+              </select>
+            </div>
+
+            <div className="bg-white rounded-xl border border-[#E4EAE5] shadow-xs overflow-hidden">
+              {filteredAuditLogs.length === 0 ? (
+                <div className="p-12 text-center text-xs text-[#66736A]">
+                  <History className="w-10 h-10 text-[#A0AFA4] mx-auto mb-2 opacity-60" />
+                  <p className="font-bold text-[#17231C] text-sm">No audit logs recorded</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#F7F9F8] border-b border-[#E4EAE5] text-[#66736A] font-bold">
+                        <th className="p-3 pl-4">Timestamp</th>
+                        <th className="p-3">Actor / Performed By</th>
+                        <th className="p-3">Entity Type</th>
+                        <th className="p-3">Action</th>
+                        <th className="p-3 pr-4">Details</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E4EAE5]">
+                      {filteredAuditLogs.map((log) => (
+                        <tr key={log.id} className="hover:bg-[#F7F9F8]/60 transition-colors">
+                          <td className="p-3 pl-4 text-[#66736A] font-mono text-[11px] whitespace-nowrap">
+                            {new Date(log.createdAt).toLocaleDateString()} {new Date(log.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </td>
+
+                          <td className="p-3">
+                            <span className="font-bold text-[#17231C] block">{log.performedBy.name}</span>
+                            <span className="text-[10px] text-[#66736A] font-mono">{log.performedBy.employeeId}</span>
+                          </td>
+
+                          <td className="p-3">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#F7F9F8] text-[#66736A] border border-[#E4EAE5]">
+                              {log.entityType}
+                            </span>
+                          </td>
+
+                          <td className="p-3">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5]">
+                              {log.action}
+                            </span>
+                          </td>
+
+                          <td className="p-3 pr-4 text-[#66736A]">
+                            {log.details || "-"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 }

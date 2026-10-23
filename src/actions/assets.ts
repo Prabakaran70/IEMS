@@ -31,7 +31,13 @@ async function generateAssetCode(
 ): Promise<string> {
   const catPrefixMap: Record<AssetCategory, string> = {
     LAPTOP: "LAP",
+    DESKTOP: "DSK",
+    MONITOR: "MON",
     PRINTER: "PRN",
+    SERVER: "SRV",
+    NETWORK: "NET",
+    PROJECTOR: "PRJ",
+    UPS: "UPS",
     MOBILE: "MOB",
     ACCESSORY: "ACC",
     OTHER: "AST",

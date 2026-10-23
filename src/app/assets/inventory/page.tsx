@@ -3,10 +3,10 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/layout/app-shell";
-import { AssetInventoryClient } from "./inventory-client";
+import { UnifiedInventoryClient } from "@/components/assets/unified-inventory-client";
 
 export const metadata = {
-  title: "Final Stock & Delivery Area | RupeeApex HRMS",
+  title: "IT Inventory & Consumables Management | Apex HRMS",
 };
 
 export default async function AssetInventoryPage() {
@@ -15,45 +15,112 @@ export default async function AssetInventoryPage() {
     redirect("/login");
   }
 
-  const { roleLevel, branchId } = session.user;
-
-  // Branch scoping: Branch managers see their branch; Super Admin sees all
-  const whereClause: Record<string, unknown> = {};
-  if (roleLevel === "BRANCH_MANAGER" && branchId) {
-    whereClause.branchId = branchId;
-  }
-
-  const [assets, branches, branchStaff] = await Promise.all([
-    prisma.asset.findMany({
-      where: whereClause,
+  const [
+    stockItems,
+    branches,
+    receipts,
+    activeStockReceiptItems,
+    stockIssues,
+    users,
+    movements,
+  ] = await Promise.all([
+    prisma.stockItem.findMany({
       include: {
-        branch: { select: { id: true, name: true, code: true } },
-        assignedTo: { select: { id: true, name: true, employeeId: true } },
-        ticket: { select: { id: true, ticketNumber: true, paymentRef: true } },
+        branch: { select: { name: true, code: true } },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: { name: "asc" },
     }),
     prisma.branch.findMany({
       select: { id: true, name: true, code: true },
       orderBy: { name: "asc" },
     }),
-    prisma.user.findMany({
-      where: {
-        status: "ACTIVE",
-        ...(branchId && roleLevel === "BRANCH_MANAGER" ? { branchId } : {}),
+    prisma.stockReceipt.findMany({
+      include: {
+        receivedBy: { select: { id: true, name: true, employeeId: true } },
+        lines: {
+          include: {
+            stockItem: { select: { id: true, name: true, sku: true, uom: true } },
+          },
+        },
       },
-      select: { id: true, name: true, employeeId: true, branchId: true },
+      orderBy: { receiptDate: "desc" },
+    }),
+    prisma.stockItem.findMany({
+      where: { status: "ACTIVE" },
+      select: {
+        id: true,
+        name: true,
+        sku: true,
+        uom: true,
+        purchaseCost: true,
+        storageLocation: true,
+      },
       orderBy: { name: "asc" },
+    }),
+    prisma.stockAssignment.findMany({
+      include: {
+        stockItem: {
+          select: {
+            id: true,
+            name: true,
+            sku: true,
+            uom: true,
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            name: true,
+            employeeId: true,
+          },
+        },
+        issuedBy: { select: { name: true } },
+      },
+      orderBy: { issuedAt: "desc" },
+    }),
+    prisma.user.findMany({
+      where: { status: "ACTIVE" },
+      select: {
+        id: true,
+        name: true,
+        employeeId: true,
+        department: { select: { name: true } },
+      },
+      orderBy: { name: "asc" },
+    }),
+    prisma.stockMovement.findMany({
+      include: {
+        stockItem: {
+          select: {
+            name: true,
+            sku: true,
+            uom: true,
+            category: true,
+          },
+        },
+        performedBy: {
+          select: {
+            name: true,
+            employeeId: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 500,
     }),
   ]);
 
   return (
     <AppShell user={session.user}>
-      <AssetInventoryClient
-        user={session.user}
-        initialAssets={assets}
+      <UnifiedInventoryClient
+        stockItems={stockItems}
         branches={branches}
-        staffList={branchStaff}
+        initialReceipts={receipts}
+        stockReceiptItems={activeStockReceiptItems}
+        initialStockIssues={stockIssues}
+        users={users}
+        initialMovements={movements}
+        user={session.user}
       />
     </AppShell>
   );
