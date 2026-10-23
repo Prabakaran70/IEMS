@@ -2,18 +2,24 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { RoleLevel } from "@prisma/client";
 import { AppShell } from "@/components/layout/app-shell";
 import { AttendanceClient } from "./attendance-client";
 import { AttendanceRecordItem } from "@/components/attendance/attendance-history";
 
 export const metadata = {
-  title: "Daily Attendance | Apex HRMS",
+  title: "Daily Attendance | RupeeApex HRMS",
 };
 
 export default async function AttendancePage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     redirect("/login");
+  }
+
+  // Super Admin is an executive role exempt from daily attendance
+  if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
+    redirect("/dashboard");
   }
 
   // Fetch full user record with assigned branch

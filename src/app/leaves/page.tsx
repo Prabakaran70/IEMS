@@ -8,13 +8,18 @@ import { LeavesClient, LeaveBalances, PersonalLeaveRecord } from "./leaves-clien
 import { getLeaveApproverPreview } from "@/lib/leave-routing";
 
 export const metadata = {
-  title: "Leave Management & Permissions | Apex HRMS",
+  title: "Leave Management & Permissions | RupeeApex HRMS",
 };
 
 export default async function LeavesPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     redirect("/login");
+  }
+
+  // Super Admin does not apply for personal leaves
+  if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
+    redirect("/dashboard");
   }
 
   const user = await prisma.user.findUnique({

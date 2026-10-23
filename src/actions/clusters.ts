@@ -4,7 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { RoleLevel } from "@prisma/client";
-import { requireSuperAdminSession, ActionResponse } from "@/lib/action-utils";
+import { requireHRManagementSession, ActionResponse } from "@/lib/action-utils";
 
 const createClusterSchema = z.object({
   name: z
@@ -32,7 +32,7 @@ export async function createClusterAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = createClusterSchema.safeParse(formData);
     if (!parsed.success) {
@@ -133,7 +133,7 @@ export async function assignClusterManagerAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = assignClusterManagerSchema.safeParse(formData);
     if (!parsed.success) {

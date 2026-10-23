@@ -7,7 +7,7 @@ import { SettingsClient } from "./settings-client";
 import { getOrCreateLeaveSettings } from "@/lib/leave-settings";
 
 export const metadata = {
-  title: "System Governance & Settings | Apex HRMS",
+  title: "System Governance & Settings | RupeeApex HRMS",
 };
 
 export default async function AdminSettingsPage() {

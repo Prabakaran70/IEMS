@@ -48,6 +48,7 @@ interface MastersClientProps {
   initialDesignations: DesignationItem[];
   initialProducts: ProductItem[];
   isSuperAdmin: boolean;
+  canManageMasters?: boolean;
 }
 
 const roleBadgeColors: Record<RoleLevel, string> = {
@@ -61,6 +62,7 @@ export function MastersClient({
   initialDesignations,
   initialProducts,
   isSuperAdmin,
+  canManageMasters = false,
 }: MastersClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -282,7 +284,7 @@ export function MastersClient({
           </p>
         </div>
 
-        {isSuperAdmin && (
+        {canManageMasters && (
           <div className="flex items-center gap-2">
             {currentTab === "designations" ? (
               <button
@@ -306,6 +308,21 @@ export function MastersClient({
           </div>
         )}
       </div>
+
+      {/* Super Admin Executive Read-Only Notice */}
+      {isSuperAdmin && (
+        <div className="p-2.5 bg-neutral-100 border border-neutral-200 rounded-md text-xs text-neutral-700 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-neutral-600" />
+            <span>
+              <strong>Executive Read-Only View</strong>: Viewing all corporate designations, role tiers, and product lines. Creation and modifications are managed by Corporate HR.
+            </span>
+          </div>
+          <span className="font-mono text-[10px] uppercase font-bold text-neutral-600 bg-white px-2 py-0.5 rounded border border-neutral-200">
+            Read Only
+          </span>
+        </div>
+      )}
 
       {/* Control Bar: Tabs & Search Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-2 rounded-md border border-neutral-200">
@@ -370,7 +387,7 @@ export function MastersClient({
                   <th className="px-4 py-2 font-medium">Designation Title</th>
                   <th className="px-4 py-2 font-medium">Role Level / System Tier</th>
                   <th className="px-4 py-2 font-medium text-right">Employee Count</th>
-                  {isSuperAdmin && (
+                  {canManageMasters && (
                     <th className="px-4 py-2 font-medium text-right">Actions</th>
                   )}
                 </tr>
@@ -379,7 +396,7 @@ export function MastersClient({
                 {filteredDesignations.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={isSuperAdmin ? 4 : 3}
+                      colSpan={canManageMasters ? 4 : 3}
                       className="px-4 py-8 text-center text-xs text-neutral-500 font-mono"
                     >
                       No designations found matching criteria
@@ -396,17 +413,23 @@ export function MastersClient({
                       </td>
                       <td className="px-4 py-1.5">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium ${
                             des.roleLevel === RoleLevel.SUPER_ADMIN
                               ? "bg-neutral-900 text-white"
                               : des.roleLevel === RoleLevel.CLUSTER_MANAGER
                               ? "bg-purple-100 text-purple-800 border border-purple-200"
                               : des.roleLevel === RoleLevel.BRANCH_MANAGER
                               ? "bg-blue-100 text-blue-800 border border-blue-200"
-                              : "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                              : "bg-neutral-100 text-neutral-700 border border-neutral-200"
                           }`}
                         >
-                          {des.roleLevel.replace("_", " ")}
+                          {des.roleLevel === RoleLevel.SUPER_ADMIN
+                            ? "Super Admin"
+                            : des.roleLevel === RoleLevel.CLUSTER_MANAGER
+                            ? "Cluster Lead"
+                            : des.roleLevel === RoleLevel.BRANCH_MANAGER
+                            ? "Branch Manager"
+                            : "Staff / Contributor"}
                         </span>
                       </td>
                       <td className="px-4 py-1.5 text-right font-mono text-neutral-600">
@@ -415,7 +438,7 @@ export function MastersClient({
                           {des._count.users}
                         </span>
                       </td>
-                      {isSuperAdmin && (
+                      {canManageMasters && (
                         <td className="px-4 py-1.5 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
@@ -466,7 +489,7 @@ export function MastersClient({
                   <th className="px-4 py-2 font-medium">Product Name</th>
                   <th className="px-4 py-2 font-medium">Description</th>
                   <th className="px-4 py-2 font-medium text-right">Total Active Staff</th>
-                  {isSuperAdmin && (
+                  {canManageMasters && (
                     <th className="px-4 py-2 font-medium text-right">Actions</th>
                   )}
                 </tr>
@@ -475,7 +498,7 @@ export function MastersClient({
                 {filteredProducts.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={isSuperAdmin ? 4 : 3}
+                      colSpan={canManageMasters ? 4 : 3}
                       className="px-4 py-8 text-center text-xs text-neutral-500 font-mono"
                     >
                       No financial products found
@@ -499,7 +522,7 @@ export function MastersClient({
                           {prod._count.users}
                         </span>
                       </td>
-                      {isSuperAdmin && (
+                      {canManageMasters && (
                         <td className="px-4 py-1.5 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
@@ -585,16 +608,16 @@ export function MastersClient({
               required
             >
               <option value={RoleLevel.BRANCH_STAFF}>
-                BRANCH_STAFF — Base staff, individual contributor (loan officer, cashier, etc.)
+                Staff / Contributor (Corporate Dept staff, Cashier, Loan Officer, Assistant HR, etc.)
               </option>
               <option value={RoleLevel.BRANCH_MANAGER}>
-                BRANCH_MANAGER — Branch head (manages branch staff, approvals & team attendance)
+                Branch Manager (Branch Head — Oversees local branch staff, leaves & attendance)
               </option>
               <option value={RoleLevel.CLUSTER_MANAGER}>
-                CLUSTER_MANAGER — Regional cluster lead (oversees multiple branches)
+                Cluster Manager (Regional Lead — Oversees a group of branches)
               </option>
               <option value={RoleLevel.SUPER_ADMIN}>
-                SUPER_ADMIN — Executive / Corporate HR administration
+                Super Admin / Executive (Corporate Administration & Global Master Data)
               </option>
             </select>
             <p className="text-[11px] text-neutral-500 font-mono mt-1">

@@ -8,7 +8,7 @@ import { LeaveApprovalsClient, PendingLeaveItem } from "./approvals-client";
 import { checkProductCapacityRisk } from "@/lib/capacity-check";
 
 export const metadata = {
-  title: "Leave Approvals Queue | Apex HRMS",
+  title: "Leave Approvals Queue | RupeeApex HRMS",
 };
 
 export default async function LeaveApprovalsPage() {

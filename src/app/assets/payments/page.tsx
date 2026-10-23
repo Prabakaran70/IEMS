@@ -7,7 +7,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { AssetPaymentsClient } from "./payments-client";
 
 export const metadata = {
-  title: "IT Asset Finance & Payment Clearance | Apex HRMS",
+  title: "IT Asset Finance & Payment Clearance | RupeeApex HRMS",
 };
 
 export default async function AssetPaymentsPage() {

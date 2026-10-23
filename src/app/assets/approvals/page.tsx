@@ -7,7 +7,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { AssetApprovalsClient } from "./approvals-client";
 
 export const metadata = {
-  title: "IT Asset Approvals Hub | Apex HRMS",
+  title: "IT Asset Approvals Hub | RupeeApex HRMS",
 };
 
 export default async function AssetApprovalsPage() {

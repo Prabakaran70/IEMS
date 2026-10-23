@@ -18,7 +18,7 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "RupeeApex HRMS | Enterprise Workforce Management",
+  title: "RupeeRupeeApex HRMS | Enterprise Workforce Management",
   description: "Enterprise HR & Multi-Branch Management Portal for RupeeApex (Groups Of Companies)",
   icons: {
     icon: "/brand/rupeeapex-logo.png",

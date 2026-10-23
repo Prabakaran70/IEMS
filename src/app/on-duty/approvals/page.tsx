@@ -8,7 +8,7 @@ import { ApprovalsClient } from "./approvals-client";
 import { MovementLogItem } from "@/components/on-duty/movement-history";
 
 export const metadata = {
-  title: "Branch Movement Approvals | Apex HRMS",
+  title: "Branch Movement Approvals | RupeeApex HRMS",
 };
 
 export default async function OnDutyApprovalsPage() {

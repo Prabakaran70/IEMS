@@ -6,7 +6,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { AssetInventoryClient } from "./inventory-client";
 
 export const metadata = {
-  title: "Final Stock & Delivery Area | Apex HRMS",
+  title: "Final Stock & Delivery Area | RupeeApex HRMS",
 };
 
 export default async function AssetInventoryPage() {

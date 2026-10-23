@@ -7,7 +7,7 @@ import { AssetReportsClient } from "./reports-client";
 import { getAssetReportsAction } from "@/actions/assets";
 
 export const metadata = {
-  title: "IT Asset Stock & Valuation Reports | Apex HRMS",
+  title: "IT Asset Stock & Valuation Reports | RupeeApex HRMS",
 };
 
 export default async function AssetReportsPage() {

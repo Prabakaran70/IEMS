@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireSuperAdminSession, ActionResponse } from "@/lib/action-utils";
+import { requireHRManagementSession, getScopedSession, ActionResponse } from "@/lib/action-utils";
 
 const departmentSchema = z.object({
   name: z
@@ -26,7 +26,8 @@ const departmentSchema = z.object({
 
 export async function getDepartmentsAction(): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    const session = await getScopedSession();
+    if (!session) throw new Error("Unauthorized");
 
     const departments = await prisma.department.findMany({
       include: {
@@ -56,7 +57,7 @@ export async function createDepartmentAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = departmentSchema.safeParse(formData);
     if (!parsed.success) {
@@ -139,7 +140,7 @@ export async function updateDepartmentAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = departmentSchema.safeParse(formData);
     if (!parsed.success) {
@@ -234,7 +235,7 @@ export async function updateDepartmentAction(
 
 export async function deleteDepartmentAction(id: string): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const department = await prisma.department.findUnique({
       where: { id },

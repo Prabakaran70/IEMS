@@ -139,6 +139,7 @@ model Branch {
   onDutyRequests       OnDutyRequest[]
   assets               Asset[]
   assetTickets         AssetTicket[]
+  officeRequests       OfficeRequest[] @relation("BranchOfficeRequests")
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
 
@@ -165,6 +166,7 @@ model Department {
   departmentHeadId String?  @unique
   departmentHead   User?    @relation("DepartmentHead", fields: [departmentHeadId], references: [id])
   users            User[]   @relation("DepartmentMembers")
+  officeRequests   OfficeRequest[] @relation("DepartmentOfficeRequests")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -274,6 +276,15 @@ model User {
   givenAssetAllocations  AssetAllocation[] @relation("AllocatedByUser")
   dispatchedMovements    AssetMovement[]   @relation("DispatchedBy")
   receivedMovements      AssetMovement[]   @relation("ReceivedBy")
+
+  requestedOfficeRequests      OfficeRequest[]             @relation("UserOfficeRequests")
+  proposedOfficeRequests       OfficeRequest[]             @relation("ProposedOfficeRequests")
+  budgetApprovedOfficeRequests OfficeRequest[]             @relation("BudgetApprovedOfficeRequests")
+  receiptUploadedOfficeRequests OfficeRequest[]            @relation("ReceiptUploadedOfficeRequests")
+  stockAcceptedOfficeRequests  OfficeRequest[]             @relation("StockAcceptedOfficeRequests")
+  rejectedOfficeRequests       OfficeRequest[]             @relation("RejectedOfficeRequests")
+  officeRequestHistories       OfficeRequestHistory[]      @relation("OfficeRequestHistoryUser")
+  officeNotifications          OfficeRequestNotification[] @relation("UserOfficeNotifications")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -517,4 +528,145 @@ model SystemSetting {
   updatedAt DateTime @updatedAt
 
   @@map("system_settings")
+}
+
+enum OfficeRequestCategory {
+  STATIONERY
+  OFFICE_SUPPLIES
+  PRINTING_PAPER
+  OFFICE_EQUIPMENT_NON_IT
+  FURNITURE_FIXTURES
+  CLEANING_HOUSEKEEPING
+  PANTRY_SUPPLIES
+  OTHER_NON_IT
+}
+
+enum OfficeRequestPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum OfficeRequestStatus {
+  PENDING_ADMIN_PROPOSAL
+  PENDING_ACCOUNTS_APPROVAL
+  PURCHASE_AUTHORIZED
+  RECEIPT_SUBMITTED
+  STOCK_RECEIVED
+  REJECTED
+  CANCELLED
+}
+
+model OfficeRequest {
+  id                 String                @id @default(uuid())
+  requestNumber      String                @unique
+  title              String
+  category           OfficeRequestCategory
+  itemDetails        String
+  quantity           Int                   @default(1)
+  unit               String                @default("Pieces")
+
+  requesterId        String
+  requester          User                  @relation("UserOfficeRequests", fields: [requesterId], references: [id], onDelete: Cascade)
+
+  departmentId       String
+  department         Department            @relation("DepartmentOfficeRequests", fields: [departmentId], references: [id])
+
+  branchId           String?
+  branch             Branch?               @relation("BranchOfficeRequests", fields: [branchId], references: [id], onDelete: SetNull)
+
+  priority           OfficeRequestPriority @default(NORMAL)
+  requiredByDate     DateTime?
+  additionalNotes    String?
+
+  attachmentUrl      String?
+  attachmentName     String?
+
+  status             OfficeRequestStatus   @default(PENDING_ADMIN_PROPOSAL)
+
+  // Stage 2: Proposal by Admin Manager
+  vendorName         String?
+  estimatedCost      Float?
+  proposalNotes      String?
+  proposalDocUrl     String?
+  proposalDocName    String?
+  proposedById       String?
+  proposedBy         User?                 @relation("ProposedOfficeRequests", fields: [proposedById], references: [id], onDelete: SetNull)
+  proposedAt         DateTime?
+
+  // Stage 3: Budget Approval by Accounts Admin
+  budgetApprovedById String?
+  budgetApprovedBy   User?                 @relation("BudgetApprovedOfficeRequests", fields: [budgetApprovedById], references: [id], onDelete: SetNull)
+  budgetApprovedAt   DateTime?
+  budgetNotes        String?
+
+  // Stage 4: Purchase & Receipt Upload by Admin Manager
+  invoiceNumber      String?
+  actualAmount       Float?
+  receiptUrl         String?
+  receiptName        String?
+  receiptUploadedById String?
+  receiptUploadedBy  User?                 @relation("ReceiptUploadedOfficeRequests", fields: [receiptUploadedById], references: [id], onDelete: SetNull)
+  receiptUploadedAt  DateTime?
+
+  // Stage 5: Final Stock Verification & Acceptance by Accounts Admin
+  stockAcceptedById  String?
+  stockAcceptedBy    User?                 @relation("StockAcceptedOfficeRequests", fields: [stockAcceptedById], references: [id], onDelete: SetNull)
+  stockAcceptedAt    DateTime?
+  stockRemarks       String?
+
+  // Rejection Details
+  rejectedById       String?
+  rejectedBy         User?                 @relation("RejectedOfficeRequests", fields: [rejectedById], references: [id], onDelete: SetNull)
+  rejectedAt         DateTime?
+  rejectionReason    String?
+
+  history            OfficeRequestHistory[]
+  notifications      OfficeRequestNotification[]
+
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  @@index([status])
+  @@index([requesterId])
+  @@index([departmentId])
+  @@index([branchId])
+  @@index([category])
+  @@index([createdAt])
+  @@map("office_requests")
+}
+
+model OfficeRequestHistory {
+  id              String               @id @default(uuid())
+  requestId       String
+  request         OfficeRequest        @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  action          String
+  fromStatus      OfficeRequestStatus?
+  toStatus        OfficeRequestStatus?
+  performedById   String
+  performedBy     User                 @relation("OfficeRequestHistoryUser", fields: [performedById], references: [id])
+  notes           String?
+  createdAt       DateTime             @default(now())
+
+  @@index([requestId])
+  @@index([performedById])
+  @@map("office_request_histories")
+}
+
+model OfficeRequestNotification {
+  id              String        @id @default(uuid())
+  requestId       String
+  request         OfficeRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User          @relation("UserOfficeNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  message         String
+  type            String        @default("INFO")
+  isRead          Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+
+  @@index([userId, isRead])
+  @@index([requestId])
+  @@map("office_request_notifications")
 }

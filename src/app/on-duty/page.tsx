@@ -8,13 +8,18 @@ import { OnDutyClient } from "./on-duty-client";
 import { MovementLogItem } from "@/components/on-duty/movement-history";
 
 export const metadata = {
-  title: "On-Duty Dispatch & Movement Register | Apex HRMS",
+  title: "On-Duty Dispatch & Movement Register | RupeeRupee HRMS",
 };
 
 export default async function OnDutyPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     redirect("/login");
+  }
+
+  // Super Admin does not apply for personal outdoor duty
+  if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
+    redirect("/dashboard");
   }
 
   const user = await prisma.user.findUnique({

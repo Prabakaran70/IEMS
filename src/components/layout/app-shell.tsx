@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { RoleLevel } from "@prisma/client";
+import { isHRTeam } from "@/lib/rbac";
 import {
   LayoutDashboard,
   Clock,
@@ -30,6 +31,7 @@ import {
   BarChart3,
   Search,
   Shield,
+  ClipboardList,
 } from "lucide-react";
 
 interface AppShellProps {
@@ -43,6 +45,8 @@ interface AppShellProps {
     branchId: string | null;
     clusterId: string | null;
     productId: string | null;
+    departmentId?: string | null;
+    departmentName?: string | null;
     appRole?: any | null;
   };
   children: React.ReactNode;
@@ -53,6 +57,7 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   allowedRoles?: RoleLevel[];
+  hideForSuperAdmin?: boolean;
   permissionCheck?: (user: AppShellProps["user"]) => boolean;
 }
 
@@ -95,8 +100,8 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.BRANCH_STAFF,
             RoleLevel.BRANCH_MANAGER,
             RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
           ],
+          hideForSuperAdmin: true,
         },
         {
           name: "Leaves",
@@ -108,6 +113,7 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
+          hideForSuperAdmin: true,
         },
         {
           name: "Outdoor Duty",
@@ -119,6 +125,105 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
+          hideForSuperAdmin: true,
+        },
+        {
+          name: "Office Requests",
+          href: "/office-requests",
+          icon: ClipboardList,
+          allowedRoles: [
+            RoleLevel.BRANCH_STAFF,
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.SUPER_ADMIN,
+          ],
+        },
+      ],
+    },
+    {
+      title: "ADMINISTRATION",
+      items: [
+        {
+          name: "Employees",
+          href: "/admin/employees",
+          icon: FileSpreadsheet,
+          allowedRoles: [
+            RoleLevel.SUPER_ADMIN,
+            RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.BRANCH_STAFF,
+          ],
+          permissionCheck: (u) =>
+            isHRTeam(u) ||
+            Boolean(u.appRole?.canViewEmployees) ||
+            u.roleLevel === RoleLevel.BRANCH_MANAGER ||
+            u.roleLevel === RoleLevel.CLUSTER_MANAGER,
+        },
+        {
+          name: "Branches",
+          href: "/admin/branches",
+          icon: MapPin,
+          allowedRoles: [
+            RoleLevel.SUPER_ADMIN,
+            RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.BRANCH_STAFF,
+            RoleLevel.BRANCH_MANAGER,
+          ],
+          permissionCheck: (u) => isHRTeam(u) || Boolean(u.appRole?.canViewBranches),
+        },
+        {
+          name: "Departments",
+          href: "/admin/departments",
+          icon: Building2,
+          allowedRoles: [
+            RoleLevel.SUPER_ADMIN,
+            RoleLevel.BRANCH_STAFF,
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.CLUSTER_MANAGER,
+          ],
+          permissionCheck: (u) => isHRTeam(u) || Boolean(u.appRole?.canManageDepartments),
+        },
+        {
+          name: "Roles & Access",
+          href: "/admin/roles",
+          icon: Shield,
+          allowedRoles: [
+            RoleLevel.SUPER_ADMIN,
+            RoleLevel.BRANCH_STAFF,
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.CLUSTER_MANAGER,
+          ],
+          permissionCheck: (u) => isHRTeam(u) || Boolean(u.appRole?.canManageRoles),
+        },
+        {
+          name: "Master Data",
+          href: "/admin/masters",
+          icon: Briefcase,
+          allowedRoles: [
+            RoleLevel.SUPER_ADMIN,
+            RoleLevel.BRANCH_STAFF,
+            RoleLevel.BRANCH_MANAGER,
+            RoleLevel.CLUSTER_MANAGER,
+          ],
+          permissionCheck: (u) => isHRTeam(u),
+        },
+        {
+          name: "Payroll Reports",
+          href: "/admin/reports",
+          icon: FileSpreadsheet,
+          allowedRoles: [
+            RoleLevel.SUPER_ADMIN,
+            RoleLevel.CLUSTER_MANAGER,
+            RoleLevel.BRANCH_STAFF,
+            RoleLevel.BRANCH_MANAGER,
+          ],
+          permissionCheck: (u) => isHRTeam(u) || Boolean(u.appRole?.canViewReports),
+        },
+        {
+          name: "Settings",
+          href: "/admin/settings",
+          icon: Sliders,
+          allowedRoles: [RoleLevel.SUPER_ADMIN],
         },
       ],
     },
@@ -204,62 +309,6 @@ export function AppShell({ user, children }: AppShellProps) {
         },
       ],
     },
-    {
-      title: "ADMINISTRATION",
-      items: [
-        {
-          name: "Master Data",
-          href: "/admin/masters",
-          icon: Briefcase,
-          allowedRoles: [RoleLevel.SUPER_ADMIN],
-        },
-        {
-          name: "Roles & Access",
-          href: "/admin/roles",
-          icon: Shield,
-          allowedRoles: [RoleLevel.SUPER_ADMIN],
-          permissionCheck: (u) => Boolean(u.appRole?.canManageRoles),
-        },
-        {
-          name: "Departments",
-          href: "/admin/departments",
-          icon: Building2,
-          allowedRoles: [RoleLevel.SUPER_ADMIN],
-          permissionCheck: (u) => Boolean(u.appRole?.canManageDepartments),
-        },
-        {
-          name: "Branches",
-          href: "/admin/branches",
-          icon: MapPin,
-          allowedRoles: [RoleLevel.SUPER_ADMIN, RoleLevel.CLUSTER_MANAGER],
-          permissionCheck: (u) => Boolean(u.appRole?.canViewBranches),
-        },
-        {
-          name: "Employees",
-          href: "/admin/employees",
-          icon: FileSpreadsheet,
-          allowedRoles: [
-            RoleLevel.SUPER_ADMIN,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.BRANCH_MANAGER,
-          ],
-          permissionCheck: (u) => Boolean(u.appRole?.canViewEmployees),
-        },
-        {
-          name: "Payroll Reports",
-          href: "/admin/reports",
-          icon: FileSpreadsheet,
-          allowedRoles: [RoleLevel.SUPER_ADMIN, RoleLevel.CLUSTER_MANAGER],
-          permissionCheck: (u) => Boolean(u.appRole?.canViewReports),
-        },
-        {
-          name: "Settings",
-          href: "/admin/settings",
-          icon: Sliders,
-          allowedRoles: [RoleLevel.SUPER_ADMIN],
-        },
-      ],
-    },
   ];
 
   // Filter sections and items based on user's SuperAdmin status, RoleLevel, and dynamic AppRole
@@ -267,6 +316,7 @@ export function AppShell({ user, children }: AppShellProps) {
     .map((section) => ({
       ...section,
       items: section.items.filter((item) => {
+        if (item.hideForSuperAdmin && user.roleLevel === RoleLevel.SUPER_ADMIN) return false;
         if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
         if (item.permissionCheck && item.permissionCheck(user)) return true;
         if (item.allowedRoles && item.allowedRoles.includes(user.roleLevel)) return true;
@@ -283,7 +333,7 @@ export function AppShell({ user, children }: AppShellProps) {
   };
 
   const roleLabels: Record<RoleLevel, string> = {
-    [RoleLevel.SUPER_ADMIN]: "HR ADMIN",
+    [RoleLevel.SUPER_ADMIN]: "SUPER ADMIN",
     [RoleLevel.CLUSTER_MANAGER]: "CLUSTER MGR",
     [RoleLevel.BRANCH_MANAGER]: "BRANCH MGR",
     [RoleLevel.BRANCH_STAFF]: "STAFF",

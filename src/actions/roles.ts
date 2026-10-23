@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireSuperAdminSession, ActionResponse } from "@/lib/action-utils";
+import { requireHRManagementSession, getScopedSession, ActionResponse } from "@/lib/action-utils";
 
 const roleSchema = z.object({
   name: z
@@ -53,7 +53,8 @@ const roleSchema = z.object({
 
 export async function getRolesAction(): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    const session = await getScopedSession();
+    if (!session) throw new Error("Unauthorized");
 
     const roles = await prisma.appRole.findMany({
       include: {
@@ -75,7 +76,7 @@ export async function createRoleAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = roleSchema.safeParse(formData);
     if (!parsed.success) {
@@ -128,7 +129,7 @@ export async function updateRoleAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = roleSchema.safeParse(formData);
     if (!parsed.success) {
@@ -196,7 +197,7 @@ export async function updateRoleAction(
 
 export async function deleteRoleAction(id: string): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const role = await prisma.appRole.findUnique({
       where: { id },

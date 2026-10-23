@@ -56,11 +56,15 @@ export interface CandidateUser {
 interface DepartmentsClientProps {
   departments: DepartmentItem[];
   availableHeads: CandidateUser[];
+  isSuperAdmin?: boolean;
+  canManageDepartments?: boolean;
 }
 
 export function DepartmentsClient({
   departments,
   availableHeads,
+  isSuperAdmin = false,
+  canManageDepartments = false,
 }: DepartmentsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -183,14 +187,31 @@ export function DepartmentsClient({
           </div>
         </div>
 
-        <button
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#087443] hover:bg-[#065f37] text-white text-xs font-semibold rounded-lg shadow-sm transition-all active:scale-95 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          Add Department
-        </button>
+        {canManageDepartments && (
+          <button
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#087443] hover:bg-[#065f37] text-white text-xs font-semibold rounded-lg shadow-sm transition-all active:scale-95 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            Add Department
+          </button>
+        )}
       </div>
+
+      {/* Super Admin Executive Read-Only Notice */}
+      {isSuperAdmin && (
+        <div className="p-2.5 bg-neutral-100 border border-neutral-200 rounded-md text-xs text-neutral-700 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-neutral-600" />
+            <span>
+              <strong>Executive Read-Only View</strong>: Viewing all Corporate Head Office departments. Department setup, unit codes, and leadership assignments are managed by Corporate HR.
+            </span>
+          </div>
+          <span className="font-mono text-[10px] uppercase font-bold text-neutral-600 bg-white px-2 py-0.5 rounded border border-neutral-200">
+            Read Only
+          </span>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -270,7 +291,7 @@ export function DepartmentsClient({
                 <th className="py-3.5 px-4">Department Head</th>
                 <th className="py-3.5 px-4 text-center">Assigned Staff</th>
                 <th className="py-3.5 px-4">Description</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+                {canManageDepartments && <th className="py-3.5 px-4 text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 text-xs">
@@ -331,31 +352,33 @@ export function DepartmentsClient({
                     )}
                   </td>
 
-                  <td className="py-4 px-4 text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        onClick={() => openEditModal(dept)}
-                        className="p-1.5 text-neutral-600 hover:text-[#087443] hover:bg-[#087443]/10 rounded-md transition-colors"
-                        title="Edit Department"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
+                  {canManageDepartments && (
+                    <td className="py-4 px-4 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => openEditModal(dept)}
+                          className="p-1.5 text-neutral-600 hover:text-[#087443] hover:bg-[#087443]/10 rounded-md transition-colors"
+                          title="Edit Department"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
 
-                      <button
-                        onClick={() => setDeletingDept(dept)}
-                        className="p-1.5 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
-                        title="Delete Department"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
+                        <button
+                          onClick={() => setDeletingDept(dept)}
+                          className="p-1.5 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
+                          title="Delete Department"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
 
               {filteredDepartments.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-neutral-500">
+                  <td colSpan={canManageDepartments ? 6 : 5} className="py-12 text-center text-neutral-500">
                     <Building className="w-8 h-8 mx-auto text-neutral-300 mb-2" />
                     <p className="font-semibold text-neutral-700">
                       No departments found

@@ -8,7 +8,7 @@ import { ReportsClient } from "@/app/admin/reports/reports-client";
 import { getPayrollReportData } from "@/actions/reports";
 
 export const metadata = {
-  title: "Master Payroll & Attendance Reports | Apex HRMS",
+  title: "Master Payroll & Attendance Reports | RupeeApex HRMS",
 };
 
 export default async function AdminReportsPage() {

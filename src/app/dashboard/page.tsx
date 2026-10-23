@@ -8,7 +8,7 @@ import { BranchManagerDashboard } from "@/components/dashboards/branch-manager-d
 import { StaffDashboard } from "@/components/dashboards/staff-dashboard";
 
 export const metadata = {
-  title: "Operational Dashboard | Apex HRMS",
+  title: "Operational Dashboard | RupeeApex HRMS",
 };
 
 export default async function DashboardPage() {

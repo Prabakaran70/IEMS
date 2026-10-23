@@ -4,7 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { RoleLevel } from "@prisma/client";
-import { requireSuperAdminSession, ActionResponse } from "@/lib/action-utils";
+import { requireHRManagementSession, ActionResponse } from "@/lib/action-utils";
 
 const branchSchema = z.object({
   code: z
@@ -47,7 +47,7 @@ export async function createBranchAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = branchSchema.safeParse(formData);
     if (!parsed.success) {
@@ -172,7 +172,7 @@ export async function updateBranchAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = branchSchema.safeParse(formData);
     if (!parsed.success) {

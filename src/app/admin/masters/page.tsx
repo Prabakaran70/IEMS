@@ -3,11 +3,12 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { RoleLevel } from "@prisma/client";
+import { isHRTeam } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { MastersClient } from "./masters-client";
 
 export const metadata = {
-  title: "Organization Masters | Apex HRMS",
+  title: "Organization Masters | RupeeApex HRMS",
 };
 
 export default async function MastersPage() {
@@ -16,8 +17,27 @@ export default async function MastersPage() {
     redirect("/login");
   }
 
-  // Only SUPER_ADMIN has access to organization masters management
-  if (session.user.roleLevel !== RoleLevel.SUPER_ADMIN) {
+  const userRecord = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      department: { select: { name: true, code: true } },
+      designation: { select: { title: true } },
+      appRole: { select: { name: true } },
+    },
+  });
+
+  const sessionUserInfo = {
+    ...session.user,
+    departmentName: userRecord?.department?.name || null,
+    designationTitle: userRecord?.designation?.title || session.user.designationTitle || "Staff",
+    appRoleName: userRecord?.appRole?.name || null,
+  };
+
+  const userIsHR = isHRTeam(sessionUserInfo);
+  const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
+
+  // Authorization check: Super Admin (view-only), HR Team (management)
+  if (!isSuperAdmin && !userIsHR) {
     redirect("/dashboard");
   }
 
@@ -41,11 +61,12 @@ export default async function MastersPage() {
   ]);
 
   return (
-    <AppShell user={session.user}>
+    <AppShell user={{ ...session.user, ...sessionUserInfo, designationTitle: sessionUserInfo.designationTitle }}>
       <MastersClient
         initialDesignations={designations}
         initialProducts={products}
-        isSuperAdmin={session.user.roleLevel === RoleLevel.SUPER_ADMIN}
+        isSuperAdmin={isSuperAdmin}
+        canManageMasters={userIsHR}
       />
     </AppShell>
   );

@@ -66,6 +66,8 @@ export interface RoleWithCount {
 
 interface RolesClientProps {
   roles: RoleWithCount[];
+  isSuperAdmin?: boolean;
+  canManageRoles?: boolean;
 }
 
 const defaultRoleForm = {
@@ -100,7 +102,11 @@ const defaultRoleForm = {
   canManageInventory: false,
 };
 
-export function RolesClient({ roles }: RolesClientProps) {
+export function RolesClient({
+  roles,
+  isSuperAdmin = false,
+  canManageRoles = false,
+}: RolesClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -340,14 +346,31 @@ export function RolesClient({ roles }: RolesClientProps) {
           </div>
         </div>
 
-        <button
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#087443] hover:bg-[#065f37] text-white text-xs font-semibold rounded-lg shadow-sm transition-all active:scale-95 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          Create New Role
-        </button>
+        {canManageRoles && (
+          <button
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#087443] hover:bg-[#065f37] text-white text-xs font-semibold rounded-lg shadow-sm transition-all active:scale-95 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            Create New Role
+          </button>
+        )}
       </div>
+
+      {/* Super Admin Executive Read-Only Notice */}
+      {isSuperAdmin && (
+        <div className="p-2.5 bg-neutral-100 border border-neutral-200 rounded-md text-xs text-neutral-700 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-neutral-600" />
+            <span>
+              <strong>Executive Read-Only View</strong>: Viewing all RBAC permission sets across the enterprise. Role definition and authorization levels are managed by Corporate HR.
+            </span>
+          </div>
+          <span className="font-mono text-[10px] uppercase font-bold text-neutral-600 bg-white px-2 py-0.5 rounded border border-neutral-200">
+            Read Only
+          </span>
+        </div>
+      )}
 
       {/* KPI Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -415,7 +438,7 @@ export function RolesClient({ roles }: RolesClientProps) {
                 <th className="py-3.5 px-4">Description</th>
                 <th className="py-3.5 px-4 text-center">Assigned Users</th>
                 <th className="py-3.5 px-4">Key Permission Matrix</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+                {canManageRoles && <th className="py-3.5 px-4 text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 text-xs">
@@ -544,33 +567,35 @@ export function RolesClient({ roles }: RolesClientProps) {
                     </div>
                   </td>
 
-                  <td className="py-4 px-4 align-top text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        onClick={() => openEditModal(role)}
-                        className="p-1.5 text-neutral-600 hover:text-[#087443] hover:bg-[#087443]/10 rounded-md transition-colors"
-                        title="Configure Role Permissions"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-
-                      {!role.isSystem && (
+                  {canManageRoles && (
+                    <td className="py-4 px-4 align-top text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
-                          onClick={() => setDeletingRole(role)}
-                          className="p-1.5 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
-                          title="Delete Role"
+                          onClick={() => openEditModal(role)}
+                          className="p-1.5 text-neutral-600 hover:text-[#087443] hover:bg-[#087443]/10 rounded-md transition-colors"
+                          title="Configure Role Permissions"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Edit2 className="w-4 h-4" />
                         </button>
-                      )}
-                    </div>
-                  </td>
+
+                        {!role.isSystem && (
+                          <button
+                            onClick={() => setDeletingRole(role)}
+                            className="p-1.5 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
+                            title="Delete Role"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
 
               {filteredRoles.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-neutral-500">
+                  <td colSpan={canManageRoles ? 5 : 4} className="py-12 text-center text-neutral-500">
                     <Shield className="w-8 h-8 mx-auto text-neutral-300 mb-2" />
                     <p className="font-semibold text-neutral-700">No matching roles found</p>
                     <p className="text-xs mt-1">Try refining your search keyword</p>

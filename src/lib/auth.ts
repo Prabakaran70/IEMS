@@ -104,7 +104,10 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.id;
         session.user.employeeId = token.employeeId;
         session.user.roleLevel = token.roleLevel;
-        session.user.designationTitle = token.designationTitle;
+        session.user.designationTitle =
+          token.roleLevel === RoleLevel.SUPER_ADMIN
+            ? "Super Admin / Executive"
+            : token.designationTitle;
         session.user.branchId = token.branchId;
         session.user.clusterId = token.clusterId;
         session.user.productId = token.productId;

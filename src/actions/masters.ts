@@ -4,7 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { RoleLevel } from "@prisma/client";
-import { requireSuperAdminSession, ActionResponse } from "@/lib/action-utils";
+import { requireHRManagementSession, ActionResponse } from "@/lib/action-utils";
 
 const createDesignationSchema = z.object({
   title: z
@@ -33,7 +33,7 @@ export async function createDesignationAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = createDesignationSchema.safeParse(formData);
     if (!parsed.success) {
@@ -96,7 +96,7 @@ export async function updateDesignationAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = createDesignationSchema.safeParse(formData);
     if (!parsed.success) {
@@ -143,7 +143,7 @@ export async function createProductAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = createProductSchema.safeParse(formData);
     if (!parsed.success) {
@@ -206,7 +206,7 @@ export async function updateProductAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = createProductSchema.safeParse(formData);
     if (!parsed.success) {
@@ -251,7 +251,7 @@ export async function updateProductAction(
 
 export async function deleteDesignationAction(id: string): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const userCount = await prisma.user.count({
       where: { designationId: id },
@@ -280,7 +280,7 @@ export async function deleteDesignationAction(id: string): Promise<ActionRespons
 
 export async function deleteProductAction(id: string): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const userCount = await prisma.user.count({
       where: { productId: id },

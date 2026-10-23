@@ -3,11 +3,12 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { RoleLevel } from "@prisma/client";
+import { isHRTeam } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { EmployeesClient } from "./employees-client";
 
 export const metadata = {
-  title: "Employee Directory | Apex HRMS",
+  title: "Employee Directory | RupeeApex HRMS",
 };
 
 export default async function AdminEmployeesPage() {
@@ -18,16 +19,34 @@ export default async function AdminEmployeesPage() {
 
   const { roleLevel, clusterId, branchId } = session.user;
 
-  // Authorization check: Super Admin, Cluster Manager, Branch Manager
+  const userRecord = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      department: { select: { name: true, code: true } },
+      designation: { select: { title: true } },
+      appRole: { select: { name: true } },
+    },
+  });
+
+  const sessionUserInfo = {
+    ...session.user,
+    departmentName: userRecord?.department?.name || null,
+    designationTitle: userRecord?.designation?.title || session.user.designationTitle || "Staff",
+    appRoleName: userRecord?.appRole?.name || null,
+  };
+
+  const userIsHR = isHRTeam(sessionUserInfo);
+  const isSuperAdmin = roleLevel === RoleLevel.SUPER_ADMIN;
+
+  // Authorization check: Super Admin (view-only), HR Team (management), Cluster Manager, Branch Manager
   if (
-    roleLevel !== RoleLevel.SUPER_ADMIN &&
+    !isSuperAdmin &&
+    !userIsHR &&
     roleLevel !== RoleLevel.CLUSTER_MANAGER &&
     roleLevel !== RoleLevel.BRANCH_MANAGER
   ) {
     redirect("/dashboard");
   }
-
-  const isSuperAdmin = roleLevel === RoleLevel.SUPER_ADMIN;
 
   // Build Prisma filter for role-scoping
   // Cluster Manager sees employees in their cluster (either via branch.clusterId or managedCluster)
@@ -173,7 +192,7 @@ export default async function AdminEmployeesPage() {
   ]);
 
   return (
-    <AppShell user={session.user}>
+    <AppShell user={{ ...session.user, ...sessionUserInfo, designationTitle: sessionUserInfo.designationTitle }}>
       <EmployeesClient
         employees={employees}
         designations={designations}
@@ -184,6 +203,7 @@ export default async function AdminEmployeesPage() {
         departments={departments}
         nextSuggestedEmpId={nextSuggestedEmpId}
         isSuperAdmin={isSuperAdmin}
+        canManageEmployees={userIsHR}
       />
     </AppShell>
   );

@@ -3,11 +3,12 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { RoleLevel } from "@prisma/client";
+import { isHRTeam } from "@/lib/rbac";
 import { AppShell } from "@/components/layout/app-shell";
 import { BranchesClient } from "./branches-client";
 
 export const metadata = {
-  title: "Branches & Geofences | Apex HRMS",
+  title: "Branches & Geofences | RupeeApex HRMS",
 };
 
 export default async function AdminBranchesPage() {
@@ -18,15 +19,33 @@ export default async function AdminBranchesPage() {
 
   const { roleLevel, clusterId } = session.user;
 
-  // Authorization check: Super Admin has full write/read, Cluster Manager has read for their cluster
+  const userRecord = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      department: { select: { name: true, code: true } },
+      designation: { select: { title: true } },
+      appRole: { select: { name: true } },
+    },
+  });
+
+  const sessionUserInfo = {
+    ...session.user,
+    departmentName: userRecord?.department?.name || null,
+    designationTitle: userRecord?.designation?.title || session.user.designationTitle || "Staff",
+    appRoleName: userRecord?.appRole?.name || null,
+  };
+
+  const userIsHR = isHRTeam(sessionUserInfo);
+  const isSuperAdmin = roleLevel === RoleLevel.SUPER_ADMIN;
+
+  // Authorization check: Super Admin (view-only), HR Team (management), Cluster Manager
   if (
-    roleLevel !== RoleLevel.SUPER_ADMIN &&
+    !isSuperAdmin &&
+    !userIsHR &&
     roleLevel !== RoleLevel.CLUSTER_MANAGER
   ) {
     redirect("/dashboard");
   }
-
-  const isSuperAdmin = roleLevel === RoleLevel.SUPER_ADMIN;
 
   // Cluster query scoping
   const clusterWhere =
@@ -128,13 +147,14 @@ export default async function AdminBranchesPage() {
   ]);
 
   return (
-    <AppShell user={session.user}>
+    <AppShell user={{ ...session.user, ...sessionUserInfo, designationTitle: sessionUserInfo.designationTitle }}>
       <BranchesClient
         clusters={clusters}
         branches={branches}
         availableClusterManagers={clusterManagers}
         availableBranchManagers={branchManagers}
         isSuperAdmin={isSuperAdmin}
+        canManageBranches={userIsHR}
         currentUserClusterId={clusterId}
       />
     </AppShell>

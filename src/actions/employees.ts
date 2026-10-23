@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { RoleLevel, UserStatus } from "@prisma/client";
-import { requireSuperAdminSession, ActionResponse } from "@/lib/action-utils";
+import { requireHRManagementSession, ActionResponse } from "@/lib/action-utils";
 
 const createEmployeeSchema = z.object({
   name: z
@@ -33,6 +33,7 @@ const createEmployeeSchema = z.object({
     .nullable()
     .transform((val) => (val && val.trim() !== "" ? val.trim() : "Password123!")),
   designationId: z.string().min(1, "Designation is required"),
+  workLocation: z.enum(["HEAD_OFFICE", "BRANCH"]).optional().default("BRANCH"),
   departmentId: z
     .string()
     .optional()
@@ -78,6 +79,7 @@ const updateEmployeeSchema = z.object({
     .nullable()
     .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
   designationId: z.string().min(1, "Designation is required"),
+  workLocation: z.enum(["HEAD_OFFICE", "BRANCH"]).optional().default("BRANCH"),
   departmentId: z
     .string()
     .optional()
@@ -110,7 +112,7 @@ export async function createEmployeeAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = createEmployeeSchema.safeParse(formData);
     if (!parsed.success) {
@@ -130,11 +132,15 @@ export async function createEmployeeAction(
       designationId,
       departmentId,
       appRoleId,
+      workLocation,
       branchId,
       clusterId,
       productId,
       status,
     } = parsed.data;
+
+    const isHeadOffice = workLocation === "HEAD_OFFICE";
+    const effectiveBranchId = isHeadOffice ? null : branchId;
 
     // Check unique employeeId
     const existingEmpId = await prisma.user.findUnique({
@@ -173,13 +179,14 @@ export async function createEmployeeAction(
     }
 
     // Validate Branch or Cluster requirement based on roleLevel
-    // If assigned to a Corporate Department (Head Office placement), branch assignment is optional
+    // If assigned to Head Office or Corporate Department, branch assignment is optional
     if (
+      !isHeadOffice &&
       (designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
         designation.roleLevel === RoleLevel.BRANCH_STAFF) &&
       !departmentId
     ) {
-      if (!branchId) {
+      if (!effectiveBranchId) {
         return {
           success: false,
           error: "Branch assignment is mandatory for branch personnel",
@@ -189,7 +196,7 @@ export async function createEmployeeAction(
         };
       }
       const branchExists = await prisma.branch.findUnique({
-        where: { id: branchId },
+        where: { id: effectiveBranchId },
       });
       if (!branchExists) {
         return {
@@ -247,9 +254,9 @@ export async function createEmployeeAction(
           designationId,
           departmentId: departmentId || null,
           appRoleId: appRoleId || null,
-          branchId: branchId || null,
+          branchId: effectiveBranchId || null,
           productId:
-            designation.roleLevel === RoleLevel.BRANCH_STAFF ? productId : null,
+            !isHeadOffice && designation.roleLevel === RoleLevel.BRANCH_STAFF ? productId : null,
           status,
         },
       });
@@ -268,13 +275,13 @@ export async function createEmployeeAction(
       }
 
       // If Branch Manager and branch has no manager, assign them
-      if (designation.roleLevel === RoleLevel.BRANCH_MANAGER && branchId) {
+      if (!isHeadOffice && designation.roleLevel === RoleLevel.BRANCH_MANAGER && effectiveBranchId) {
         const branch = await tx.branch.findUnique({
-          where: { id: branchId },
+          where: { id: effectiveBranchId },
         });
         if (branch && !branch.branchManagerId) {
           await tx.branch.update({
-            where: { id: branchId },
+            where: { id: effectiveBranchId },
             data: { branchManagerId: newUser.id },
           });
         }
@@ -301,7 +308,7 @@ export async function updateEmployeeAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     const parsed = updateEmployeeSchema.safeParse(formData);
     if (!parsed.success) {
@@ -320,11 +327,15 @@ export async function updateEmployeeAction(
       designationId,
       departmentId,
       appRoleId,
+      workLocation,
       branchId,
       clusterId,
       productId,
       status,
     } = parsed.data;
+
+    const isHeadOffice = workLocation === "HEAD_OFFICE";
+    const effectiveBranchId = isHeadOffice ? null : branchId;
 
     const existingUser = await prisma.user.findUnique({
       where: { id },
@@ -370,7 +381,7 @@ export async function updateEmployeeAction(
       designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
       designation.roleLevel === RoleLevel.BRANCH_STAFF;
 
-    if (isBranchRole && !branchId && !departmentId) {
+    if (!isHeadOffice && isBranchRole && !effectiveBranchId && !departmentId) {
       return {
         success: false,
         error: "Branch assignment is required",
@@ -381,11 +392,10 @@ export async function updateEmployeeAction(
     const updatedUser = await prisma.$transaction(async (tx) => {
       // Safe transfer logic:
       // If transferring branch membership, existing attendances & leaves remain intact because they are keyed on userId!
-      // If employee was managing an old branch and is transferred to another branch:
+      // If employee was managing an old branch and is transferred to another branch or HQ:
       if (
         existingUser.managedBranch &&
-        isBranchRole &&
-        branchId !== existingUser.managedBranch.id
+        (isHeadOffice || (isBranchRole && effectiveBranchId !== existingUser.managedBranch.id))
       ) {
         await tx.branch.update({
           where: { id: existingUser.managedBranch.id },
@@ -436,9 +446,9 @@ export async function updateEmployeeAction(
           designationId,
           departmentId: departmentId || null,
           appRoleId: appRoleId || null,
-          branchId: branchId || null,
+          branchId: effectiveBranchId || null,
           productId:
-            designation.roleLevel === RoleLevel.BRANCH_STAFF ? productId : null,
+            !isHeadOffice && designation.roleLevel === RoleLevel.BRANCH_STAFF ? productId : null,
           status,
         },
       });
@@ -464,7 +474,7 @@ export async function toggleEmployeeStatusAction(
   newStatus: UserStatus
 ): Promise<ActionResponse> {
   try {
-    await requireSuperAdminSession();
+    await requireHRManagementSession();
 
     if (!Object.values(UserStatus).includes(newStatus)) {
       return { success: false, error: "Invalid status value provided" };
