@@ -18,6 +18,8 @@ import {
   Sparkles,
   Info,
   Laptop,
+  Briefcase,
+  Building2,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
@@ -64,8 +66,28 @@ export interface RoleWithCount {
   };
 }
 
+export interface DesignationRoleOption {
+  id: string;
+  title: string;
+  roleLevel: string;
+  departmentId: string | null;
+  department?: {
+    id: string;
+    name: string;
+    code: string;
+  } | null;
+}
+
+export interface DepartmentRoleOption {
+  id: string;
+  name: string;
+  code: string;
+}
+
 interface RolesClientProps {
   roles: RoleWithCount[];
+  designations?: DesignationRoleOption[];
+  departments?: DepartmentRoleOption[];
   isSuperAdmin?: boolean;
   canManageRoles?: boolean;
 }
@@ -104,6 +126,8 @@ const defaultRoleForm = {
 
 export function RolesClient({
   roles,
+  designations = [],
+  departments = [],
   isSuperAdmin = false,
   canManageRoles = false,
 }: RolesClientProps) {
@@ -411,6 +435,79 @@ export function RolesClient({
         </div>
       </div>
 
+      {/* Department Designations Mapping & Direct Access Assignment */}
+      {designations.length > 0 && (
+        <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                <Briefcase className="w-4 h-4 text-[#087443]" />
+                Department Designations Access Status
+              </h3>
+              <p className="text-[11px] text-neutral-500 mt-0.5">
+                Designations created in Departments map directly to these access roles and permissions.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {designations.map((d) => {
+              const matchedRole = roles.find(
+                (r) => r.name.toLowerCase() === d.title.toLowerCase()
+              );
+              return (
+                <div
+                  key={d.id}
+                  className={`px-3 py-1.5 rounded-lg border text-xs flex items-center gap-2 ${
+                    matchedRole
+                      ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                      : "bg-neutral-50 border-neutral-200 text-neutral-700"
+                  }`}
+                >
+                  <div>
+                    <span className="font-semibold">{d.title}</span>
+                    {d.department && (
+                      <span className="text-[10px] text-neutral-500 ml-1.5 font-normal">
+                        ({d.department.name})
+                      </span>
+                    )}
+                  </div>
+                  {matchedRole ? (
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(matchedRole)}
+                      className="text-[10px] font-semibold text-emerald-700 hover:underline"
+                    >
+                      ✓ Configured (Edit)
+                    </button>
+                  ) : canManageRoles ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingRole(null);
+                        setFormData({
+                          ...defaultRoleForm,
+                          name: d.title,
+                          description: `Role & access permissions for ${d.title}${
+                            d.department ? ` in ${d.department.name}` : ""
+                          }`,
+                        });
+                        setFieldErrors({});
+                        setIsCreateModalOpen(true);
+                      }}
+                      className="text-[10px] font-semibold text-[#087443] hover:underline"
+                    >
+                      + Assign Access
+                    </button>
+                  ) : (
+                    <span className="text-[10px] text-neutral-400">Default Staff</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Search & Filter Bar */}
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
@@ -448,10 +545,22 @@ export function RolesClient({
                   className="hover:bg-neutral-50/80 transition-colors"
                 >
                   <td className="py-4 px-4 align-top">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-neutral-900 text-sm">
                         {role.name}
                       </span>
+                      {(() => {
+                        const matchedDes = designations.find(
+                          (d) => d.title.toLowerCase() === role.name.toLowerCase()
+                        );
+                        if (!matchedDes) return null;
+                        return (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                            <Building2 className="w-2.5 h-2.5" />
+                            {matchedDes.department?.name || "General"}
+                          </span>
+                        );
+                      })()}
                       {role.isSystem ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
                           <Lock className="w-2.5 h-2.5" /> System
@@ -616,6 +725,66 @@ export function RolesClient({
         maxWidth="max-w-3xl"
       >
         <form onSubmit={handleSaveRole} className="space-y-6">
+          {/* Quick Select from Configured Department Designations */}
+          {designations.length > 0 && !editingRole && (
+            <div className="bg-emerald-50/60 border border-emerald-200/80 rounded-lg p-3 space-y-1.5">
+              <label className="block text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                <Briefcase className="w-3.5 h-3.5 text-emerald-700" />
+                Configure Access for a Department Designation
+              </label>
+              <select
+                value={designations.some(d => d.title.toLowerCase() === formData.name.toLowerCase()) ? formData.name : ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val) return;
+                  const existingRole = roles.find(r => r.name.toLowerCase() === val.toLowerCase());
+                  if (existingRole) {
+                    openEditModal(existingRole);
+                  } else {
+                    const des = designations.find(d => d.title === val);
+                    const deptName = des?.department?.name ? ` in ${des.department.name}` : "";
+                    setFormData((prev) => ({
+                      ...prev,
+                      name: val,
+                      description: `Role & access permissions for ${val}${deptName}`,
+                    }));
+                  }
+                }}
+                className="w-full px-2.5 py-1.5 text-xs bg-white border border-emerald-300 rounded-md text-neutral-900 font-medium focus:ring-1 focus:ring-emerald-700"
+              >
+                <option value="">-- Choose from Configured Designations (or enter custom title below) --</option>
+                {departments.map((dept) => {
+                  const deptDes = designations.filter((d) => d.departmentId === dept.id);
+                  if (deptDes.length === 0) return null;
+                  return (
+                    <optgroup key={dept.id} label={`${dept.name} (${dept.code})`}>
+                      {deptDes.map((d) => {
+                        const isConfigured = roles.some(r => r.name.toLowerCase() === d.title.toLowerCase());
+                        return (
+                          <option key={d.id} value={d.title}>
+                            {d.title} {isConfigured ? "✓ (Configured)" : "• (New Role)"}
+                          </option>
+                        );
+                      })}
+                    </optgroup>
+                  );
+                })}
+                {designations.filter((d) => !d.departmentId).length > 0 && (
+                  <optgroup label="Branch & General Designations">
+                    {designations.filter((d) => !d.departmentId).map((d) => {
+                      const isConfigured = roles.some(r => r.name.toLowerCase() === d.title.toLowerCase());
+                      return (
+                        <option key={d.id} value={d.title}>
+                          {d.title} {isConfigured ? "✓ (Configured)" : "• (New Role)"}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                )}
+              </select>
+            </div>
+          )}
+
           {/* Basic Details */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

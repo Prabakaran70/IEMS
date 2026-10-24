@@ -41,19 +41,39 @@ export default async function AdminRolesPage() {
     redirect("/dashboard");
   }
 
-  const roles = await prisma.appRole.findMany({
-    include: {
-      _count: {
-        select: { users: true },
+  const [roles, designations, departments] = await Promise.all([
+    prisma.appRole.findMany({
+      include: {
+        _count: {
+          select: { users: true },
+        },
       },
-    },
-    orderBy: [{ isSystem: "desc" }, { name: "asc" }],
-  });
+      orderBy: [{ isSystem: "desc" }, { name: "asc" }],
+    }),
+    prisma.designation.findMany({
+      select: {
+        id: true,
+        title: true,
+        roleLevel: true,
+        departmentId: true,
+        department: {
+          select: { id: true, name: true, code: true },
+        },
+      },
+      orderBy: { title: "asc" },
+    }),
+    prisma.department.findMany({
+      select: { id: true, name: true, code: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   return (
     <AppShell user={{ ...session.user, ...sessionUserInfo, designationTitle: sessionUserInfo.designationTitle }}>
       <RolesClient
         roles={roles}
+        designations={designations}
+        departments={departments}
         isSuperAdmin={isSuperAdmin}
         canManageRoles={userIsHR}
       />

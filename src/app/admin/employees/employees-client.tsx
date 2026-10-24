@@ -37,78 +37,64 @@ import {
   toggleEmployeeStatusAction,
 } from "@/actions/employees";
 
-// Helper to suggest appropriate AppRole given a designation title
-function getSuggestedAppRoleId(
+// Helper to get the exact AppRole configured for a designation in Roles & Access
+function getRoleForDesignation(
   designationTitle: string,
-  rolesList: { id: string; name: string }[]
+  rolesList: AppRoleOption[]
 ): string {
   const title = (designationTitle || "").toLowerCase().trim();
-  if (title.includes("hr manager") || title.includes("head of hr")) {
-    const r = rolesList.find((role) => role.name.toLowerCase().includes("hr manager"));
-    if (r) return r.id;
+  if (!title) return "";
+
+  // 1. Exact match by designation title
+  const exact = rolesList.find(
+    (role) => role.name.toLowerCase().trim() === title
+  );
+  if (exact) return exact.id;
+
+  // 2. Exact match for HR Manager
+  if (title === "hr manager") {
+    const hr = rolesList.find((role) => role.name.toLowerCase().trim() === "hr manager");
+    if (hr) return hr.id;
   }
-  if (title.includes("assistant hr") || title.includes("hr executive") || title.includes("hr officer")) {
-    const r = rolesList.find((role) => role.name.toLowerCase().includes("hr executive"));
-    if (r) return r.id;
-  }
-  if (title.includes("it ") || title.includes("systems") || title.includes("it manager")) {
-    const r = rolesList.find((role) => role.name.toLowerCase().includes("it manager"));
-    if (r) return r.id;
-  }
-  if (title.includes("operation") || title.includes("admin manager") || title.includes("administration")) {
-    const r = rolesList.find((role) => role.name.toLowerCase().includes("operations"));
-    if (r) return r.id;
-  }
+
   return ""; // Standard staff (Base Access)
 }
 
-// Helper to provide human-readable permission badge and explanation
+// Helper to provide human-readable permission badge and explanation from actual DB permissions
 function getPermissionSummary(
   appRoleId: string,
-  rolesList: { id: string; name: string }[],
+  rolesList: AppRoleOption[],
   designationTitle: string
 ) {
   const role = rolesList.find((r) => r.id === appRoleId);
-  const roleName = role ? role.name.toLowerCase() : "";
-  const dTitle = (designationTitle || "").toLowerCase();
+  if (!role) {
+    return {
+      badge: "Standard Staff Access",
+      desc: `Standard employee self-service portal. To configure custom privileges for this role, go to Roles & Access.`,
+      badgeColor: "bg-neutral-100 text-neutral-800 border-neutral-300",
+      boxColor: "bg-neutral-50 border-neutral-200",
+    };
+  }
 
-  if (roleName.includes("hr manager") || dTitle.includes("hr manager")) {
-    return {
-      badge: "HR Manager Privileges",
-      desc: "Full HR authority: Directory management, onboarding, leaves & attendance oversight.",
-      badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300",
-      boxColor: "bg-emerald-50/70 border-emerald-200",
-    };
-  }
-  if (roleName.includes("hr executive") || dTitle.includes("assistant hr") || dTitle.includes("hr executive")) {
-    return {
-      badge: "HR Executive / Staff Access",
-      desc: "Department staff access: View department colleagues, log requests & attendance.",
-      badgeColor: "bg-blue-100 text-blue-800 border-blue-300",
-      boxColor: "bg-blue-50/70 border-blue-200",
-    };
-  }
-  if (roleName.includes("it manager") || dTitle.includes("it")) {
-    return {
-      badge: "IT Manager Privileges",
-      desc: "Technical authority: IT asset management, hardware stock & support tickets.",
-      badgeColor: "bg-purple-100 text-purple-800 border-purple-300",
-      boxColor: "bg-purple-50/70 border-purple-200",
-    };
-  }
-  if (roleName.includes("operations") || dTitle.includes("operation") || dTitle.includes("admin")) {
-    return {
-      badge: "Operations Management",
-      desc: "Operational desk: Process office requisitions and oversee branch operations.",
-      badgeColor: "bg-amber-100 text-amber-800 border-amber-300",
-      boxColor: "bg-amber-50/70 border-amber-200",
-    };
-  }
+  // Derive summary directly from actual database permission flags
+  const perms: string[] = [];
+  if (role.canCreateEmployees || role.canEditEmployees) perms.push("Directory Management");
+  if (role.canManageDepartments) perms.push("Departments");
+  if (role.canManageRoles) perms.push("Roles & Permissions");
+  if (role.canApproveLeaves) perms.push("Leave Approval");
+  if (role.canApproveOnDuty) perms.push("Outdoor Duty");
+  if (role.canViewReports) perms.push("Reports");
+  if (role.canManageInventory || role.canApproveL1Assets) perms.push("Asset Authority");
+
+  const permText = perms.length > 0
+    ? `Authorized capabilities: ${perms.join(" • ")}.`
+    : role.description || "Custom permissions configured in Roles & Access.";
+
   return {
-    badge: "Standard Staff Access",
-    desc: "Standard self-service: Daily attendance punch, personal leave requests, and branch desk.",
-    badgeColor: "bg-neutral-100 text-neutral-800 border-neutral-300",
-    boxColor: "bg-neutral-50 border-neutral-200",
+    badge: `${role.name} Access`,
+    desc: permText,
+    badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300",
+    boxColor: "bg-emerald-50/70 border-emerald-200",
   };
 }
 
@@ -182,6 +168,20 @@ interface AppRoleOption {
   id: string;
   name: string;
   description: string | null;
+  canViewEmployees?: boolean;
+  canCreateEmployees?: boolean;
+  canEditEmployees?: boolean;
+  canDeleteEmployees?: boolean;
+  canViewBranches?: boolean;
+  canManageDepartments?: boolean;
+  canManageRoles?: boolean;
+  canViewAttendance?: boolean;
+  canApproveLeaves?: boolean;
+  canApproveOnDuty?: boolean;
+  canViewReports?: boolean;
+  canViewAssets?: boolean;
+  canApproveL1Assets?: boolean;
+  canManageInventory?: boolean;
 }
 
 interface DepartmentOption {
@@ -312,7 +312,7 @@ export function EmployeesClient({
     phone: "",
     password: "Password123!",
     designationId: designations[0]?.id || "",
-    appRoleId: getSuggestedAppRoleId(designations[0]?.title || "", appRoles),
+    appRoleId: getRoleForDesignation(designations[0]?.title || "", appRoles),
     departmentId: departments[0]?.id || "",
     workLocation: "HEAD_OFFICE",
     branchId: "",
@@ -491,7 +491,7 @@ export function EmployeesClient({
     const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
     const defaultDes = desList.primary[0]?.id || designations[0]?.id || "";
     const defaultDesObj = designations.find((d) => d.id === defaultDes);
-    const suggestedRole = getSuggestedAppRoleId(defaultDesObj?.title || "", appRoles);
+    const suggestedRole = getRoleForDesignation(defaultDesObj?.title || "", appRoles);
 
     setOnboardForm({
       name: "",
@@ -1049,7 +1049,7 @@ export function EmployeesClient({
                     const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
                     const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
                     const newDesObj = designations.find((d) => d.id === newDesId);
-                    const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
+                    const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
 
                     setOnboardForm((prev) => ({
                       ...prev,
@@ -1079,7 +1079,7 @@ export function EmployeesClient({
                     );
                     const newDesId = branchDes?.id || branchDesList[0]?.id || designations[0]?.id || "";
                     const newDesObj = designations.find((d) => d.id === newDesId);
-                    const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
+                    const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
 
                     setOnboardForm((prev) => ({
                       ...prev,
@@ -1119,7 +1119,7 @@ export function EmployeesClient({
                         const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
                         const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
                         const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
+                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
 
                         setOnboardForm({
                           ...onboardForm,
@@ -1153,7 +1153,7 @@ export function EmployeesClient({
                       onChange={(e) => {
                         const newDesId = e.target.value;
                         const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
+                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
 
                         setOnboardForm({
                           ...onboardForm,
@@ -1268,7 +1268,7 @@ export function EmployeesClient({
                       onChange={(e) => {
                         const newDesId = e.target.value;
                         const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
+                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
 
                         setOnboardForm({
                           ...onboardForm,
@@ -1585,7 +1585,7 @@ export function EmployeesClient({
                         const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
                         const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
                         const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
+                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
 
                         setEditForm({
                           ...editForm,
@@ -1615,7 +1615,7 @@ export function EmployeesClient({
                       onChange={(e) => {
                         const newDesId = e.target.value;
                         const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
+                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
 
                         setEditForm({
                           ...editForm,
@@ -1722,7 +1722,7 @@ export function EmployeesClient({
                       onChange={(e) => {
                         const newDesId = e.target.value;
                         const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
+                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
 
                         setEditForm({
                           ...editForm,
