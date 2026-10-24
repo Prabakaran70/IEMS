@@ -51,6 +51,8 @@ declare module "next-auth" {
       branchId: string | null;
       clusterId: string | null;
       productId: string | null;
+      departmentId?: string | null;
+      departmentName?: string | null;
       appRole?: AppRoleSession | null;
     } & DefaultSession["user"];
   }
@@ -63,6 +65,8 @@ declare module "next-auth" {
     branchId: string | null;
     clusterId: string | null;
     productId: string | null;
+    departmentId?: string | null;
+    departmentName?: string | null;
     appRole?: AppRoleSession | null;
   }
 }
@@ -76,6 +80,8 @@ declare module "next-auth/jwt" {
     branchId: string | null;
     clusterId: string | null;
     productId: string | null;
+    departmentId?: string | null;
+    departmentName?: string | null;
     appRole?: AppRoleSession | null;
   }
 }

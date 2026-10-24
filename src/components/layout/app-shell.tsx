@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { RoleLevel } from "@prisma/client";
-import { isHRTeam, canAccessAssetModule, canAccessOnDutyModule } from "@/lib/rbac";
+import { isHRTeam, canAccessAssetModule, canAccessOnDutyModule, isDepartmentManager } from "@/lib/rbac";
 import {
   LayoutDashboard,
   Clock,
@@ -257,6 +257,7 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
+          permissionCheck: (u) => isDepartmentManager(u),
         },
         {
           name: "Approvals",

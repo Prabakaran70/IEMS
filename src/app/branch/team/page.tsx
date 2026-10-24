@@ -4,10 +4,15 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/layout/app-shell";
 import { RoleLevel, LeaveStatus, OnDutyStatus } from "@prisma/client";
-import { BranchTeamClient, StaffMemberItem, BranchOptionItem } from "./branch-team-client";
+import { isDepartmentManager } from "@/lib/rbac";
+import {
+  BranchTeamClient,
+  StaffMemberItem,
+  BranchOptionItem,
+} from "./branch-team-client";
 
 interface PageProps {
-  searchParams: Promise<{ branchId?: string }>;
+  searchParams: Promise<{ branchId?: string; departmentId?: string }>;
 }
 
 export default async function BranchTeamPage({ searchParams }: PageProps) {
@@ -20,31 +25,89 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
   let canSwitchBranch = false;
   let branchesList: BranchOptionItem[] = [];
   let selectedBranchId: string | null = null;
+  let selectedDepartmentId: string | null = null;
+  let scopeType: "BRANCH" | "DEPARTMENT" = "BRANCH";
+  let departmentInfo: { id: string; name: string; headName: string | null } | null = null;
+  let currentBranch = null;
 
-  if (user.roleLevel === RoleLevel.SUPER_ADMIN) {
-    canSwitchBranch = true;
-    const allBranches = await prisma.branch.findMany({
-      include: {
-        cluster: true,
-      },
-      orderBy: { name: "asc" },
-    });
+  const isDeptMgr = isDepartmentManager(user);
 
-    branchesList = allBranches.map((b) => ({
-      id: b.id,
-      name: b.name,
-      code: b.code,
-      clusterName: b.cluster?.name || "Independent",
-    }));
+  if (isDeptMgr) {
+    // 1. Department Manager (e.g. Admin Manager, IT Manager, HR Manager, Operations Manager)
+    scopeType = "DEPARTMENT";
+    selectedDepartmentId = user.departmentId || null;
 
-    selectedBranchId =
-      resolvedParams.branchId ||
-      user.branchId ||
-      allBranches[0]?.id ||
-      null;
+    if (!selectedDepartmentId && user.id) {
+      // Look up current user from database to ensure freshest departmentId
+      const dbUser = await prisma.user.findUnique({
+        where: { id: user.id },
+        include: { department: true, managedDepartment: true },
+      });
+      selectedDepartmentId = dbUser?.departmentId ?? dbUser?.managedDepartment?.id ?? null;
+      if (dbUser?.department || dbUser?.managedDepartment) {
+        const dept = dbUser.department ?? dbUser.managedDepartment;
+        departmentInfo = {
+          id: dept!.id,
+          name: dept!.name,
+          headName: user.name || "Manager",
+        };
+      }
+    }
+
+    if (selectedDepartmentId && !departmentInfo) {
+      const deptRecord = await prisma.department.findUnique({
+        where: { id: selectedDepartmentId },
+        include: { departmentHead: true },
+      });
+      if (deptRecord) {
+        departmentInfo = {
+          id: deptRecord.id,
+          name: deptRecord.name,
+          headName: deptRecord.departmentHead?.name || user.name || "Manager",
+        };
+      }
+    }
+  } else if (user.roleLevel === RoleLevel.SUPER_ADMIN) {
+    // 2. Super Admin can view by Branch or Department
+    if (resolvedParams.departmentId) {
+      scopeType = "DEPARTMENT";
+      selectedDepartmentId = resolvedParams.departmentId;
+      const deptRecord = await prisma.department.findUnique({
+        where: { id: selectedDepartmentId },
+        include: { departmentHead: true },
+      });
+      if (deptRecord) {
+        departmentInfo = {
+          id: deptRecord.id,
+          name: deptRecord.name,
+          headName: deptRecord.departmentHead?.name || "Manager",
+        };
+      }
+    } else {
+      scopeType = "BRANCH";
+      canSwitchBranch = true;
+      const allBranches = await prisma.branch.findMany({
+        include: { cluster: true },
+        orderBy: { name: "asc" },
+      });
+
+      branchesList = allBranches.map((b) => ({
+        id: b.id,
+        name: b.name,
+        code: b.code,
+        clusterName: b.cluster?.name || "Independent",
+      }));
+
+      selectedBranchId =
+        resolvedParams.branchId ||
+        user.branchId ||
+        allBranches[0]?.id ||
+        null;
+    }
   } else if (user.roleLevel === RoleLevel.CLUSTER_MANAGER) {
+    // 3. Cluster Manager
+    scopeType = "BRANCH";
     canSwitchBranch = true;
-    // Find cluster managed by this user or user's clusterId
     const cluster = await prisma.cluster.findFirst({
       where: {
         OR: [
@@ -75,14 +138,14 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
         null;
     }
   } else {
-    // Branch Manager or Branch Staff
+    // 4. Branch Manager or Staff
+    scopeType = "BRANCH";
     canSwitchBranch = false;
     selectedBranchId = user.branchId;
   }
 
-  // Fetch target branch details
-  let currentBranch = null;
-  if (selectedBranchId) {
+  // Fetch target branch details if in branch mode
+  if (scopeType === "BRANCH" && selectedBranchId) {
     const branchRecord = await prisma.branch.findUnique({
       where: { id: selectedBranchId },
       include: {
@@ -104,16 +167,22 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
     }
   }
 
-  // Fetch all staff members assigned to this branch
+  // Build target query condition
   let staffList: StaffMemberItem[] = [];
-  if (selectedBranchId) {
+  const queryCondition =
+    scopeType === "DEPARTMENT" && selectedDepartmentId
+      ? { departmentId: selectedDepartmentId }
+      : scopeType === "BRANCH" && selectedBranchId
+      ? { branchId: selectedBranchId }
+      : null;
+
+  if (queryCondition) {
     const rawStaff = await prisma.user.findMany({
-      where: {
-        branchId: selectedBranchId,
-      },
+      where: queryCondition,
       include: {
         designation: true,
         product: true,
+        branch: true,
       },
       orderBy: [
         { designation: { roleLevel: "asc" } },
@@ -181,6 +250,12 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
               name: s.product.name,
             }
           : null,
+        branch: s.branch
+          ? {
+              name: s.branch.name,
+              code: s.branch.code,
+            }
+          : null,
         attendanceToday: att
           ? {
               type: att.type,
@@ -217,6 +292,8 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
         canSwitchBranch={canSwitchBranch}
         staffList={staffList}
         productsList={productsList}
+        scopeType={scopeType}
+        departmentInfo={departmentInfo}
       />
     </AppShell>
   );

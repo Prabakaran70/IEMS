@@ -37,6 +37,8 @@ export const authOptions: NextAuthOptions = {
           include: {
             designation: true,
             appRole: true,
+            department: true,
+            managedDepartment: true,
             branch: {
               include: {
                 cluster: true,
@@ -69,6 +71,10 @@ export const authOptions: NextAuthOptions = {
           user.branch?.clusterId ?? user.managedCluster?.id ?? null;
         const resolvedBranchId =
           user.branchId ?? user.managedBranch?.id ?? null;
+        const resolvedDepartmentId =
+          user.departmentId ?? user.managedDepartment?.id ?? null;
+        const resolvedDepartmentName =
+          user.department?.name ?? user.managedDepartment?.name ?? null;
 
         return {
           id: user.id,
@@ -79,6 +85,8 @@ export const authOptions: NextAuthOptions = {
           designationTitle: user.designation.title,
           branchId: resolvedBranchId,
           clusterId: resolvedClusterId,
+          departmentId: resolvedDepartmentId,
+          departmentName: resolvedDepartmentName,
           productId: user.productId,
           appRole: user.appRole || null,
         };
@@ -94,6 +102,8 @@ export const authOptions: NextAuthOptions = {
         token.designationTitle = user.designationTitle;
         token.branchId = user.branchId;
         token.clusterId = user.clusterId;
+        token.departmentId = user.departmentId;
+        token.departmentName = user.departmentName;
         token.productId = user.productId;
         token.appRole = user.appRole || null;
       }
@@ -110,6 +120,8 @@ export const authOptions: NextAuthOptions = {
             : token.designationTitle;
         session.user.branchId = token.branchId;
         session.user.clusterId = token.clusterId;
+        session.user.departmentId = token.departmentId;
+        session.user.departmentName = token.departmentName;
         session.user.productId = token.productId;
         session.user.appRole = token.appRole || null;
       }

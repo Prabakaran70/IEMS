@@ -110,6 +110,41 @@ export function canAccessOnDutyModule(user?: SessionUserInfo | null): boolean {
 }
 
 /**
+ * Checks whether user is a Department Manager (e.g. Admin Manager, IT Manager, HR Manager, Ops Manager).
+ */
+export function isDepartmentManager(user?: SessionUserInfo | null): boolean {
+  if (!user) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return false;
+  if (
+    user.roleLevel === RoleLevel.CLUSTER_MANAGER ||
+    user.roleLevel === RoleLevel.BRANCH_MANAGER
+  ) {
+    return false;
+  }
+
+  const role = getUserRole(user);
+  if (
+    role === "ADMIN_MANAGER" ||
+    role === "IT_MANAGER" ||
+    role === "OPERATIONS_MANAGER" ||
+    role === "HR_MANAGER"
+  ) {
+    return true;
+  }
+
+  const designation = (user.designationTitle || "").toLowerCase();
+  const appRole = (user.appRoleName || "").toLowerCase();
+  const isManagerOrHead =
+    designation.includes("manager") ||
+    designation.includes("head") ||
+    designation.includes("lead") ||
+    appRole.includes("manager") ||
+    appRole.includes("head");
+
+  return Boolean(isManagerOrHead);
+}
+
+/**
  * Backend authorization checks for administration routes
  */
 export function canAccessAdministration(user?: SessionUserInfo | null): boolean {

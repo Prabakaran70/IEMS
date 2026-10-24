@@ -37,6 +37,10 @@ export interface StaffMemberItem {
     id: string;
     name: string;
   } | null;
+  branch?: {
+    name: string;
+    code: string;
+  } | null;
   attendanceToday: {
     type: AttendanceType;
     punchInTime: string | null;
@@ -72,6 +76,12 @@ interface BranchTeamClientProps {
   canSwitchBranch: boolean;
   staffList: StaffMemberItem[];
   productsList: string[];
+  scopeType?: "BRANCH" | "DEPARTMENT";
+  departmentInfo?: {
+    id: string;
+    name: string;
+    headName: string | null;
+  } | null;
 }
 
 export function BranchTeamClient({
@@ -80,6 +90,8 @@ export function BranchTeamClient({
   canSwitchBranch,
   staffList,
   productsList,
+  scopeType = "BRANCH",
+  departmentInfo,
 }: BranchTeamClientProps) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
@@ -182,10 +194,16 @@ export function BranchTeamClient({
             </div>
             <div>
               <h1 className="text-base sm:text-lg font-bold text-[#17231C]">
-                {currentBranch ? currentBranch.name : "Branch Team Roster"}
+                {scopeType === "DEPARTMENT"
+                  ? `${departmentInfo?.name || "Department"} Team Roster`
+                  : currentBranch
+                  ? currentBranch.name
+                  : "Branch Team Roster"}
               </h1>
               <p className="text-xs text-[#66736A] mt-0.5">
-                {currentBranch
+                {scopeType === "DEPARTMENT"
+                  ? `Department: ${departmentInfo?.name || "Administration"} • Manager: ${departmentInfo?.headName || "Assigned"} • Live team roster & attendance`
+                  : currentBranch
                   ? `Branch Code: ${currentBranch.code} • Region: ${currentBranch.clusterName} • Manager: ${currentBranch.managerName || "Unassigned"}`
                   : "Operational line of business allocations and live staff roster"}
               </p>
@@ -193,8 +211,8 @@ export function BranchTeamClient({
           </div>
         </div>
 
-        {/* Branch Selector (Visible to Super Admin & Cluster Managers) */}
-        {canSwitchBranch && branchesList.length > 0 && (
+        {/* Branch Selector (Visible to Super Admin & Cluster Managers in Branch mode) */}
+        {scopeType === "BRANCH" && canSwitchBranch && branchesList.length > 0 && (
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-[#66736A] whitespace-nowrap">
               Select Branch:
@@ -228,7 +246,9 @@ export function BranchTeamClient({
           <div className="mt-1 text-2xl font-bold font-mono text-[#17231C]">
             {stats.total}
           </div>
-          <p className="text-[11px] text-[#66736A] mt-0.5">Assigned to branch</p>
+          <p className="text-[11px] text-[#66736A] mt-0.5">
+            {scopeType === "DEPARTMENT" ? "In department" : "Assigned to branch"}
+          </p>
         </div>
 
         {/* In Office / Present */}
@@ -389,6 +409,8 @@ export function BranchTeamClient({
           <p className="text-xs text-[#66736A] mt-1 max-w-sm mx-auto">
             {searchQuery || selectedProduct !== "ALL" || selectedStatus !== "ALL"
               ? "No staff members matched your current filter criteria. Try resetting filters."
+              : scopeType === "DEPARTMENT"
+              ? "No employees are currently assigned to this department."
               : "No employees are currently assigned to this branch."}
           </p>
         </div>
@@ -423,16 +445,23 @@ export function BranchTeamClient({
                       </div>
                     </div>
 
-                    {/* Product Pill */}
-                    {staff.product ? (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EDF7F0] text-[#087443] font-semibold border border-[#A6F4C5] whitespace-nowrap">
-                        {staff.product.name}
-                      </span>
-                    ) : (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F7F9F8] text-[#66736A] border border-[#E4EAE5] whitespace-nowrap">
-                        Operations
-                      </span>
-                    )}
+                    {/* Product & Branch Pills */}
+                    <div className="flex flex-col items-end gap-1">
+                      {staff.branch && scopeType === "DEPARTMENT" && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F7F9F8] text-[#17231C] font-semibold border border-[#E4EAE5] whitespace-nowrap">
+                          {staff.branch.name}
+                        </span>
+                      )}
+                      {staff.product ? (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EDF7F0] text-[#087443] font-semibold border border-[#A6F4C5] whitespace-nowrap">
+                          {staff.product.name}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F7F9F8] text-[#66736A] border border-[#E4EAE5] whitespace-nowrap">
+                          Operations
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Designation */}
@@ -499,6 +528,7 @@ export function BranchTeamClient({
                 <tr className="border-b border-[#E4EAE5] bg-[#F7F9F8] text-[11px] font-bold text-[#66736A] uppercase tracking-wider">
                   <th className="py-3 px-4">Employee</th>
                   <th className="py-3 px-4">Designation</th>
+                  {scopeType === "DEPARTMENT" && <th className="py-3 px-4">Branch</th>}
                   <th className="py-3 px-4">Product Line</th>
                   <th className="py-3 px-4">Contact</th>
                   <th className="py-3 px-4">Today&apos;s Status</th>
@@ -520,6 +550,11 @@ export function BranchTeamClient({
                       <td className="py-3 px-4 text-[#17231C] font-medium">
                         {staff.designation.title}
                       </td>
+                      {scopeType === "DEPARTMENT" && (
+                        <td className="py-3 px-4 text-[#17231C] font-medium">
+                          {staff.branch?.name || "Head Office"}
+                        </td>
+                      )}
                       <td className="py-3 px-4">
                         {staff.product ? (
                           <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EDF7F0] text-[#087443] font-semibold border border-[#A6F4C5]">
