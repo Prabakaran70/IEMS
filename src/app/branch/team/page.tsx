@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/layout/app-shell";
-import { RoleLevel, LeaveStatus, OnDutyStatus } from "@prisma/client";
+import { RoleLevel, LeaveStatus, OnDutyStatus, Prisma } from "@prisma/client";
 import { isDepartmentManager } from "@/lib/rbac";
 import {
   BranchTeamClient,
@@ -35,22 +35,48 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
   if (isDeptMgr) {
     // 1. Department Manager (e.g. Admin Manager, IT Manager, HR Manager, Operations Manager)
     scopeType = "DEPARTMENT";
-    selectedDepartmentId = user.departmentId || null;
 
-    if (!selectedDepartmentId && user.id) {
-      // Look up current user from database to ensure freshest departmentId
-      const dbUser = await prisma.user.findUnique({
+    // Look up current user from database to ensure freshest departmentId and managedDepartment
+    let dbUser = null;
+    if (user.id) {
+      dbUser = await prisma.user.findUnique({
         where: { id: user.id },
-        include: { department: true, managedDepartment: true },
+        include: { department: true, managedDepartment: true, designation: true },
       });
-      selectedDepartmentId = dbUser?.departmentId ?? dbUser?.managedDepartment?.id ?? null;
-      if (dbUser?.department || dbUser?.managedDepartment) {
-        const dept = dbUser.department ?? dbUser.managedDepartment;
-        departmentInfo = {
-          id: dept!.id,
-          name: dept!.name,
-          headName: user.name || "Manager",
-        };
+    }
+
+    selectedDepartmentId =
+      dbUser?.departmentId ??
+      dbUser?.managedDepartment?.id ??
+      user.departmentId ??
+      null;
+
+    // Smart fallback: If department is still not linked, infer from designation
+    if (!selectedDepartmentId) {
+      const desTitle = (dbUser?.designation?.title || user.designationTitle || "").toLowerCase();
+      let deptQuery: Prisma.DepartmentWhereInput | null = null;
+      if (desTitle.includes("hr") || desTitle.includes("human resources")) {
+        deptQuery = { OR: [{ code: { equals: "HR", mode: "insensitive" } }, { name: { contains: "Human Resources", mode: "insensitive" } }] };
+      } else if (desTitle.includes("it") || desTitle.includes("information technology")) {
+        deptQuery = { OR: [{ code: { equals: "IT", mode: "insensitive" } }, { name: { contains: "Information Technology", mode: "insensitive" } }] };
+      } else if (desTitle.includes("admin")) {
+        deptQuery = { OR: [{ code: { equals: "ADMIN", mode: "insensitive" } }, { name: { contains: "Administration", mode: "insensitive" } }] };
+      } else if (desTitle.includes("operation")) {
+        deptQuery = { OR: [{ code: { equals: "OPS", mode: "insensitive" } }, { name: { contains: "Operation", mode: "insensitive" } }] };
+      }
+      if (deptQuery) {
+        const matchedDept = await prisma.department.findFirst({
+          where: deptQuery,
+          include: { departmentHead: true },
+        });
+        if (matchedDept) {
+          selectedDepartmentId = matchedDept.id;
+          departmentInfo = {
+            id: matchedDept.id,
+            name: matchedDept.name,
+            headName: (matchedDept as any).departmentHead?.name || user.name || "Manager",
+          };
+        }
       }
     }
 
