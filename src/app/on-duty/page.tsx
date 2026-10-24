@@ -8,7 +8,7 @@ import { OnDutyClient } from "./on-duty-client";
 import { MovementLogItem } from "@/components/on-duty/movement-history";
 
 export const metadata = {
-  title: "On-Duty Dispatch & Movement Register | RupeeRupee HRMS",
+  title: "On-Duty Dispatch & Movement Register | RupeeApex HRMS",
 };
 
 export default async function OnDutyPage() {

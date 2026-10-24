@@ -13,6 +13,8 @@ import {
   Lock,
   ArrowRightLeft,
   Building2,
+  GitBranch,
+  ShieldCheck,
   ToggleLeft,
   ToggleRight,
   User,
@@ -42,6 +44,7 @@ interface DesignationOption {
   id: string;
   title: string;
   roleLevel: RoleLevel;
+  departmentId?: string | null;
 }
 
 interface ClusterOption {
@@ -171,6 +174,112 @@ const roleBadgeColors: Record<RoleLevel, string> = {
   [RoleLevel.BRANCH_STAFF]: "bg-neutral-100 text-neutral-700 border-neutral-200",
 };
 
+function getRoleForDesignation(
+  designationTitle: string,
+  rolesList: AppRoleOption[]
+): string {
+  const title = (designationTitle || "").toLowerCase().trim();
+  if (!title) return "";
+
+  // 1. Exact match by designation title
+  const exact = rolesList.find(
+    (role) => role.name.toLowerCase().trim() === title
+  );
+  if (exact) return exact.id;
+
+  // 2. Exact match for HR Manager / HR Recruiter
+  if (title.includes("hr manager")) {
+    const hr = rolesList.find((role) => role.name.toLowerCase().includes("hr manager"));
+    if (hr) return hr.id;
+  }
+  if (title.includes("recruiter")) {
+    const hr = rolesList.find((role) => role.name.toLowerCase().includes("recruiter"));
+    if (hr) return hr.id;
+  }
+
+  // 3. Fuzzy match
+  const fuzzy = rolesList.find(
+    (role) =>
+      role.name.toLowerCase().includes(title) ||
+      title.includes(role.name.toLowerCase())
+  );
+  if (fuzzy) return fuzzy.id;
+
+  return "";
+}
+
+function getPermissionSummary(
+  appRoleId: string,
+  rolesList: AppRoleOption[],
+  designationTitle: string
+) {
+  const role = rolesList.find((r) => r.id === appRoleId);
+  if (!role) {
+    return {
+      badge: "Standard Staff Access",
+      desc: `Standard employee self-service portal. To configure custom privileges for this role, go to Roles & Access.`,
+      badgeColor: "bg-neutral-100 text-neutral-800 border-neutral-300",
+      boxColor: "bg-neutral-50 border-neutral-200",
+    };
+  }
+
+  // Derive summary directly from actual database permission flags
+  const perms: string[] = [];
+  if (role.canCreateEmployees || role.canEditEmployees) perms.push("Directory Management");
+  if (role.canManageDepartments) perms.push("Departments");
+  if (role.canManageRoles) perms.push("Roles & Permissions");
+  if (role.canApproveLeaves) perms.push("Leave Approval");
+  if (role.canApproveOnDuty) perms.push("Outdoor Duty");
+  if (role.canViewReports) perms.push("Reports");
+  if (role.canManageInventory || role.canApproveL1Assets) perms.push("Asset Authority");
+
+  const permText =
+    perms.length > 0
+      ? `Authorized capabilities: ${perms.join(" • ")}.`
+      : role.description || "Custom permissions configured in Roles & Access.";
+
+  return {
+    badge: `${role.name} Access`,
+    desc: permText,
+    badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300",
+    boxColor: "bg-emerald-50/70 border-emerald-200",
+  };
+}
+
+function getDepartmentDesignations(
+  deptId: string | undefined | null,
+  deptCodeOrName: string,
+  allDes: DesignationOption[]
+) {
+  if (deptId) {
+    const primary = allDes.filter((x) => x.departmentId === deptId);
+    if (primary.length > 0) {
+      const secondary = allDes.filter((x) => x.departmentId !== deptId);
+      return { primary, secondary };
+    }
+  }
+
+  const d = (deptCodeOrName || "").toLowerCase();
+  let filterFn: (x: DesignationOption) => boolean = () => true;
+
+  if (d.includes("hr") || d.includes("human resources")) {
+    filterFn = (x) => x.title.toLowerCase().includes("hr");
+  } else if (d.includes("it") || d.includes("information technology")) {
+    filterFn = (x) => x.title.toLowerCase().includes("it") || x.title.toLowerCase().includes("system");
+  } else if (d.includes("fin") || d.includes("finance") || d.includes("account")) {
+    filterFn = (x) => x.title.toLowerCase().includes("fin") || x.title.toLowerCase().includes("account");
+  } else if (d.includes("admin")) {
+    filterFn = (x) => x.title.toLowerCase().includes("admin");
+  } else if (d.includes("ops") || d.includes("operation")) {
+    filterFn = (x) => x.title.toLowerCase().includes("operation");
+  }
+
+  const primary = allDes.filter(filterFn);
+  const secondary = allDes.filter((x) => !filterFn(x));
+
+  return { primary, secondary };
+}
+
 export function EmployeesClient({
   employees,
   designations,
@@ -245,7 +354,7 @@ export function EmployeesClient({
     rfidCardNumber: string;
     jobTitle: string;
     reportingManager: string;
-    workLocation: string;
+    workLocation: "HEAD_OFFICE" | "BRANCH";
 
     // iv) Compensation, Payroll
     basePay: string;
@@ -274,7 +383,7 @@ export function EmployeesClient({
     email: "",
     phone: "",
     password: "Password123!",
-    departmentId: "",
+    departmentId: departments[0]?.id || "",
     designationId: designations[0]?.id || "",
     appRoleId: "",
     branchId: "",
@@ -302,7 +411,7 @@ export function EmployeesClient({
     rfidCardNumber: `RFID-${Math.floor(100000 + Math.random() * 900000)}`,
     jobTitle: "",
     reportingManager: "",
-    workLocation: "Assigned Branch Office",
+    workLocation: "HEAD_OFFICE",
 
     basePay: "",
     allowance: "",
@@ -335,6 +444,7 @@ export function EmployeesClient({
     departmentId: string;
     designationId: string;
     appRoleId: string;
+    workLocation: "HEAD_OFFICE" | "BRANCH";
     branchId: string;
     clusterId: string;
     productId: string;
@@ -346,6 +456,7 @@ export function EmployeesClient({
     departmentId: "",
     designationId: "",
     appRoleId: "",
+    workLocation: "HEAD_OFFICE",
     branchId: "",
     clusterId: "",
     productId: "",
@@ -566,17 +677,24 @@ export function EmployeesClient({
 
   // Open Onboard Slide-over
   const handleOpenOnboard = () => {
-    const defaultDes = designations[0]?.id || "";
+    const defaultDept = departments[0]?.id || "";
+    const deptObj = departments.find((d) => d.id === defaultDept);
+    const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
+    const defaultDes = desList.primary[0]?.id || designations[0]?.id || "";
+    const defaultDesObj = designations.find((d) => d.id === defaultDes);
+    const suggestedRole = getRoleForDesignation(defaultDesObj?.title || "", appRoles);
+
     setOnboardForm({
       name: "",
       employeeId: nextSuggestedEmpId,
       email: "",
       phone: "",
       password: "Password123!",
-      departmentId: "",
+      departmentId: defaultDept,
       designationId: defaultDes,
-      appRoleId: "",
-      branchId: allBranches[0]?.id || "",
+      appRoleId: suggestedRole,
+      workLocation: "HEAD_OFFICE",
+      branchId: "",
       clusterId: clusters[0]?.id || "",
       productId: "",
       status: UserStatus.ACTIVE,
@@ -601,7 +719,6 @@ export function EmployeesClient({
       rfidCardNumber: `RFID-${Math.floor(100000 + Math.random() * 900000)}`,
       jobTitle: "",
       reportingManager: "",
-      workLocation: "Assigned Branch Office",
 
       basePay: "",
       allowance: "",
@@ -632,13 +749,15 @@ export function EmployeesClient({
   // Open Edit / Transfer Modal
   const handleOpenEdit = (emp: EmployeeItem) => {
     setEditingEmployee(emp);
+    const empLocation: "HEAD_OFFICE" | "BRANCH" = emp.branchId ? "BRANCH" : "HEAD_OFFICE";
     setEditForm({
       name: emp.name,
       email: emp.email,
       phone: emp.phone || "",
-      departmentId: emp.departmentId || "",
+      departmentId: emp.departmentId || emp.department?.id || "",
       designationId: emp.designationId,
-      appRoleId: emp.appRoleId || "",
+      appRoleId: emp.appRoleId || emp.appRole?.id || "",
+      workLocation: empLocation,
       branchId: emp.branchId || allBranches[0]?.id || "",
       clusterId: emp.managedCluster?.id || emp.branch?.clusterId || clusters[0]?.id || "",
       productId: emp.productId || "",
@@ -677,9 +796,12 @@ export function EmployeesClient({
       return;
     }
 
-    // Validate that a department is selected
-    if (!onboardForm.departmentId || onboardForm.departmentId.trim() === "") {
-      errors.departmentId = "Department is required";
+    // Validate that a department is selected IF HEAD_OFFICE
+    if (
+      onboardForm.workLocation === "HEAD_OFFICE" &&
+      (!onboardForm.departmentId || onboardForm.departmentId.trim() === "")
+    ) {
+      errors.departmentId = "Corporate Department is required for Head Office staff";
       setOnboardStep(3);
       setOnboardErrors(errors);
       return;
@@ -692,18 +814,18 @@ export function EmployeesClient({
       return;
     }
 
-    if (
-      (onboardRoleLevel === RoleLevel.BRANCH_MANAGER ||
-        onboardRoleLevel === RoleLevel.BRANCH_STAFF) &&
-      !onboardForm.branchId
-    ) {
+    if (onboardForm.workLocation === "BRANCH" && !onboardForm.branchId) {
       errors.branchId = "Branch assignment is required for branch personnel";
       setOnboardStep(3);
       setOnboardErrors(errors);
       return;
     }
 
-    if (onboardRoleLevel === RoleLevel.CLUSTER_MANAGER && !onboardForm.clusterId) {
+    if (
+      onboardForm.workLocation === "BRANCH" &&
+      onboardRoleLevel === RoleLevel.CLUSTER_MANAGER &&
+      !onboardForm.clusterId
+    ) {
       errors.clusterId = "Cluster assignment is required for cluster managers";
       setOnboardStep(3);
       setOnboardErrors(errors);
@@ -713,6 +835,9 @@ export function EmployeesClient({
     startTransition(async () => {
       const payload = {
         ...onboardForm,
+        branchId: onboardForm.workLocation === "HEAD_OFFICE" ? null : onboardForm.branchId || null,
+        departmentId: onboardForm.workLocation === "HEAD_OFFICE" ? onboardForm.departmentId : null,
+        productId: onboardForm.workLocation === "BRANCH" ? onboardForm.productId : null,
         password: useDefaultPassword ? "Password123!" : onboardForm.password,
       };
 
@@ -756,6 +881,9 @@ export function EmployeesClient({
       const payload = {
         id: editingEmployee.id,
         ...editForm,
+        branchId: editForm.workLocation === "HEAD_OFFICE" ? null : editForm.branchId || null,
+        departmentId: editForm.workLocation === "HEAD_OFFICE" ? editForm.departmentId : null,
+        productId: editForm.workLocation === "BRANCH" ? editForm.productId : null,
       };
 
       const res = await updateEmployeeAction(payload);
@@ -1652,250 +1780,385 @@ export function EmployeesClient({
                 </div>
               </div>
 
-              {/* Department, Designation & System Role */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div>
-                  <label
-                    htmlFor="onboard-department"
-                    className="block text-xs font-semibold text-neutral-700 mb-1"
-                  >
-                    Department / Branch Unit <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    id="onboard-department"
-                    name="departmentId"
-                    value={onboardForm.departmentId}
-                    onChange={(e) => {
-                      setOnboardForm({
-                        ...onboardForm,
-                        departmentId: e.target.value,
-                      });
-                      if (onboardErrors.departmentId) {
-                        setOnboardErrors((prev) => {
-                          const copy = { ...prev };
-                          delete copy.departmentId;
-                          return copy;
-                        });
-                      }
+              {/* Work Location Toggle Buttons */}
+              <div>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  Work Location & Organizational Placement <span className="text-red-500">*</span>
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const deptId = onboardForm.departmentId || departments[0]?.id || "";
+                      const deptObj = departments.find((d) => d.id === deptId);
+                      const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
+                      const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
+                      const newDesObj = designations.find((d) => d.id === newDesId);
+                      const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
+
+                      setOnboardForm((prev) => ({
+                        ...prev,
+                        workLocation: "HEAD_OFFICE",
+                        branchId: "",
+                        departmentId: deptId,
+                        designationId: newDesId,
+                        appRoleId: suggestedRole,
+                      }));
                     }}
-                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                    required
+                    className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
+                      onboardForm.workLocation === "HEAD_OFFICE"
+                        ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
+                        : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
+                    }`}
                   >
-                    <option value="">Select Department</option>
-                    {departmentSelectOptions.map((opt) => (
-                      <option key={opt.label} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  {onboardErrors.departmentId && (
-                    <p className="text-[11px] text-red-600 mt-1">
-                      {onboardErrors.departmentId}
-                    </p>
-                  )}
-                </div>
+                    <Building2 className="w-3.5 h-3.5" />
+                    Head Office (HQ Desk)
+                  </button>
 
-                <div>
-                  <label
-                    htmlFor="onboard-designation"
-                    className="block text-xs font-semibold text-neutral-700 mb-1"
-                  >
-                    Designation <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    id="onboard-designation"
-                    name="designationId"
-                    value={onboardForm.designationId}
-                    onChange={(e) =>
-                      setOnboardForm({
-                        ...onboardForm,
-                        designationId: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                    required
-                  >
-                    {designations.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.title} ({d.roleLevel})
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[11px] text-neutral-500 font-mono mt-0.5">
-                    Role: <strong className="text-neutral-900">{onboardRoleLevel}</strong>
-                  </p>
-                  {onboardErrors.designationId && (
-                    <p className="text-[11px] text-red-600 mt-1">
-                      {onboardErrors.designationId}
-                    </p>
-                  )}
-                </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const branchDesList = designations.filter((d) => !d.departmentId);
+                      const branchDes = (branchDesList.length > 0 ? branchDesList : designations).find(
+                        (d) => d.roleLevel === RoleLevel.BRANCH_STAFF && !d.title.toLowerCase().includes("hr") && !d.title.toLowerCase().includes("admin")
+                      );
+                      const newDesId = branchDes?.id || branchDesList[0]?.id || designations[0]?.id || "";
+                      const newDesObj = designations.find((d) => d.id === newDesId);
+                      const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
 
-                <div>
-                  <label
-                    htmlFor="onboard-app-role"
-                    className="block text-xs font-semibold text-neutral-700 mb-1"
+                      setOnboardForm((prev) => ({
+                        ...prev,
+                        workLocation: "BRANCH",
+                        branchId: prev.branchId || allBranches[0]?.id || "",
+                        departmentId: "",
+                        designationId: newDesId,
+                        appRoleId: suggestedRole,
+                      }));
+                    }}
+                    className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
+                      onboardForm.workLocation === "BRANCH"
+                        ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
+                        : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
+                    }`}
                   >
-                    Role & Access (Permissions)
-                  </label>
-                  <select
-                    id="onboard-app-role"
-                    name="appRoleId"
-                    value={onboardForm.appRoleId}
-                    onChange={(e) =>
-                      setOnboardForm({
-                        ...onboardForm,
-                        appRoleId: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                  >
-                    <option value="">-- Inherit default by designation --</option>
-                    {appRoles.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[11px] text-neutral-500 font-mono mt-0.5">
-                    Assign granular permissions from Roles & Access.
-                  </p>
+                    <GitBranch className="w-3.5 h-3.5" />
+                    Regional Branch
+                  </button>
                 </div>
               </div>
 
-              {/* Job Title & Work Location */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                    Job Title / Role Title
-                  </label>
-                  <input
-                    type="text"
-                    value={onboardForm.jobTitle}
-                    onChange={(e) =>
-                      setOnboardForm({ ...onboardForm, jobTitle: e.target.value })
-                    }
-                    placeholder="e.g. Senior Gold Loan Officer"
-                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                  />
-                </div>
+              {/* FLOW A: HEAD OFFICE */}
+              {onboardForm.workLocation === "HEAD_OFFICE" && (
+                <div className="space-y-3 pt-1">
+                  <div className="grid grid-cols-2 gap-3">
+                    {/* Department */}
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                        Corporate Department <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={onboardForm.departmentId}
+                        onChange={(e) => {
+                          const newDeptId = e.target.value;
+                          const deptObj = departments.find((d) => d.id === newDeptId);
+                          const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
+                          const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
+                          const newDesObj = designations.find((d) => d.id === newDesId);
+                          const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
 
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                    Work Location
-                  </label>
-                  <select
-                    value={onboardForm.workLocation}
-                    onChange={(e) =>
-                      setOnboardForm({ ...onboardForm, workLocation: e.target.value })
-                    }
-                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                  >
-                    <option value="Assigned Branch Office">Assigned Branch Office</option>
-                    <option value="Head Office (Chennai HQ)">Head Office (Chennai HQ)</option>
-                    <option value="Regional Cluster Hub">Regional Cluster Hub</option>
-                    <option value="Field / Mobile">Field / Mobile</option>
-                    <option value="Hybrid / Remote">Hybrid / Remote</option>
-                  </select>
-                </div>
-              </div>
+                          setOnboardForm({
+                            ...onboardForm,
+                            departmentId: newDeptId,
+                            designationId: newDesId,
+                            appRoleId: suggestedRole,
+                          });
+                        }}
+                        className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
+                        required
+                      >
+                        <option value="">-- Select Department --</option>
+                        {departments.map((dep) => (
+                          <option key={dep.id} value={dep.id}>
+                            {dep.name} ({dep.code})
+                          </option>
+                        ))}
+                      </select>
+                      {onboardErrors.departmentId && (
+                        <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.departmentId}</p>
+                      )}
+                    </div>
 
-              {/* Branch Selection: Visible & required ONLY IF roleLevel is BRANCH_MANAGER or BRANCH_STAFF */}
-              {(onboardRoleLevel === RoleLevel.BRANCH_MANAGER ||
-                onboardRoleLevel === RoleLevel.BRANCH_STAFF) && (
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                    Stationed Branch <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={onboardForm.branchId}
-                    onChange={(e) =>
-                      setOnboardForm({
-                        ...onboardForm,
-                        branchId: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                    required
-                  >
-                    <option value="">-- Select Assigned Branch --</option>
-                    {allBranches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.code} - {b.name} ({b.clusterName})
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[11px] text-neutral-500 font-mono mt-1">
-                    Required for Branch Managers and Branch Staff personnel.
-                  </p>
-                  {onboardErrors.branchId && (
-                    <p className="text-[11px] text-red-600 mt-1">
-                      {onboardErrors.branchId}
-                    </p>
-                  )}
+                    {/* Designation */}
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                        Official Designation <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={onboardForm.designationId}
+                        onChange={(e) => {
+                          const newDesId = e.target.value;
+                          const newDesObj = designations.find((d) => d.id === newDesId);
+                          const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
+
+                          setOnboardForm({
+                            ...onboardForm,
+                            designationId: newDesId,
+                            appRoleId: suggestedRole,
+                          });
+                        }}
+                        className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
+                        required
+                      >
+                        {(() => {
+                          const currentDept = departments.find((d) => d.id === onboardForm.departmentId);
+                          const { primary, secondary } = getDepartmentDesignations(
+                            currentDept?.id,
+                            currentDept?.code || currentDept?.name || "",
+                            designations
+                          );
+
+                          return (
+                            <>
+                              {primary.length > 0 && (
+                                <optgroup label={`${currentDept?.name || "Department"} Roles`}>
+                                  {primary.map((d) => (
+                                    <option key={d.id} value={d.id}>
+                                      {d.title}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              )}
+                              {secondary.length > 0 && (
+                                <optgroup label="Other Corporate Designations">
+                                  {secondary.map((d) => (
+                                    <option key={d.id} value={d.id}>
+                                      {d.title}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </select>
+                      {onboardErrors.designationId && (
+                        <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.designationId}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Role & Access (Permissions) */}
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      System Role & Access (Permissions)
+                    </label>
+                    <select
+                      value={onboardForm.appRoleId}
+                      onChange={(e) =>
+                        setOnboardForm({ ...onboardForm, appRoleId: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
+                    >
+                      <option value="">-- Inherit default permissions by designation --</option>
+                      {appRoles.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Plain-English Permission Explanation Banner */}
+                  {(() => {
+                    const perm = getPermissionSummary(
+                      onboardForm.appRoleId,
+                      appRoles,
+                      selectedOnboardDesignation?.title || ""
+                    );
+                    return (
+                      <div className={`p-2.5 rounded-md border flex items-start gap-2.5 ${perm.boxColor}`}>
+                        <ShieldCheck className="w-4 h-4 text-neutral-700 shrink-0 mt-0.5" />
+                        <div className="text-xs">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-neutral-900">Configured Access:</span>
+                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${perm.badgeColor}`}>
+                              {perm.badge}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
+                            {perm.desc}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
-              {/* Cluster Selection: Visible & required ONLY IF roleLevel is CLUSTER_MANAGER */}
-              {onboardRoleLevel === RoleLevel.CLUSTER_MANAGER && (
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                    Assigned Cluster <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={onboardForm.clusterId}
-                    onChange={(e) =>
-                      setOnboardForm({
-                        ...onboardForm,
-                        clusterId: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                    required
-                  >
-                    <option value="">-- Select Regional Cluster --</option>
-                    {clusters.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  {onboardErrors.clusterId && (
-                    <p className="text-[11px] text-red-600 mt-1">
-                      {onboardErrors.clusterId}
-                    </p>
-                  )}
-                </div>
-              )}
+              {/* FLOW B: REGIONAL BRANCH */}
+              {onboardForm.workLocation === "BRANCH" && (
+                <div className="space-y-3 pt-1">
+                  <div className="grid grid-cols-2 gap-3">
+                    {/* Branch */}
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                        Assigned Branch <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={onboardForm.branchId}
+                        onChange={(e) =>
+                          setOnboardForm({ ...onboardForm, branchId: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
+                        required
+                      >
+                        <option value="">-- Select Branch --</option>
+                        {allBranches.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name} ({b.code})
+                          </option>
+                        ))}
+                      </select>
+                      {onboardErrors.branchId && (
+                        <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.branchId}</p>
+                      )}
+                    </div>
 
-              {/* Product Selection: Visible for branch staff */}
-              {onboardRoleLevel === RoleLevel.BRANCH_STAFF && (
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                    Assigned Line of Business / Product
-                  </label>
-                  <select
-                    value={onboardForm.productId}
-                    onChange={(e) =>
-                      setOnboardForm({
-                        ...onboardForm,
-                        productId: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                  >
-                    <option value="">-- General / Multi-Product --</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
+                    {/* Branch Designation */}
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                        Branch Designation <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={onboardForm.designationId}
+                        onChange={(e) => {
+                          const newDesId = e.target.value;
+                          const newDesObj = designations.find((d) => d.id === newDesId);
+                          const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
+
+                          setOnboardForm({
+                            ...onboardForm,
+                            designationId: newDesId,
+                            appRoleId: suggestedRole,
+                          });
+                        }}
+                        className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
+                        required
+                      >
+                        {(() => {
+                          const branchDesList = designations.filter((d) => !d.departmentId);
+                          const displayDes = branchDesList.length > 0 ? branchDesList : designations;
+                          return displayDes.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.title}
+                            </option>
+                          ));
+                        })()}
+                      </select>
+                      {onboardErrors.designationId && (
+                        <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.designationId}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* If Cluster Manager: cluster selector */}
+                  {onboardRoleLevel === RoleLevel.CLUSTER_MANAGER && (
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                        Managed Cluster <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={onboardForm.clusterId}
+                        onChange={(e) =>
+                          setOnboardForm({ ...onboardForm, clusterId: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
+                        required
+                      >
+                        <option value="">-- Select Managed Cluster --</option>
+                        {clusters.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                      {onboardErrors.clusterId && (
+                        <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.clusterId}</p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Product Line */}
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Product Line (Optional)
+                    </label>
+                    <select
+                      value={onboardForm.productId}
+                      onChange={(e) =>
+                        setOnboardForm({ ...onboardForm, productId: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
+                    >
+                      <option value="">-- None / General Staff --</option>
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Role & Access (Permissions) */}
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      System Role & Access (Permissions)
+                    </label>
+                    <select
+                      value={onboardForm.appRoleId}
+                      onChange={(e) =>
+                        setOnboardForm({ ...onboardForm, appRoleId: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
+                    >
+                      <option value="">-- Inherit default by designation --</option>
+                      {appRoles.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Permission summary banner */}
+                  {(() => {
+                    const perm = getPermissionSummary(
+                      onboardForm.appRoleId,
+                      appRoles,
+                      selectedOnboardDesignation?.title || ""
+                    );
+                    return (
+                      <div className={`p-2.5 rounded-md border flex items-start gap-2.5 ${perm.boxColor}`}>
+                        <ShieldCheck className="w-4 h-4 text-neutral-700 shrink-0 mt-0.5" />
+                        <div className="text-xs">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-neutral-900">Configured Access:</span>
+                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${perm.badgeColor}`}>
+                              {perm.badge}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
+                            {perm.desc}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
               {/* Reporting Manager & Status */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 pt-1">
                 <div>
                   <label className="block text-xs font-semibold text-neutral-700 mb-1">
                     Reporting Manager
@@ -2587,119 +2850,391 @@ export function EmployeesClient({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Department
-              </label>
-              <select
-                value={editForm.departmentId}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, departmentId: e.target.value })
-                }
-                className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-              >
-                <option value="">-- None / HQ --</option>
-                {departmentSelectOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Designation
-              </label>
-              <select
-                value={editForm.designationId}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, designationId: e.target.value })
-                }
-                className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-              >
-                {designations.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.title} ({d.roleLevel})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
+          {/* Work Location Toggle */}
           <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Role & Access (Permissions)
+            <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              Work Location & Placement
             </label>
-            <select
-              value={editForm.appRoleId}
-              onChange={(e) =>
-                setEditForm({ ...editForm, appRoleId: e.target.value })
-              }
-              className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-            >
-              <option value="">-- Inherit default permissions by designation --</option>
-              {appRoles.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-            <p className="text-[11px] text-neutral-500 font-mono mt-0.5">
-              Assign an App Role configured under Roles & Access to grant permissions.
-            </p>
-          </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const defaultDept = editForm.departmentId || departments[0]?.id || "";
+                  const deptObj = departments.find((d) => d.id === defaultDept);
+                  const desList = getDepartmentDesignations(
+                    deptObj?.id,
+                    deptObj?.code || deptObj?.name || "",
+                    designations
+                  );
+                  const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
+                  const newDesObj = designations.find((d) => d.id === newDesId);
+                  const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
 
-          {/* Transfer Branch Section */}
-          <div className="p-3 bg-neutral-50 rounded-md border border-neutral-200 space-y-2">
-            <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-neutral-600" />
-              Branch Assignment & Personnel Transfer
-            </span>
-            <select
-              value={editForm.branchId}
-              onChange={(e) =>
-                setEditForm({ ...editForm, branchId: e.target.value })
-              }
-              className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-            >
-              <option value="">-- HQ / None --</option>
-              {allBranches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.code} - {b.name} ({b.clusterName})
-                </option>
-              ))}
-            </select>
-            <p className="text-[11px] text-neutral-500 font-mono">
-              Transferring branch reassigns location membership immediately. Historical attendance records and leaves remain strictly preserved.
-            </p>
-            {editErrors.branchId && (
-              <p className="text-[11px] text-red-600 mt-1">
-                {editErrors.branchId}
-              </p>
-            )}
-          </div>
-
-          {/* Line of Business */}
-          {editRoleLevel === RoleLevel.BRANCH_STAFF && (
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Product Line
-              </label>
-              <select
-                value={editForm.productId}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, productId: e.target.value })
-                }
-                className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  setEditForm((prev) => ({
+                    ...prev,
+                    workLocation: "HEAD_OFFICE",
+                    departmentId: defaultDept,
+                    branchId: "",
+                    designationId: newDesId,
+                    appRoleId: suggestedRole,
+                  }));
+                }}
+                className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
+                  editForm.workLocation === "HEAD_OFFICE"
+                    ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
+                    : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
+                }`}
               >
-                <option value="">-- None / General --</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+                <Building2 className="w-3.5 h-3.5" />
+                Head Office (HQ Desk)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const branchDesList = designations.filter((d) => !d.departmentId);
+                  const branchDes = (branchDesList.length > 0 ? branchDesList : designations).find(
+                    (d) =>
+                      d.roleLevel === RoleLevel.BRANCH_STAFF &&
+                      !d.title.toLowerCase().includes("hr") &&
+                      !d.title.toLowerCase().includes("admin")
+                  );
+                  const newDesId = branchDes?.id || branchDesList[0]?.id || designations[0]?.id || "";
+                  const newDesObj = designations.find((d) => d.id === newDesId);
+                  const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
+
+                  setEditForm((prev) => ({
+                    ...prev,
+                    workLocation: "BRANCH",
+                    branchId: prev.branchId || allBranches[0]?.id || "",
+                    departmentId: "",
+                    designationId: newDesId,
+                    appRoleId: suggestedRole,
+                  }));
+                }}
+                className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
+                  editForm.workLocation === "BRANCH"
+                    ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
+                    : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
+                }`}
+              >
+                <GitBranch className="w-3.5 h-3.5" />
+                Regional Branch
+              </button>
+            </div>
+          </div>
+
+          {/* FLOW A: HEAD OFFICE */}
+          {editForm.workLocation === "HEAD_OFFICE" && (
+            <div className="space-y-3 pt-1">
+              <div className="grid grid-cols-2 gap-3">
+                {/* Department */}
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Corporate Department <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={editForm.departmentId}
+                    onChange={(e) => {
+                      const newDeptId = e.target.value;
+                      const deptObj = departments.find((d) => d.id === newDeptId);
+                      const desList = getDepartmentDesignations(
+                        deptObj?.id,
+                        deptObj?.code || deptObj?.name || "",
+                        designations
+                      );
+                      const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
+                      const newDesObj = designations.find((d) => d.id === newDesId);
+                      const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
+
+                      setEditForm({
+                        ...editForm,
+                        departmentId: newDeptId,
+                        designationId: newDesId,
+                        appRoleId: suggestedRole,
+                      });
+                    }}
+                    className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  >
+                    <option value="">-- Select Department --</option>
+                    {departments.map((dep) => (
+                      <option key={dep.id} value={dep.id}>
+                        {dep.name} ({dep.code})
+                      </option>
+                    ))}
+                  </select>
+                  {editErrors.departmentId && (
+                    <p className="text-[10px] text-red-600 mt-0.5">{editErrors.departmentId}</p>
+                  )}
+                </div>
+
+                {/* Designation */}
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Official Designation <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={editForm.designationId}
+                    onChange={(e) => {
+                      const newDesId = e.target.value;
+                      const newDesObj = designations.find((d) => d.id === newDesId);
+                      const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
+
+                      setEditForm({
+                        ...editForm,
+                        designationId: newDesId,
+                        appRoleId: suggestedRole,
+                      });
+                    }}
+                    className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  >
+                    {(() => {
+                      const currentDept = departments.find((d) => d.id === editForm.departmentId);
+                      const { primary, secondary } = getDepartmentDesignations(
+                        currentDept?.id,
+                        currentDept?.code || currentDept?.name || "",
+                        designations
+                      );
+
+                      return (
+                        <>
+                          {primary.length > 0 && (
+                            <optgroup label={`${currentDept?.name || "Department"} Roles`}>
+                              {primary.map((d) => (
+                                <option key={d.id} value={d.id}>
+                                  {d.title}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
+                          {secondary.length > 0 && (
+                            <optgroup label="Other Corporate Designations">
+                              {secondary.map((d) => (
+                                <option key={d.id} value={d.id}>
+                                  {d.title}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </select>
+                  {editErrors.designationId && (
+                    <p className="text-[10px] text-red-600 mt-0.5">{editErrors.designationId}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Role & Access (Permissions) */}
+              <div>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                  System Role & Access (Permissions)
+                </label>
+                <select
+                  value={editForm.appRoleId}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, appRoleId: e.target.value })
+                  }
+                  className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                >
+                  <option value="">-- Inherit default permissions by designation --</option>
+                  {appRoles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Permission summary banner */}
+              {(() => {
+                const perm = getPermissionSummary(
+                  editForm.appRoleId,
+                  appRoles,
+                  selectedEditDesignation?.title || ""
+                );
+                return (
+                  <div className={`p-2.5 rounded-md border flex items-start gap-2.5 ${perm.boxColor}`}>
+                    <ShieldCheck className="w-4 h-4 text-neutral-700 shrink-0 mt-0.5" />
+                    <div className="text-xs">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-neutral-900">Configured Access:</span>
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${perm.badgeColor}`}>
+                          {perm.badge}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
+                        {perm.desc}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* FLOW B: REGIONAL BRANCH */}
+          {editForm.workLocation === "BRANCH" && (
+            <div className="space-y-3 pt-1">
+              <div className="grid grid-cols-2 gap-3">
+                {/* Branch */}
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Assigned Branch <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={editForm.branchId}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, branchId: e.target.value })
+                    }
+                    className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  >
+                    <option value="">-- Select Branch --</option>
+                    {allBranches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({b.code})
+                      </option>
+                    ))}
+                  </select>
+                  {editErrors.branchId && (
+                    <p className="text-[10px] text-red-600 mt-0.5">{editErrors.branchId}</p>
+                  )}
+                </div>
+
+                {/* Branch Designation */}
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Branch Designation <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={editForm.designationId}
+                    onChange={(e) => {
+                      const newDesId = e.target.value;
+                      const newDesObj = designations.find((d) => d.id === newDesId);
+                      const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
+
+                      setEditForm({
+                        ...editForm,
+                        designationId: newDesId,
+                        appRoleId: suggestedRole,
+                      });
+                    }}
+                    className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  >
+                    {(() => {
+                      const branchDesList = designations.filter((d) => !d.departmentId);
+                      const displayDes = branchDesList.length > 0 ? branchDesList : designations;
+                      return displayDes.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.title}
+                        </option>
+                      ));
+                    })()}
+                  </select>
+                  {editErrors.designationId && (
+                    <p className="text-[10px] text-red-600 mt-0.5">{editErrors.designationId}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* If Cluster Manager: cluster selector */}
+              {editRoleLevel === RoleLevel.CLUSTER_MANAGER && (
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Managed Cluster <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={editForm.clusterId}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, clusterId: e.target.value })
+                    }
+                    className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  >
+                    <option value="">-- Select Managed Cluster --</option>
+                    {clusters.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  {editErrors.clusterId && (
+                    <p className="text-[10px] text-red-600 mt-0.5">{editErrors.clusterId}</p>
+                  )}
+                </div>
+              )}
+
+              {/* Product Line */}
+              <div>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                  Product Line (Optional)
+                </label>
+                <select
+                  value={editForm.productId}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, productId: e.target.value })
+                  }
+                  className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                >
+                  <option value="">-- None / General Staff --</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Role & Access (Permissions) */}
+              <div>
+                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                  System Role & Access (Permissions)
+                </label>
+                <select
+                  value={editForm.appRoleId}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, appRoleId: e.target.value })
+                  }
+                  className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                >
+                  <option value="">-- Inherit default by designation --</option>
+                  {appRoles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Permission summary banner */}
+              {(() => {
+                const perm = getPermissionSummary(
+                  editForm.appRoleId,
+                  appRoles,
+                  selectedEditDesignation?.title || ""
+                );
+                return (
+                  <div className={`p-2.5 rounded-md border flex items-start gap-2.5 ${perm.boxColor}`}>
+                    <ShieldCheck className="w-4 h-4 text-neutral-700 shrink-0 mt-0.5" />
+                    <div className="text-xs">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-neutral-900">Configured Access:</span>
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${perm.badgeColor}`}>
+                          {perm.badge}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
+                        {perm.desc}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
