@@ -76,6 +76,25 @@ export function AppShell({ user, children }: AppShellProps) {
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
+  const desktopNavRef = React.useRef<HTMLElement>(null);
+
+  // Preserve sidebar scroll position across route navigations
+  useEffect(() => {
+    const saved = sessionStorage.getItem("sidebar_scroll_pos");
+    if (saved && desktopNavRef.current) {
+      desktopNavRef.current.scrollTop = Number(saved);
+    } else if (desktopNavRef.current) {
+      const activeEl = desktopNavRef.current.querySelector<HTMLElement>('[data-active="true"]');
+      if (activeEl) {
+        activeEl.scrollIntoView({ block: "nearest", behavior: "auto" });
+      }
+    }
+  }, [pathname]);
+
+  const handleNavScroll = (e: React.UIEvent<HTMLElement>) => {
+    sessionStorage.setItem("sidebar_scroll_pos", String(e.currentTarget.scrollTop));
+  };
+
   const navSections: NavSection[] = [
     {
       title: "MAIN MENU",
@@ -410,6 +429,14 @@ export function AppShell({ user, children }: AppShellProps) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  scroll={false}
+                  data-active={isActive ? "true" : undefined}
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    if (desktopNavRef.current) {
+                      sessionStorage.setItem("sidebar_scroll_pos", String(desktopNavRef.current.scrollTop));
+                    }
+                  }}
                   title={isCollapsed && !isMobile ? item.name : undefined}
                   className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all ${
                     isActive
@@ -473,7 +500,11 @@ export function AppShell({ user, children }: AppShellProps) {
           </div>
 
           {/* Navigation Links List */}
-          <nav className="p-3 overflow-y-auto max-h-[calc(100vh-150px)]">
+          <nav
+            ref={desktopNavRef}
+            onScroll={handleNavScroll}
+            className="p-3 overflow-y-auto max-h-[calc(100vh-150px)]"
+          >
             {renderNavLinks()}
           </nav>
         </div>
