@@ -60,6 +60,43 @@ const createEmployeeSchema = z.object({
     .nullable()
     .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
   status: z.nativeEnum(UserStatus).default(UserStatus.ACTIVE),
+
+  // Extended Onboarding Profile Fields (Optional & Safe)
+  dob: z.string().optional().nullable(),
+  pob: z.string().optional().nullable(),
+  gender: z.string().optional().nullable(),
+  nationality: z.string().optional().nullable(),
+  governmentIdType: z.string().optional().nullable(),
+  governmentIdNumber: z.string().optional().nullable(),
+  profilePicUrl: z.string().optional().nullable(),
+  currentAddress: z.string().optional().nullable(),
+  permanentAddress: z.string().optional().nullable(),
+  personalEmail: z.string().optional().nullable(),
+  personalPhone: z.string().optional().nullable(),
+  emergencyContactName: z.string().optional().nullable(),
+  emergencyContactPhone: z.string().optional().nullable(),
+  emergencyRelationship: z.string().optional().nullable(),
+  rfidCardNumber: z.string().optional().nullable(),
+  jobTitle: z.string().optional().nullable(),
+  reportingManager: z.string().optional().nullable(),
+  basePay: z.string().optional().nullable(),
+  allowance: z.string().optional().nullable(),
+  bankName: z.string().optional().nullable(),
+  bankAccountNumber: z.string().optional().nullable(),
+  bankIfsc: z.string().optional().nullable(),
+  bankAccountHolder: z.string().optional().nullable(),
+  bankBranch: z.string().optional().nullable(),
+  educationDegree: z.string().optional().nullable(),
+  educationInstitution: z.string().optional().nullable(),
+  educationYear: z.string().optional().nullable(),
+  educationGrade: z.string().optional().nullable(),
+  pastCompany: z.string().optional().nullable(),
+  pastDesignation: z.string().optional().nullable(),
+  pastExperienceYears: z.string().optional().nullable(),
+  docResumeName: z.string().optional().nullable(),
+  docGovtIdName: z.string().optional().nullable(),
+  docEducationName: z.string().optional().nullable(),
+  docExperienceName: z.string().optional().nullable(),
 });
 
 const updateEmployeeSchema = z.object({
@@ -285,6 +322,62 @@ export async function createEmployeeAction(
             data: { branchManagerId: newUser.id },
           });
         }
+      }
+
+      // Safely persist extended onboarding details in system_settings if table exists
+      try {
+        const extendedProfile = {
+          dob: parsed.data.dob || null,
+          pob: parsed.data.pob || null,
+          gender: parsed.data.gender || null,
+          nationality: parsed.data.nationality || null,
+          governmentIdType: parsed.data.governmentIdType || null,
+          governmentIdNumber: parsed.data.governmentIdNumber || null,
+          profilePicUrl: parsed.data.profilePicUrl || null,
+          currentAddress: parsed.data.currentAddress || null,
+          permanentAddress: parsed.data.permanentAddress || null,
+          personalEmail: parsed.data.personalEmail || null,
+          personalPhone: parsed.data.personalPhone || null,
+          emergencyContactName: parsed.data.emergencyContactName || null,
+          emergencyContactPhone: parsed.data.emergencyContactPhone || null,
+          emergencyRelationship: parsed.data.emergencyRelationship || null,
+          rfidCardNumber: parsed.data.rfidCardNumber || null,
+          jobTitle: parsed.data.jobTitle || null,
+          reportingManager: parsed.data.reportingManager || null,
+          workLocation: parsed.data.workLocation || null,
+          basePay: parsed.data.basePay || null,
+          allowance: parsed.data.allowance || null,
+          bankName: parsed.data.bankName || null,
+          bankAccountNumber: parsed.data.bankAccountNumber || null,
+          bankIfsc: parsed.data.bankIfsc || null,
+          bankAccountHolder: parsed.data.bankAccountHolder || null,
+          bankBranch: parsed.data.bankBranch || null,
+          educationDegree: parsed.data.educationDegree || null,
+          educationInstitution: parsed.data.educationInstitution || null,
+          educationYear: parsed.data.educationYear || null,
+          educationGrade: parsed.data.educationGrade || null,
+          pastCompany: parsed.data.pastCompany || null,
+          pastDesignation: parsed.data.pastDesignation || null,
+          pastExperienceYears: parsed.data.pastExperienceYears || null,
+          docResumeName: parsed.data.docResumeName || null,
+          docGovtIdName: parsed.data.docGovtIdName || null,
+          docEducationName: parsed.data.docEducationName || null,
+          docExperienceName: parsed.data.docExperienceName || null,
+        };
+
+        await tx.systemSetting.upsert({
+          where: { key: `emp_profile_${newUser.id}` },
+          create: {
+            key: `emp_profile_${newUser.id}`,
+            category: "EMPLOYEE_PROFILE",
+            value: JSON.stringify(extendedProfile),
+          },
+          update: {
+            value: JSON.stringify(extendedProfile),
+          },
+        });
+      } catch {
+        // Fallback: core user creation proceeds without failure
       }
 
       return newUser;

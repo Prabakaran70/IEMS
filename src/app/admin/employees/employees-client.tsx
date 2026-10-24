@@ -4,142 +4,44 @@ import React, { useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RoleLevel, UserStatus } from "@prisma/client";
 import {
-  Users,
   Search,
-  Filter,
   Download,
   UserPlus,
-  Edit2,
   CheckCircle2,
   AlertCircle,
   Loader2,
   Lock,
   ArrowRightLeft,
-  Briefcase,
   Building2,
-  GitBranch,
-  Layers,
-  Phone,
-  Mail,
   ToggleLeft,
   ToggleRight,
-  ShieldCheck,
-  ChevronDown,
+  User,
+  Phone,
+  Briefcase,
+  DollarSign,
+  GraduationCap,
+  FileText,
+  Upload,
   ChevronRight,
-  Sliders,
+  ChevronLeft,
+  Camera,
+  Check,
+  X,
+  CreditCard,
+  MapPin,
+  Landmark,
 } from "lucide-react";
-import { SlideOver } from "@/components/ui/slide-over";
 import { Modal } from "@/components/ui/modal";
-import { toast } from "@/components/ui/toast";
 import {
   createEmployeeAction,
   updateEmployeeAction,
   toggleEmployeeStatusAction,
 } from "@/actions/employees";
 
-// Helper to get the exact AppRole configured for a designation in Roles & Access
-function getRoleForDesignation(
-  designationTitle: string,
-  rolesList: AppRoleOption[]
-): string {
-  const title = (designationTitle || "").toLowerCase().trim();
-  if (!title) return "";
-
-  // 1. Exact match by designation title
-  const exact = rolesList.find(
-    (role) => role.name.toLowerCase().trim() === title
-  );
-  if (exact) return exact.id;
-
-  // 2. Exact match for HR Manager
-  if (title === "hr manager") {
-    const hr = rolesList.find((role) => role.name.toLowerCase().trim() === "hr manager");
-    if (hr) return hr.id;
-  }
-
-  return ""; // Standard staff (Base Access)
-}
-
-// Helper to provide human-readable permission badge and explanation from actual DB permissions
-function getPermissionSummary(
-  appRoleId: string,
-  rolesList: AppRoleOption[],
-  designationTitle: string
-) {
-  const role = rolesList.find((r) => r.id === appRoleId);
-  if (!role) {
-    return {
-      badge: "Standard Staff Access",
-      desc: `Standard employee self-service portal. To configure custom privileges for this role, go to Roles & Access.`,
-      badgeColor: "bg-neutral-100 text-neutral-800 border-neutral-300",
-      boxColor: "bg-neutral-50 border-neutral-200",
-    };
-  }
-
-  // Derive summary directly from actual database permission flags
-  const perms: string[] = [];
-  if (role.canCreateEmployees || role.canEditEmployees) perms.push("Directory Management");
-  if (role.canManageDepartments) perms.push("Departments");
-  if (role.canManageRoles) perms.push("Roles & Permissions");
-  if (role.canApproveLeaves) perms.push("Leave Approval");
-  if (role.canApproveOnDuty) perms.push("Outdoor Duty");
-  if (role.canViewReports) perms.push("Reports");
-  if (role.canManageInventory || role.canApproveL1Assets) perms.push("Asset Authority");
-
-  const permText = perms.length > 0
-    ? `Authorized capabilities: ${perms.join(" • ")}.`
-    : role.description || "Custom permissions configured in Roles & Access.";
-
-  return {
-    badge: `${role.name} Access`,
-    desc: permText,
-    badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300",
-    boxColor: "bg-emerald-50/70 border-emerald-200",
-  };
-}
-
-// Categorize designations into primary (department-specific) and secondary designations
-function getDepartmentDesignations(
-  deptId: string | undefined | null,
-  deptCodeOrName: string,
-  allDes: DesignationOption[]
-) {
-  // If deptId is provided and matching designations exist linked in DB
-  if (deptId) {
-    const primary = allDes.filter((x) => x.departmentId === deptId);
-    if (primary.length > 0) {
-      const secondary = allDes.filter((x) => x.departmentId !== deptId);
-      return { primary, secondary };
-    }
-  }
-
-  // Fallback to name/code heuristic if departmentId is unassigned or empty
-  const d = (deptCodeOrName || "").toLowerCase();
-  let filterFn: (x: DesignationOption) => boolean = () => true;
-
-  if (d.includes("hr") || d.includes("human resources")) {
-    filterFn = (x) => x.title.toLowerCase().includes("hr");
-  } else if (d.includes("it") || d.includes("information technology")) {
-    filterFn = (x) => x.title.toLowerCase().includes("it") || x.title.toLowerCase().includes("system");
-  } else if (d.includes("fin") || d.includes("finance") || d.includes("account")) {
-    filterFn = (x) => x.title.toLowerCase().includes("fin") || x.title.toLowerCase().includes("account");
-  } else if (d.includes("admin")) {
-    filterFn = (x) => x.title.toLowerCase().includes("admin");
-  } else if (d.includes("ops") || d.includes("operation")) {
-    filterFn = (x) => x.title.toLowerCase().includes("operation");
-  }
-
-  const primary = allDes.filter(filterFn);
-  const secondary = allDes.filter((x) => !filterFn(x));
-
-  return { primary, secondary };
-}
-
 interface DesignationOption {
   id: string;
   title: string;
   roleLevel: RoleLevel;
-  departmentId?: string | null;
 }
 
 interface ClusterOption {
@@ -148,43 +50,12 @@ interface ClusterOption {
   branches: { id: string; name: string; code: string }[];
 }
 
-interface BranchOption {
-  id: string;
-  name: string;
-  code: string;
-  clusterId: string | null;
-  cluster?: {
-    id: string;
-    name: string;
-  } | null;
-}
-
 interface ProductOption {
   id: string;
   name: string;
 }
 
-interface AppRoleOption {
-  id: string;
-  name: string;
-  description: string | null;
-  canViewEmployees?: boolean;
-  canCreateEmployees?: boolean;
-  canEditEmployees?: boolean;
-  canDeleteEmployees?: boolean;
-  canViewBranches?: boolean;
-  canManageDepartments?: boolean;
-  canManageRoles?: boolean;
-  canViewAttendance?: boolean;
-  canApproveLeaves?: boolean;
-  canApproveOnDuty?: boolean;
-  canViewReports?: boolean;
-  canViewAssets?: boolean;
-  canApproveL1Assets?: boolean;
-  canManageInventory?: boolean;
-}
-
-interface DepartmentOption {
+export interface DepartmentOption {
   id: string;
   name: string;
   code: string;
@@ -236,18 +107,56 @@ interface EmployeeItem {
   } | null;
 }
 
+export interface AppRoleOption {
+  id: string;
+  name: string;
+  description: string | null;
+  canViewEmployees?: boolean;
+  canCreateEmployees?: boolean;
+  canEditEmployees?: boolean;
+  canDeleteEmployees?: boolean;
+  canViewBranches?: boolean;
+  canManageDepartments?: boolean;
+  canManageRoles?: boolean;
+  canViewAttendance?: boolean;
+  canApproveLeaves?: boolean;
+  canApproveOnDuty?: boolean;
+  canViewReports?: boolean;
+  canViewAssets?: boolean;
+  canApproveL1Assets?: boolean;
+  canManageInventory?: boolean;
+}
+
+export interface BranchOption {
+  id: string;
+  name: string;
+  code: string;
+  clusterId: string | null;
+  cluster?: {
+    id: string;
+    name: string;
+  } | null;
+}
+
 interface EmployeesClientProps {
   employees: EmployeeItem[];
   designations: DesignationOption[];
   clusters: ClusterOption[];
-  branches: BranchOption[];
+  branches?: BranchOption[];
   products: ProductOption[];
-  appRoles: AppRoleOption[];
+  appRoles?: AppRoleOption[];
   departments: DepartmentOption[];
   nextSuggestedEmpId: string;
   isSuperAdmin: boolean;
   canManageEmployees?: boolean;
 }
+
+const PREDEFINED_DEPARTMENTS = [
+  { label: "HR Department", code: "HR", nameMatcher: /human resources|hr/i },
+  { label: "Admin Department", code: "ADM", nameMatcher: /administration|admin/i },
+  { label: "IT Department", code: "IT", nameMatcher: /information technology|it/i },
+  { label: "Operation Department", code: "OPS", nameMatcher: /operation/i },
+];
 
 const statusBadgeStyles: Record<UserStatus, string> = {
   [UserStatus.ACTIVE]: "bg-emerald-50 text-emerald-800 border-emerald-200",
@@ -266,9 +175,9 @@ export function EmployeesClient({
   employees,
   designations,
   clusters,
-  branches,
+  branches = [],
   products,
-  appRoles,
+  appRoles = [],
   departments,
   nextSuggestedEmpId,
   isSuperAdmin,
@@ -285,44 +194,137 @@ export function EmployeesClient({
   const statusFilter = searchParams.get("status") || "ALL";
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
 
+  // Notification feedback
+  const [serverFeedback, setServerFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
   // Modals & Slide-overs
   const [isOnboardOpen, setIsOnboardOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<EmployeeItem | null>(null);
 
-  // Onboard Form State
+  // Onboard Form State & Active Step
+  const [onboardStep, setOnboardStep] = useState<number>(1);
   const [onboardForm, setOnboardForm] = useState<{
+    // Core & Identity
     name: string;
     employeeId: string;
     email: string;
     phone: string;
     password: string;
+    departmentId: string;
     designationId: string;
     appRoleId: string;
-    departmentId: string;
-    workLocation: "HEAD_OFFICE" | "BRANCH";
     branchId: string;
     clusterId: string;
     productId: string;
     status: UserStatus;
+
+    // i) Personal details
+    dob: string;
+    pob: string;
+    gender: string;
+    nationality: string;
+    governmentIdType: string;
+    governmentIdNumber: string;
+    profilePicUrl: string;
+
+    // ii) Contact & Emergency details
+    currentAddress: string;
+    permanentAddress: string;
+    sameAsCurrentAddress: boolean;
+    personalEmail: string;
+    personalPhone: string;
+    emergencyContactName: string;
+    emergencyContactPhone: string;
+    emergencyRelationship: string;
+
+    // iii) Employment & Job details
+    rfidCardNumber: string;
+    jobTitle: string;
+    reportingManager: string;
+    workLocation: string;
+
+    // iv) Compensation, Payroll
+    basePay: string;
+    allowance: string;
+    bankName: string;
+    bankAccountNumber: string;
+    bankIfsc: string;
+    bankAccountHolder: string;
+    bankBranch: string;
+
+    // v) Qualification & BG
+    educationDegree: string;
+    educationInstitution: string;
+    educationYear: string;
+    educationGrade: string;
+    pastCompany: string;
+    pastDesignation: string;
+    pastExperienceYears: string;
+    docResumeName: string;
+    docGovtIdName: string;
+    docEducationName: string;
+    docExperienceName: string;
   }>({
     name: "",
     employeeId: nextSuggestedEmpId,
     email: "",
     phone: "",
     password: "Password123!",
+    departmentId: "",
     designationId: designations[0]?.id || "",
-    appRoleId: getRoleForDesignation(designations[0]?.title || "", appRoles),
-    departmentId: departments[0]?.id || "",
-    workLocation: "HEAD_OFFICE",
+    appRoleId: "",
     branchId: "",
     clusterId: clusters[0]?.id || "",
     productId: "",
     status: UserStatus.ACTIVE,
+
+    dob: "",
+    pob: "",
+    gender: "Male",
+    nationality: "Indian",
+    governmentIdType: "Aadhaar Card",
+    governmentIdNumber: "",
+    profilePicUrl: "",
+
+    currentAddress: "",
+    permanentAddress: "",
+    sameAsCurrentAddress: false,
+    personalEmail: "",
+    personalPhone: "",
+    emergencyContactName: "",
+    emergencyContactPhone: "",
+    emergencyRelationship: "Parent",
+
+    rfidCardNumber: `RFID-${Math.floor(100000 + Math.random() * 900000)}`,
+    jobTitle: "",
+    reportingManager: "",
+    workLocation: "Assigned Branch Office",
+
+    basePay: "",
+    allowance: "",
+    bankName: "HDFC Bank",
+    bankAccountNumber: "",
+    bankIfsc: "",
+    bankAccountHolder: "",
+    bankBranch: "",
+
+    educationDegree: "Bachelor's Degree",
+    educationInstitution: "",
+    educationYear: "",
+    educationGrade: "",
+    pastCompany: "",
+    pastDesignation: "",
+    pastExperienceYears: "",
+    docResumeName: "",
+    docGovtIdName: "",
+    docEducationName: "",
+    docExperienceName: "",
   });
   const [useDefaultPassword, setUseDefaultPassword] = useState(true);
-  const [showAdvancedRoles, setShowAdvancedRoles] = useState(false);
-  const [showAdvancedEditRoles, setShowAdvancedEditRoles] = useState(false);
   const [onboardErrors, setOnboardErrors] = useState<Record<string, string>>({});
 
   // Edit / Transfer Form State
@@ -330,10 +332,9 @@ export function EmployeesClient({
     name: string;
     email: string;
     phone: string;
+    departmentId: string;
     designationId: string;
     appRoleId: string;
-    departmentId: string;
-    workLocation: "HEAD_OFFICE" | "BRANCH";
     branchId: string;
     clusterId: string;
     productId: string;
@@ -342,10 +343,9 @@ export function EmployeesClient({
     name: "",
     email: "",
     phone: "",
+    departmentId: "",
     designationId: "",
     appRoleId: "",
-    departmentId: "",
-    workLocation: "BRANCH",
     branchId: "",
     clusterId: "",
     productId: "",
@@ -356,8 +356,8 @@ export function EmployeesClient({
   // Dynamic branch list for cluster filter
   const availableBranchesForFilter =
     clusterFilter === "ALL"
-      ? branches
-      : branches.filter((b) => b.clusterId === clusterFilter);
+      ? clusters.flatMap((c) => c.branches)
+      : clusters.find((c) => c.id === clusterFilter)?.branches || [];
 
   // Update URL search parameters
   const updateParams = (updates: Record<string, string>) => {
@@ -476,40 +476,155 @@ export function EmployeesClient({
   const editRoleLevel = selectedEditDesignation?.roleLevel || RoleLevel.BRANCH_STAFF;
 
   // All branches flattened for dropdowns
-  const allBranches = branches.map((b) => ({
-    id: b.id,
-    name: b.name,
-    code: b.code,
-    clusterId: b.clusterId,
-    clusterName: b.cluster?.name || "Independent",
-  }));
+  const allBranches = clusters.flatMap((c) =>
+    c.branches.map((b) => ({ ...b, clusterName: c.name }))
+  );
+
+  // Predefined department options mapped to existing department records from database
+  const departmentSelectOptions =
+    departments.length > 0
+      ? departments.map((d) => ({ label: `${d.name} (${d.code})`, value: d.id }))
+      : PREDEFINED_DEPARTMENTS.map((deptConfig) => {
+          const matchedDept = departments.find(
+            (d) =>
+              d.code.toUpperCase() === deptConfig.code ||
+              deptConfig.nameMatcher.test(d.name)
+          );
+          return {
+            label: deptConfig.label,
+            value: matchedDept ? matchedDept.id : deptConfig.code,
+          };
+        });
+
+  // Computed Gross Salary for Compensation section
+  const calculatedGrossSalary = React.useMemo(() => {
+    const base = parseFloat(onboardForm.basePay.replace(/[^0-9.]/g, "")) || 0;
+    const allow = parseFloat(onboardForm.allowance.replace(/[^0-9.]/g, "")) || 0;
+    const total = base + allow;
+    return total > 0 ? `₹${total.toLocaleString("en-IN")}` : "₹0";
+  }, [onboardForm.basePay, onboardForm.allowance]);
+
+  // Name change auto-suggests email and bank account holder
+  const handleNameChange = (val: string) => {
+    setOnboardForm((prev) => {
+      const updated = { ...prev, name: val };
+      if (!prev.email || prev.email.endsWith("@company.com")) {
+        const slug = val
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, ".");
+        if (slug) {
+          updated.email = `${slug}@company.com`;
+        }
+      }
+      if (!prev.bankAccountHolder || prev.bankAccountHolder === prev.name) {
+        updated.bankAccountHolder = val;
+      }
+      return updated;
+    });
+    if (onboardErrors.name) {
+      setOnboardErrors((prev) => {
+        const copy = { ...prev };
+        delete copy.name;
+        return copy;
+      });
+    }
+  };
+
+  // Profile Picture Upload Handler
+  const handleProfilePicUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setOnboardForm((prev) => ({
+          ...prev,
+          profilePicUrl: reader.result as string,
+        }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Document Upload Handler
+  const handleDocUpload = (
+    key:
+      | "docResumeName"
+      | "docGovtIdName"
+      | "docEducationName"
+      | "docExperienceName",
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setOnboardForm((prev) => ({
+        ...prev,
+        [key]: file.name,
+      }));
+    }
+  };
 
   // Open Onboard Slide-over
   const handleOpenOnboard = () => {
-    const defaultDept = departments[0]?.id || "";
-    const deptObj = departments.find((d) => d.id === defaultDept);
-    const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
-    const defaultDes = desList.primary[0]?.id || designations[0]?.id || "";
-    const defaultDesObj = designations.find((d) => d.id === defaultDes);
-    const suggestedRole = getRoleForDesignation(defaultDesObj?.title || "", appRoles);
-
+    const defaultDes = designations[0]?.id || "";
     setOnboardForm({
       name: "",
       employeeId: nextSuggestedEmpId,
       email: "",
       phone: "",
       password: "Password123!",
+      departmentId: "",
       designationId: defaultDes,
-      appRoleId: suggestedRole,
-      departmentId: defaultDept,
-      workLocation: "HEAD_OFFICE",
-      branchId: "",
+      appRoleId: "",
+      branchId: allBranches[0]?.id || "",
       clusterId: clusters[0]?.id || "",
       productId: "",
       status: UserStatus.ACTIVE,
+
+      dob: "",
+      pob: "",
+      gender: "Male",
+      nationality: "Indian",
+      governmentIdType: "Aadhaar Card",
+      governmentIdNumber: "",
+      profilePicUrl: "",
+
+      currentAddress: "",
+      permanentAddress: "",
+      sameAsCurrentAddress: false,
+      personalEmail: "",
+      personalPhone: "",
+      emergencyContactName: "",
+      emergencyContactPhone: "",
+      emergencyRelationship: "Parent",
+
+      rfidCardNumber: `RFID-${Math.floor(100000 + Math.random() * 900000)}`,
+      jobTitle: "",
+      reportingManager: "",
+      workLocation: "Assigned Branch Office",
+
+      basePay: "",
+      allowance: "",
+      bankName: "HDFC Bank",
+      bankAccountNumber: "",
+      bankIfsc: "",
+      bankAccountHolder: "",
+      bankBranch: "",
+
+      educationDegree: "Bachelor's Degree",
+      educationInstitution: "",
+      educationYear: "",
+      educationGrade: "",
+      pastCompany: "",
+      pastDesignation: "",
+      pastExperienceYears: "",
+      docResumeName: "",
+      docGovtIdName: "",
+      docEducationName: "",
+      docExperienceName: "",
     });
     setUseDefaultPassword(true);
-    setShowAdvancedRoles(false);
+    setOnboardStep(1);
     setOnboardErrors({});
     setIsOnboardOpen(true);
   };
@@ -517,21 +632,18 @@ export function EmployeesClient({
   // Open Edit / Transfer Modal
   const handleOpenEdit = (emp: EmployeeItem) => {
     setEditingEmployee(emp);
-    const empLocation = emp.branchId ? "BRANCH" : "HEAD_OFFICE";
     setEditForm({
       name: emp.name,
       email: emp.email,
       phone: emp.phone || "",
+      departmentId: emp.departmentId || "",
       designationId: emp.designationId,
-      appRoleId: emp.appRoleId || emp.appRole?.id || "",
-      departmentId: emp.departmentId || emp.department?.id || "",
-      workLocation: empLocation,
-      branchId: emp.branchId || "",
+      appRoleId: emp.appRoleId || "",
+      branchId: emp.branchId || allBranches[0]?.id || "",
       clusterId: emp.managedCluster?.id || emp.branch?.clusterId || clusters[0]?.id || "",
       productId: emp.productId || "",
       status: emp.status,
     });
-    setShowAdvancedEditRoles(false);
     setEditErrors({});
     setIsEditModalOpen(true);
   };
@@ -540,6 +652,63 @@ export function EmployeesClient({
   const handleOnboardSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setOnboardErrors({});
+    setServerFeedback(null);
+
+    const errors: Record<string, string> = {};
+
+    if (!onboardForm.name || onboardForm.name.trim().length < 2) {
+      errors.name = "Full name must be at least 2 characters";
+      setOnboardStep(1);
+      setOnboardErrors(errors);
+      return;
+    }
+
+    if (!onboardForm.email || !onboardForm.email.includes("@")) {
+      errors.email = "Valid corporate email address is required";
+      setOnboardStep(2);
+      setOnboardErrors(errors);
+      return;
+    }
+
+    if (!onboardForm.employeeId || onboardForm.employeeId.trim().length < 2) {
+      errors.employeeId = "Employee ID is required";
+      setOnboardStep(3);
+      setOnboardErrors(errors);
+      return;
+    }
+
+    // Validate that a department is selected
+    if (!onboardForm.departmentId || onboardForm.departmentId.trim() === "") {
+      errors.departmentId = "Department is required";
+      setOnboardStep(3);
+      setOnboardErrors(errors);
+      return;
+    }
+
+    if (!onboardForm.designationId || onboardForm.designationId.trim() === "") {
+      errors.designationId = "Designation is required";
+      setOnboardStep(3);
+      setOnboardErrors(errors);
+      return;
+    }
+
+    if (
+      (onboardRoleLevel === RoleLevel.BRANCH_MANAGER ||
+        onboardRoleLevel === RoleLevel.BRANCH_STAFF) &&
+      !onboardForm.branchId
+    ) {
+      errors.branchId = "Branch assignment is required for branch personnel";
+      setOnboardStep(3);
+      setOnboardErrors(errors);
+      return;
+    }
+
+    if (onboardRoleLevel === RoleLevel.CLUSTER_MANAGER && !onboardForm.clusterId) {
+      errors.clusterId = "Cluster assignment is required for cluster managers";
+      setOnboardStep(3);
+      setOnboardErrors(errors);
+      return;
+    }
 
     startTransition(async () => {
       const payload = {
@@ -550,11 +719,27 @@ export function EmployeesClient({
       const res = await createEmployeeAction(payload);
       if (res.success) {
         setIsOnboardOpen(false);
-        toast.success(`Employee ${onboardForm.name} (${onboardForm.employeeId}) successfully onboarded.`);
+        setServerFeedback({
+          type: "success",
+          text: `Employee ${onboardForm.name} (${onboardForm.employeeId}) successfully onboarded.`,
+        });
         router.refresh();
       } else {
-        if (res.fieldErrors) setOnboardErrors(res.fieldErrors);
-        if (res.error) toast.error(res.error);
+        if (res.fieldErrors) {
+          setOnboardErrors(res.fieldErrors);
+          if (res.fieldErrors.name) setOnboardStep(1);
+          else if (res.fieldErrors.email || res.fieldErrors.phone) setOnboardStep(2);
+          else if (
+            res.fieldErrors.employeeId ||
+            res.fieldErrors.departmentId ||
+            res.fieldErrors.designationId ||
+            res.fieldErrors.branchId ||
+            res.fieldErrors.clusterId
+          ) {
+            setOnboardStep(3);
+          }
+        }
+        if (res.error) setServerFeedback({ type: "error", text: res.error });
       }
     });
   };
@@ -565,6 +750,7 @@ export function EmployeesClient({
     if (!editingEmployee) return;
 
     setEditErrors({});
+    setServerFeedback(null);
 
     startTransition(async () => {
       const payload = {
@@ -575,28 +761,37 @@ export function EmployeesClient({
       const res = await updateEmployeeAction(payload);
       if (res.success) {
         setIsEditModalOpen(false);
-        toast.success(`Employee record for ${editForm.name} updated successfully.`);
+        setServerFeedback({
+          type: "success",
+          text: `Employee record for ${editForm.name} updated successfully.`,
+        });
         router.refresh();
       } else {
         if (res.fieldErrors) setEditErrors(res.fieldErrors);
-        if (res.error) toast.error(res.error);
+        if (res.error) setServerFeedback({ type: "error", text: res.error });
       }
     });
   };
 
   // Quick Toggle Status
   const handleToggleStatus = (emp: EmployeeItem) => {
-    if (!isSuperAdmin) return;
+    if (!canManageEmployees) return;
     const newStatus =
       emp.status === UserStatus.ACTIVE ? UserStatus.INACTIVE : UserStatus.ACTIVE;
 
     startTransition(async () => {
       const res = await toggleEmployeeStatusAction(emp.id, newStatus);
       if (res.success) {
-        toast.success(`Status for ${emp.name} set to ${newStatus}.`);
+        setServerFeedback({
+          type: "success",
+          text: `Status for ${emp.name} set to ${newStatus}.`,
+        });
         router.refresh();
       } else {
-        toast.error(res.error || "Failed to update status");
+        setServerFeedback({
+          type: "error",
+          text: res.error || "Failed to update status",
+        });
       }
     });
   };
@@ -636,18 +831,30 @@ export function EmployeesClient({
         </div>
       </div>
 
-      {/* Super Admin Executive Read-Only Notice */}
-      {isSuperAdmin && (
-        <div className="p-2.5 bg-neutral-100 border border-neutral-200 rounded-md text-xs text-neutral-700 flex items-center justify-between">
+      {/* Server Alert Feedback */}
+      {serverFeedback && (
+        <div
+          className={`px-3 py-2 rounded-md text-xs font-mono flex items-center justify-between border ${
+            serverFeedback.type === "success"
+              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+              : "bg-red-50 text-red-800 border-red-200"
+          }`}
+        >
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-neutral-600" />
-            <span>
-              <strong>Executive Read-Only View</strong>: Personnel directory is visible across all branches. Employee onboarding, editing, and transfers are managed by Corporate HR.
-            </span>
+            {serverFeedback.type === "success" ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+            )}
+            <span>{serverFeedback.text}</span>
           </div>
-          <span className="font-mono text-[10px] uppercase font-bold text-neutral-600 bg-white px-2 py-0.5 rounded border border-neutral-200">
-            Read Only
-          </span>
+          <button
+            type="button"
+            onClick={() => setServerFeedback(null)}
+            className="text-neutral-400 hover:text-neutral-700 text-xs font-bold px-1"
+          >
+            &times;
+          </button>
         </div>
       )}
 
@@ -802,19 +1009,13 @@ export function EmployeesClient({
                       {emp.designation.title}
                     </td>
                     <td className="px-4 py-1.5">
-                      {emp.appRole ? (
-                        <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold border bg-neutral-900 text-white border-neutral-800 font-mono">
-                          {emp.appRole.name}
-                        </span>
-                      ) : (
-                        <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border font-mono ${
-                            roleBadgeColors[emp.designation.roleLevel]
-                          }`}
-                        >
-                          {emp.designation.roleLevel}
-                        </span>
-                      )}
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border font-mono ${
+                          roleBadgeColors[emp.designation.roleLevel]
+                        }`}
+                      >
+                        {emp.designation.roleLevel}
+                      </span>
                     </td>
                     <td className="px-4 py-1.5 text-neutral-700">
                       {emp.branch ? (
@@ -893,443 +1094,795 @@ export function EmployeesClient({
         </div>
       </div>
 
-      {/* SLIDE-OVER: ONBOARD EMPLOYEE */}
-      <SlideOver
+      {/* MODAL: ONBOARD EMPLOYEE */}
+      <Modal
         isOpen={isOnboardOpen}
         onClose={() => setIsOnboardOpen(false)}
-        title="Add New Employee"
-        description="Quickly set up employee details, workplace, and role"
-        width="max-w-xl"
+        title="Onboard Enterprise Personnel"
+        description="Complete employee onboarding across personal, contact, employment hierarchy, payroll, and background details"
+        maxWidth="max-w-3xl"
       >
         <form onSubmit={handleOnboardSubmit} className="space-y-4">
-          {/* Card 1: Personal Credentials & Identity */}
-          <div className="bg-white border border-neutral-200 rounded-lg p-3.5 space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-              <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-neutral-600" />
-                1. Personal Details
-              </span>
-              <span className="text-[10px] text-neutral-400 font-mono">Step 1 of 2</span>
-            </div>
+          {/* STEP TABS NAVIGATION */}
+          <div className="flex items-center gap-1 p-1 bg-neutral-100 rounded-lg mb-2 overflow-x-auto">
+            {[
+              { id: 1, label: "i) Personal", icon: User },
+              { id: 2, label: "ii) Contact & Emergency", icon: Phone },
+              { id: 3, label: "iii) Employment & Job", icon: Briefcase },
+              { id: 4, label: "iv) Compensation & Payroll", icon: DollarSign },
+              { id: 5, label: "v) Qualification & BG", icon: GraduationCap },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = onboardStep === tab.id;
+              const hasError =
+                (tab.id === 1 && onboardErrors.name) ||
+                (tab.id === 2 && (onboardErrors.email || onboardErrors.phone)) ||
+                (tab.id === 3 &&
+                  (onboardErrors.employeeId ||
+                    onboardErrors.departmentId ||
+                    onboardErrors.designationId ||
+                    onboardErrors.branchId ||
+                    onboardErrors.clusterId));
 
-            {/* Row 1: Full Name & Employee ID */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                  Full Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={onboardForm.name}
-                  onChange={(e) =>
-                    setOnboardForm({ ...onboardForm, name: e.target.value })
-                  }
-                  placeholder="e.g. Anand Kumar"
-                  className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                  required
-                />
-                {onboardErrors.name && (
-                  <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.name}</p>
-                )}
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setOnboardStep(tab.id)}
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all ${
+                    isActive
+                      ? "bg-white text-neutral-900 shadow-xs font-semibold"
+                      : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/50"
+                  }`}
+                >
+                  <Icon
+                    className={`w-3.5 h-3.5 ${
+                      isActive ? "text-neutral-900" : "text-neutral-500"
+                    }`}
+                  />
+                  <span>{tab.label}</span>
+                  {hasError && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* TAB 1: PERSONAL DETAILS */}
+          {onboardStep === 1 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-1.5 border-b border-neutral-200">
+                <div>
+                  <h4 className="text-xs font-bold text-neutral-900 uppercase tracking-tight">
+                    1. Personal Credentials & Identity
+                  </h4>
+                  <p className="text-[11px] text-neutral-500">
+                    Candidate demographic details, legal credentials, and profile image
+                  </p>
+                </div>
+                <span className="text-[11px] font-mono text-neutral-400">Step 1 of 5</span>
               </div>
 
+              {/* Profile Photo Uploader */}
+              <div className="flex items-center gap-4 p-3 bg-neutral-50/70 border border-neutral-200 rounded-lg">
+                <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-neutral-200 bg-neutral-100 flex items-center justify-center shrink-0">
+                  {onboardForm.profilePicUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={onboardForm.profilePicUrl}
+                      alt="Profile preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User className="w-7 h-7 text-neutral-400" />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-800 rounded-md cursor-pointer transition-colors shadow-2xs">
+                      <Camera className="w-3.5 h-3.5 text-neutral-500" />
+                      Upload Profile Photo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleProfilePicUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    {onboardForm.profilePicUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOnboardForm((prev) => ({ ...prev, profilePicUrl: "" }))
+                        }
+                        className="text-xs text-red-600 hover:underline px-2 py-1"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-neutral-500 mt-1 font-mono">
+                    JPG, PNG, WebP up to 5MB. Rendered across employee badge & directory.
+                  </p>
+                </div>
+              </div>
+
+              {/* Full Name & Gender */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Full Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={onboardForm.name}
+                    onChange={(e) => handleNameChange(e.target.value)}
+                    placeholder="e.g. Anand Kumar"
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  />
+                  {onboardErrors.name && (
+                    <p className="text-[11px] text-red-600 mt-1">
+                      {onboardErrors.name}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Gender
+                  </label>
+                  <select
+                    value={onboardForm.gender}
+                    onChange={(e) =>
+                      setOnboardForm({ ...onboardForm, gender: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other / Non-Binary</option>
+                    <option value="Prefer not to say">Prefer not to say</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* DOB & POB */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Date of Birth (DOB)
+                  </label>
+                  <input
+                    type="date"
+                    value={onboardForm.dob}
+                    onChange={(e) =>
+                      setOnboardForm({ ...onboardForm, dob: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Place of Birth (POB)
+                  </label>
+                  <input
+                    type="text"
+                    value={onboardForm.pob}
+                    onChange={(e) =>
+                      setOnboardForm({ ...onboardForm, pob: e.target.value })
+                    }
+                    placeholder="e.g. Chennai, Tamil Nadu"
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  />
+                </div>
+              </div>
+
+              {/* Nationality */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Nationality
+                  </label>
+                  <input
+                    type="text"
+                    value={onboardForm.nationality}
+                    onChange={(e) =>
+                      setOnboardForm({ ...onboardForm, nationality: e.target.value })
+                    }
+                    placeholder="e.g. Indian"
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  />
+                </div>
+              </div>
+
+              {/* Government ID Section */}
+              <div className="p-3 bg-neutral-50/70 border border-neutral-200 rounded-lg space-y-3">
+                <span className="text-[11px] font-bold text-neutral-800 uppercase tracking-tight block">
+                  Government Identity Verification
+                </span>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Government ID Type
+                    </label>
+                    <select
+                      value={onboardForm.governmentIdType}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          governmentIdType: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    >
+                      <option value="Aadhaar Card">Aadhaar Card (UIDAI)</option>
+                      <option value="PAN Card">Permanent Account Number (PAN)</option>
+                      <option value="Passport">Passport</option>
+                      <option value="Voter ID">Voter ID Card</option>
+                      <option value="Driving License">Driving License</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Government ID Number
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.governmentIdNumber}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          governmentIdNumber: e.target.value.toUpperCase(),
+                        })
+                      }
+                      placeholder="e.g. 4829 1049 2039 or ABCDE1234F"
+                      className="w-full px-3 py-2 text-xs font-mono uppercase border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: CONTACT & EMERGENCY DETAILS */}
+          {onboardStep === 2 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-1.5 border-b border-neutral-200">
+                <div>
+                  <h4 className="text-xs font-bold text-neutral-900 uppercase tracking-tight">
+                    2. Contact & Emergency Details
+                  </h4>
+                  <p className="text-[11px] text-neutral-500">
+                    Residential addresses, communication channels, and emergency point of contact
+                  </p>
+                </div>
+                <span className="text-[11px] font-mono text-neutral-400">Step 2 of 5</span>
+              </div>
+
+              {/* Current Residential Address */}
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                  Employee ID <span className="text-red-500">*</span>
+                  Current Residential Address
                 </label>
-                <input
-                  type="text"
-                  value={onboardForm.employeeId}
+                <textarea
+                  rows={2}
+                  value={onboardForm.currentAddress}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setOnboardForm((prev) => ({
+                      ...prev,
+                      currentAddress: val,
+                      permanentAddress: prev.sameAsCurrentAddress
+                        ? val
+                        : prev.permanentAddress,
+                    }));
+                  }}
+                  placeholder="Flat/House No, Building/Apartment, Street name, City, State, PIN code"
+                  className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900 resize-none"
+                />
+              </div>
+
+              {/* Permanent Address */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-neutral-700">
+                    Permanent Address
+                  </label>
+                  <label className="flex items-center gap-1.5 text-xs text-neutral-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={onboardForm.sameAsCurrentAddress}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setOnboardForm((prev) => ({
+                          ...prev,
+                          sameAsCurrentAddress: checked,
+                          permanentAddress: checked
+                            ? prev.currentAddress
+                            : prev.permanentAddress,
+                        }));
+                      }}
+                      className="rounded border-neutral-300 text-neutral-900 focus:ring-0"
+                    />
+                    <span className="text-[11px]">Same as Current Residential Address</span>
+                  </label>
+                </div>
+                <textarea
+                  rows={2}
+                  value={onboardForm.permanentAddress}
+                  disabled={onboardForm.sameAsCurrentAddress}
                   onChange={(e) =>
                     setOnboardForm({
                       ...onboardForm,
-                      employeeId: e.target.value.toUpperCase(),
+                      permanentAddress: e.target.value,
                     })
                   }
-                  placeholder="e.g. EMP-007"
-                  className="w-full px-2.5 py-1.5 text-xs font-mono uppercase border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                  required
+                  placeholder="Legal permanent residence if different from current address"
+                  className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900 resize-none disabled:bg-neutral-50 disabled:text-neutral-500"
                 />
-                {onboardErrors.employeeId && (
-                  <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.employeeId}</p>
-                )}
-              </div>
-            </div>
-
-            {/* Row 2: Email Address & Phone Number */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                  Email Address <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="email"
-                  value={onboardForm.email}
-                  onChange={(e) =>
-                    setOnboardForm({ ...onboardForm, email: e.target.value })
-                  }
-                  placeholder="anand@company.com"
-                  className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                  required
-                />
-                {onboardErrors.email && (
-                  <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.email}</p>
-                )}
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  value={onboardForm.phone}
-                  onChange={(e) =>
-                    setOnboardForm({ ...onboardForm, phone: e.target.value })
-                  }
-                  placeholder="+91-9876543210"
-                  className="w-full px-2.5 py-1.5 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                />
-                {onboardErrors.phone && (
-                  <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.phone}</p>
-                )}
-              </div>
-            </div>
-
-            {/* Row 3: Initial Password */}
-            <div className="pt-1 flex items-center justify-between text-xs text-neutral-600">
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={useDefaultPassword}
-                  onChange={(e) => setUseDefaultPassword(e.target.checked)}
-                  className="rounded border-neutral-300 text-neutral-900 focus:ring-0"
-                />
-                <span className="font-medium text-neutral-800">Use default password</span>
-                <span className="font-mono text-neutral-400 text-[11px]">(Password123!)</span>
-              </label>
-
-              {!useDefaultPassword && (
-                <div className="w-1/2">
-                  <input
-                    type="password"
-                    value={onboardForm.password}
-                    onChange={(e) =>
-                      setOnboardForm({ ...onboardForm, password: e.target.value })
-                    }
-                    placeholder="Enter custom password..."
-                    className="w-full px-2.5 py-1 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Card 2: Workplace & Job Placement */}
-          <div className="bg-white border border-neutral-200 rounded-lg p-3.5 space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-              <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-neutral-600" />
-                2. Workplace & Role Assignment
-              </span>
-              <span className="text-[10px] text-neutral-400 font-mono">Step 2 of 2</span>
-            </div>
-
-            {/* Segmented Location Selector */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
-                Work Location <span className="text-red-500">*</span>
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const deptId = onboardForm.departmentId || departments[0]?.id || "";
-                    const deptObj = departments.find((d) => d.id === deptId);
-                    const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
-                    const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
-                    const newDesObj = designations.find((d) => d.id === newDesId);
-                    const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
-
-                    setOnboardForm((prev) => ({
-                      ...prev,
-                      workLocation: "HEAD_OFFICE",
-                      branchId: "",
-                      departmentId: deptId,
-                      designationId: newDesId,
-                      appRoleId: suggestedRole,
-                    }));
-                  }}
-                  className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
-                    onboardForm.workLocation === "HEAD_OFFICE"
-                      ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
-                      : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
-                  }`}
-                >
-                  <Building2 className="w-3.5 h-3.5" />
-                  Head Office (HQ Desk)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const branchDesList = designations.filter((d) => !d.departmentId);
-                    const branchDes = (branchDesList.length > 0 ? branchDesList : designations).find(
-                      (d) => d.roleLevel === RoleLevel.BRANCH_STAFF && !d.title.toLowerCase().includes("hr") && !d.title.toLowerCase().includes("admin")
-                    );
-                    const newDesId = branchDes?.id || branchDesList[0]?.id || designations[0]?.id || "";
-                    const newDesObj = designations.find((d) => d.id === newDesId);
-                    const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
-
-                    setOnboardForm((prev) => ({
-                      ...prev,
-                      workLocation: "BRANCH",
-                      branchId: prev.branchId || allBranches[0]?.id || "",
-                      departmentId: "",
-                      designationId: newDesId,
-                      appRoleId: suggestedRole,
-                    }));
-                  }}
-                  className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
-                    onboardForm.workLocation === "BRANCH"
-                      ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
-                      : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
-                  }`}
-                >
-                  <GitBranch className="w-3.5 h-3.5" />
-                  Regional Branch
-                </button>
-              </div>
-            </div>
-
-            {/* FLOW A: HEAD OFFICE */}
-            {onboardForm.workLocation === "HEAD_OFFICE" && (
-              <div className="space-y-3 pt-1">
-                <div className="grid grid-cols-2 gap-3">
-                  {/* Department */}
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Corporate Department <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={onboardForm.departmentId}
-                      onChange={(e) => {
-                        const newDeptId = e.target.value;
-                        const deptObj = departments.find((d) => d.id === newDeptId);
-                        const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
-                        const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
-                        const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
-
-                        setOnboardForm({
-                          ...onboardForm,
-                          departmentId: newDeptId,
-                          designationId: newDesId,
-                          appRoleId: suggestedRole,
-                        });
-                      }}
-                      className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                      required
-                    >
-                      <option value="">-- Select Department --</option>
-                      {departments.map((dep) => (
-                        <option key={dep.id} value={dep.id}>
-                          {dep.name} ({dep.code})
-                        </option>
-                      ))}
-                    </select>
-                    {onboardErrors.departmentId && (
-                      <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.departmentId}</p>
-                    )}
-                  </div>
-
-                  {/* Designation */}
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Official Designation <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={onboardForm.designationId}
-                      onChange={(e) => {
-                        const newDesId = e.target.value;
-                        const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
-
-                        setOnboardForm({
-                          ...onboardForm,
-                          designationId: newDesId,
-                          appRoleId: suggestedRole,
-                        });
-                      }}
-                      className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                      required
-                    >
-                      {(() => {
-                        const currentDept = departments.find((d) => d.id === onboardForm.departmentId);
-                        const { primary, secondary } = getDepartmentDesignations(
-                          currentDept?.id,
-                          currentDept?.code || currentDept?.name || "",
-                          designations
-                        );
-
-                        return (
-                          <>
-                            {primary.length > 0 && (
-                              <optgroup label={`${currentDept?.name || "Department"} Roles`}>
-                                {primary.map((d) => (
-                                  <option key={d.id} value={d.id}>
-                                    {d.title}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
-                            {secondary.length > 0 && (
-                              <optgroup label="Other Corporate Designations">
-                                {secondary.map((d) => (
-                                  <option key={d.id} value={d.id}>
-                                    {d.title}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </select>
-                    {onboardErrors.designationId && (
-                      <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.designationId}</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Plain-English Permission Explanation Banner */}
-                {(() => {
-                  const perm = getPermissionSummary(
-                    onboardForm.appRoleId,
-                    appRoles,
-                    selectedOnboardDesignation?.title || ""
-                  );
-                  return (
-                    <div className={`p-2.5 rounded-md border flex items-start gap-2.5 ${perm.boxColor}`}>
-                      <ShieldCheck className="w-4 h-4 text-neutral-700 shrink-0 mt-0.5" />
-                      <div className="text-xs">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-neutral-900">Configured Access:</span>
-                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${perm.badgeColor}`}>
-                            {perm.badge}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
-                          {perm.desc}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
-
-            {/* FLOW B: REGIONAL BRANCH */}
-            {onboardForm.workLocation === "BRANCH" && (
-              <div className="space-y-3 pt-1">
-                <div className="grid grid-cols-2 gap-3">
-                  {/* Branch */}
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Assigned Branch <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={onboardForm.branchId}
-                      onChange={(e) =>
-                        setOnboardForm({ ...onboardForm, branchId: e.target.value })
-                      }
-                      className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                      required
-                    >
-                      <option value="">-- Select Branch --</option>
-                      {allBranches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name} ({b.code})
-                        </option>
-                      ))}
-                    </select>
-                    {onboardErrors.branchId && (
-                      <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.branchId}</p>
-                    )}
-                  </div>
-
-                  {/* Branch Designation */}
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Branch Designation <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={onboardForm.designationId}
-                      onChange={(e) => {
-                        const newDesId = e.target.value;
-                        const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
-
-                        setOnboardForm({
-                          ...onboardForm,
-                          designationId: newDesId,
-                          appRoleId: suggestedRole,
-                        });
-                      }}
-                      className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                      required
-                    >
-                      {(() => {
-                        const branchDesList = designations.filter((d) => !d.departmentId);
-                        const displayDes = branchDesList.length > 0 ? branchDesList : designations;
-                        return displayDes.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.title}
-                          </option>
-                        ));
-                      })()}
-                    </select>
-                    {onboardErrors.designationId && (
-                      <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.designationId}</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* If Cluster Manager: cluster selector */}
-                {onboardRoleLevel === RoleLevel.CLUSTER_MANAGER && (
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Managed Cluster <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={onboardForm.clusterId}
-                      onChange={(e) =>
-                        setOnboardForm({ ...onboardForm, clusterId: e.target.value })
-                      }
-                      className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                      required
-                    >
-                      <option value="">-- Select Cluster --</option>
-                      {clusters.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                {/* Product Line */}
+              {/* Emails */}
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                    Product Line (Optional)
+                    Corporate / Portal Email <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={onboardForm.email}
+                    onChange={(e) =>
+                      setOnboardForm({ ...onboardForm, email: e.target.value })
+                    }
+                    placeholder="e.g. anand@company.com"
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  />
+                  <p className="text-[10px] text-neutral-400 font-mono mt-0.5">
+                    Credentials & auth email address
+                  </p>
+                  {onboardErrors.email && (
+                    <p className="text-[11px] text-red-600 mt-1">
+                      {onboardErrors.email}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Personal Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={onboardForm.personalEmail}
+                    onChange={(e) =>
+                      setOnboardForm({
+                        ...onboardForm,
+                        personalEmail: e.target.value,
+                      })
+                    }
+                    placeholder="e.g. anand.personal@gmail.com"
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  />
+                  <p className="text-[10px] text-neutral-400 font-mono mt-0.5">
+                    Alternate personal email
+                  </p>
+                </div>
+              </div>
+
+              {/* Phone Numbers */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Official Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    value={onboardForm.phone}
+                    onChange={(e) =>
+                      setOnboardForm({ ...onboardForm, phone: e.target.value })
+                    }
+                    placeholder="+91-9876543210"
+                    className="w-full px-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  />
+                  {onboardErrors.phone && (
+                    <p className="text-[11px] text-red-600 mt-1">
+                      {onboardErrors.phone}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Personal Mobile Phone
+                  </label>
+                  <input
+                    type="tel"
+                    value={onboardForm.personalPhone}
+                    onChange={(e) =>
+                      setOnboardForm({
+                        ...onboardForm,
+                        personalPhone: e.target.value,
+                      })
+                    }
+                    placeholder="+91-9444412345"
+                    className="w-full px-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  />
+                </div>
+              </div>
+
+              {/* Emergency Contact Card */}
+              <div className="p-3 bg-neutral-50/70 border border-neutral-200 rounded-lg space-y-3">
+                <span className="text-[11px] font-bold text-neutral-800 uppercase tracking-tight block">
+                  Emergency Contact Details
+                </span>
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Contact Person Name
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.emergencyContactName}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          emergencyContactName: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. Ramesh Kumar"
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Relationship
+                    </label>
+                    <select
+                      value={onboardForm.emergencyRelationship}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          emergencyRelationship: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    >
+                      <option value="Parent">Parent</option>
+                      <option value="Spouse">Spouse</option>
+                      <option value="Sibling">Sibling</option>
+                      <option value="Child">Child</option>
+                      <option value="Guardian">Guardian</option>
+                      <option value="Relative">Relative</option>
+                      <option value="Friend">Friend</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Emergency Phone No
+                    </label>
+                    <input
+                      type="tel"
+                      value={onboardForm.emergencyContactPhone}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          emergencyContactPhone: e.target.value,
+                        })
+                      }
+                      placeholder="+91-9123456789"
+                      className="w-full px-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: EMPLOYMENT & JOB DETAILS */}
+          {onboardStep === 3 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-1.5 border-b border-neutral-200">
+                <div>
+                  <h4 className="text-xs font-bold text-neutral-900 uppercase tracking-tight">
+                    3. Employment & Job Details
+                  </h4>
+                  <p className="text-[11px] text-neutral-500">
+                    Badge credentials, role hierarchy, departmental assignment, and line manager
+                  </p>
+                </div>
+                <span className="text-[11px] font-mono text-neutral-400">Step 3 of 5</span>
+              </div>
+
+              {/* Employee ID & RFID Badge */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Employee ID <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={onboardForm.employeeId}
+                    onChange={(e) =>
+                      setOnboardForm({
+                        ...onboardForm,
+                        employeeId: e.target.value.toUpperCase(),
+                      })
+                    }
+                    placeholder="e.g. EMP-007"
+                    className="w-full px-3 py-2 text-xs font-mono uppercase border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  />
+                  <p className="text-[10px] text-neutral-400 font-mono mt-0.5">
+                    Unique Enterprise Employee Identifier
+                  </p>
+                  {onboardErrors.employeeId && (
+                    <p className="text-[11px] text-red-600 mt-1">
+                      {onboardErrors.employeeId}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    RFID Employee Number / Badge
+                  </label>
+                  <input
+                    type="text"
+                    value={onboardForm.rfidCardNumber}
+                    onChange={(e) =>
+                      setOnboardForm({
+                        ...onboardForm,
+                        rfidCardNumber: e.target.value.toUpperCase(),
+                      })
+                    }
+                    placeholder="e.g. RFID-884920"
+                    className="w-full px-3 py-2 text-xs font-mono uppercase border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  />
+                  <p className="text-[10px] text-neutral-400 font-mono mt-0.5">
+                    Physical access RFID chip / card code
+                  </p>
+                </div>
+              </div>
+
+              {/* Department, Designation & System Role */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label
+                    htmlFor="onboard-department"
+                    className="block text-xs font-semibold text-neutral-700 mb-1"
+                  >
+                    Department / Branch Unit <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="onboard-department"
+                    name="departmentId"
+                    value={onboardForm.departmentId}
+                    onChange={(e) => {
+                      setOnboardForm({
+                        ...onboardForm,
+                        departmentId: e.target.value,
+                      });
+                      if (onboardErrors.departmentId) {
+                        setOnboardErrors((prev) => {
+                          const copy = { ...prev };
+                          delete copy.departmentId;
+                          return copy;
+                        });
+                      }
+                    }}
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  >
+                    <option value="">Select Department</option>
+                    {departmentSelectOptions.map((opt) => (
+                      <option key={opt.label} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  {onboardErrors.departmentId && (
+                    <p className="text-[11px] text-red-600 mt-1">
+                      {onboardErrors.departmentId}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="onboard-designation"
+                    className="block text-xs font-semibold text-neutral-700 mb-1"
+                  >
+                    Designation <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="onboard-designation"
+                    name="designationId"
+                    value={onboardForm.designationId}
+                    onChange={(e) =>
+                      setOnboardForm({
+                        ...onboardForm,
+                        designationId: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  >
+                    {designations.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.title} ({d.roleLevel})
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-neutral-500 font-mono mt-0.5">
+                    Role: <strong className="text-neutral-900">{onboardRoleLevel}</strong>
+                  </p>
+                  {onboardErrors.designationId && (
+                    <p className="text-[11px] text-red-600 mt-1">
+                      {onboardErrors.designationId}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="onboard-app-role"
+                    className="block text-xs font-semibold text-neutral-700 mb-1"
+                  >
+                    Role & Access (Permissions)
+                  </label>
+                  <select
+                    id="onboard-app-role"
+                    name="appRoleId"
+                    value={onboardForm.appRoleId}
+                    onChange={(e) =>
+                      setOnboardForm({
+                        ...onboardForm,
+                        appRoleId: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  >
+                    <option value="">-- Inherit default by designation --</option>
+                    {appRoles.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-neutral-500 font-mono mt-0.5">
+                    Assign granular permissions from Roles & Access.
+                  </p>
+                </div>
+              </div>
+
+              {/* Job Title & Work Location */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Job Title / Role Title
+                  </label>
+                  <input
+                    type="text"
+                    value={onboardForm.jobTitle}
+                    onChange={(e) =>
+                      setOnboardForm({ ...onboardForm, jobTitle: e.target.value })
+                    }
+                    placeholder="e.g. Senior Gold Loan Officer"
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Work Location
+                  </label>
+                  <select
+                    value={onboardForm.workLocation}
+                    onChange={(e) =>
+                      setOnboardForm({ ...onboardForm, workLocation: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  >
+                    <option value="Assigned Branch Office">Assigned Branch Office</option>
+                    <option value="Head Office (Chennai HQ)">Head Office (Chennai HQ)</option>
+                    <option value="Regional Cluster Hub">Regional Cluster Hub</option>
+                    <option value="Field / Mobile">Field / Mobile</option>
+                    <option value="Hybrid / Remote">Hybrid / Remote</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Branch Selection: Visible & required ONLY IF roleLevel is BRANCH_MANAGER or BRANCH_STAFF */}
+              {(onboardRoleLevel === RoleLevel.BRANCH_MANAGER ||
+                onboardRoleLevel === RoleLevel.BRANCH_STAFF) && (
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Stationed Branch <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={onboardForm.branchId}
+                    onChange={(e) =>
+                      setOnboardForm({
+                        ...onboardForm,
+                        branchId: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  >
+                    <option value="">-- Select Assigned Branch --</option>
+                    {allBranches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.code} - {b.name} ({b.clusterName})
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-neutral-500 font-mono mt-1">
+                    Required for Branch Managers and Branch Staff personnel.
+                  </p>
+                  {onboardErrors.branchId && (
+                    <p className="text-[11px] text-red-600 mt-1">
+                      {onboardErrors.branchId}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Cluster Selection: Visible & required ONLY IF roleLevel is CLUSTER_MANAGER */}
+              {onboardRoleLevel === RoleLevel.CLUSTER_MANAGER && (
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Assigned Cluster <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={onboardForm.clusterId}
+                    onChange={(e) =>
+                      setOnboardForm({
+                        ...onboardForm,
+                        clusterId: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    required
+                  >
+                    <option value="">-- Select Regional Cluster --</option>
+                    {clusters.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  {onboardErrors.clusterId && (
+                    <p className="text-[11px] text-red-600 mt-1">
+                      {onboardErrors.clusterId}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Product Selection: Visible for branch staff */}
+              {onboardRoleLevel === RoleLevel.BRANCH_STAFF && (
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Assigned Line of Business / Product
                   </label>
                   <select
                     value={onboardForm.productId}
                     onChange={(e) =>
-                      setOnboardForm({ ...onboardForm, productId: e.target.value })
+                      setOnboardForm({
+                        ...onboardForm,
+                        productId: e.target.value,
+                      })
                     }
-                    className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
                   >
                     <option value="">-- General / Multi-Product --</option>
                     {products.map((p) => (
@@ -1339,72 +1892,566 @@ export function EmployeesClient({
                     ))}
                   </select>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Optional Collapsible: Advanced Software Permissions */}
-            <div className="pt-1 border-t border-neutral-100">
-              <button
-                type="button"
-                onClick={() => setShowAdvancedRoles(!showAdvancedRoles)}
-                className="flex items-center gap-1.5 text-[11px] font-medium text-neutral-500 hover:text-neutral-800 transition-colors py-1"
-              >
-                <Sliders className="w-3.5 h-3.5 text-neutral-400" />
-                <span>{showAdvancedRoles ? "Hide Advanced Permissions" : "Customize Portal Permissions (Optional)"}</span>
-                {showAdvancedRoles ? (
-                  <ChevronDown className="w-3 h-3 text-neutral-400" />
-                ) : (
-                  <ChevronRight className="w-3 h-3 text-neutral-400" />
-                )}
-              </button>
-
-              {showAdvancedRoles && (
-                <div className="mt-2 p-2.5 bg-neutral-50 rounded-md border border-neutral-200 space-y-2">
-                  <label className="block text-xs font-semibold text-neutral-800">
-                    Software Role & System Permissions (App Role)
+              {/* Reporting Manager & Status */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Reporting Manager
                   </label>
                   <select
-                    value={onboardForm.appRoleId}
+                    value={onboardForm.reportingManager}
                     onChange={(e) =>
-                      setOnboardForm({ ...onboardForm, appRoleId: e.target.value })
+                      setOnboardForm({
+                        ...onboardForm,
+                        reportingManager: e.target.value,
+                      })
                     }
-                    className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
                   >
-                    <option value="">-- Standard Staff (Base Access) --</option>
-                    {appRoles.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
+                    <option value="">-- Select Reporting Manager --</option>
+                    {employees
+                      .filter(
+                        (e) =>
+                          e.designation.roleLevel === RoleLevel.SUPER_ADMIN ||
+                          e.designation.roleLevel === RoleLevel.CLUSTER_MANAGER ||
+                          e.designation.roleLevel === RoleLevel.BRANCH_MANAGER
+                      )
+                      .map((m) => (
+                        <option key={m.id} value={`${m.name} (${m.employeeId})`}>
+                          {m.name} &bull; {m.designation.title} ({m.employeeId})
+                        </option>
+                      ))}
                   </select>
-                  <p className="text-[10px] text-neutral-500">
-                    Only change this if you specifically want to override the default permissions for this designation.
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Account Status
+                  </label>
+                  <select
+                    value={onboardForm.status}
+                    onChange={(e) =>
+                      setOnboardForm({
+                        ...onboardForm,
+                        status: e.target.value as UserStatus,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  >
+                    <option value={UserStatus.ACTIVE}>
+                      ACTIVE (Can punch and access portal)
+                    </option>
+                    <option value={UserStatus.INACTIVE}>
+                      INACTIVE (Deactivated account)
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Authentication Password */}
+              <div className="p-3 bg-neutral-50 rounded-md border border-neutral-200">
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs font-semibold text-neutral-800 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-neutral-500" />
+                    Authentication Password
+                  </label>
+                  <label className="flex items-center gap-1.5 text-xs text-neutral-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={useDefaultPassword}
+                      onChange={(e) => setUseDefaultPassword(e.target.checked)}
+                      className="rounded border-neutral-300 text-neutral-900 focus:ring-0"
+                    />
+                    <span>Use default (Password123!)</span>
+                  </label>
+                </div>
+                {!useDefaultPassword && (
+                  <input
+                    type="password"
+                    value={onboardForm.password}
+                    onChange={(e) =>
+                      setOnboardForm({
+                        ...onboardForm,
+                        password: e.target.value,
+                      })
+                    }
+                    placeholder="Enter custom secure password..."
+                    className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  />
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: COMPENSATION & PAYROLL */}
+          {onboardStep === 4 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-1.5 border-b border-neutral-200">
+                <div>
+                  <h4 className="text-xs font-bold text-neutral-900 uppercase tracking-tight">
+                    4. Compensation & Payroll Details
+                  </h4>
+                  <p className="text-[11px] text-neutral-500">
+                    Salary structure, recurring allowances, and banking disbursement coordinates
                   </p>
                 </div>
-              )}
-            </div>
+                <span className="text-[11px] font-mono text-neutral-400">Step 4 of 5</span>
+              </div>
 
-            {/* Account Status */}
-            <div className="pt-2 border-t border-neutral-100 flex items-center justify-between">
-              <span className="text-xs font-semibold text-neutral-700">Account Status</span>
-              <select
-                value={onboardForm.status}
-                onChange={(e) =>
-                  setOnboardForm({
-                    ...onboardForm,
-                    status: e.target.value as UserStatus,
-                  })
-                }
-                className="px-2.5 py-1 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-              >
-                <option value={UserStatus.ACTIVE}>Active</option>
-                <option value={UserStatus.INACTIVE}>Inactive</option>
-              </select>
-            </div>
-          </div>
+              {/* Salary Structure Card */}
+              <div className="p-3 bg-neutral-50/70 border border-neutral-200 rounded-lg space-y-3">
+                <span className="text-[11px] font-bold text-neutral-800 uppercase tracking-tight block">
+                  Salary Structure (Monthly)
+                </span>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Base Pay (Monthly Basic)
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-2 text-xs font-mono text-neutral-400">
+                        ₹
+                      </span>
+                      <input
+                        type="text"
+                        value={onboardForm.basePay}
+                        onChange={(e) =>
+                          setOnboardForm({ ...onboardForm, basePay: e.target.value })
+                        }
+                        placeholder="e.g. 45000"
+                        className="w-full pl-7 pr-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      />
+                    </div>
+                  </div>
 
-          {/* Form Actions */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Allowances (HRA, Conveyance, Special)
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-2 text-xs font-mono text-neutral-400">
+                        ₹
+                      </span>
+                      <input
+                        type="text"
+                        value={onboardForm.allowance}
+                        onChange={(e) =>
+                          setOnboardForm({ ...onboardForm, allowance: e.target.value })
+                        }
+                        placeholder="e.g. 15000"
+                        className="w-full pl-7 pr-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Computed Gross Salary Box */}
+                <div className="flex items-center justify-between p-2.5 bg-white border border-neutral-200 rounded-md text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="text-neutral-600 font-medium">Computed Gross Salary:</span>
+                    <strong className="text-emerald-700 font-mono text-sm font-bold">
+                      {calculatedGrossSalary}
+                    </strong>
+                    <span className="text-[11px] text-neutral-400">/ month</span>
+                  </div>
+                  <span className="text-[10px] text-neutral-500 font-mono">
+                    Subject to statutory PF/ESI/TDS deductions
+                  </span>
+                </div>
+              </div>
+
+              {/* Bank Account Details Card */}
+              <div className="p-3 bg-neutral-50/70 border border-neutral-200 rounded-lg space-y-3">
+                <span className="text-[11px] font-bold text-neutral-800 uppercase tracking-tight block">
+                  Bank Account Coordinates (Disbursements)
+                </span>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Bank Name
+                    </label>
+                    <select
+                      value={onboardForm.bankName}
+                      onChange={(e) =>
+                        setOnboardForm({ ...onboardForm, bankName: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    >
+                      <option value="HDFC Bank">HDFC Bank</option>
+                      <option value="State Bank of India (SBI)">
+                        State Bank of India (SBI)
+                      </option>
+                      <option value="ICICI Bank">ICICI Bank</option>
+                      <option value="Axis Bank">Axis Bank</option>
+                      <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+                      <option value="Punjab National Bank">Punjab National Bank</option>
+                      <option value="Canara Bank">Canara Bank</option>
+                      <option value="Bank of Baroda">Bank of Baroda</option>
+                      <option value="Other Commercial Bank">Other Commercial Bank</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Account Holder Name
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.bankAccountHolder}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          bankAccountHolder: e.target.value,
+                        })
+                      }
+                      placeholder="Name as per bank passbook"
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Account Number
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.bankAccountNumber}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          bankAccountNumber: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. 50100234567890"
+                      className="w-full px-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      IFSC Code
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.bankIfsc}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          bankIfsc: e.target.value.toUpperCase(),
+                        })
+                      }
+                      placeholder="e.g. HDFC0001234"
+                      className="w-full px-3 py-2 text-xs font-mono uppercase border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Bank Branch Location
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.bankBranch}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          bankBranch: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. Anna Nagar, Chennai"
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: QUALIFICATION & BACKGROUND */}
+          {onboardStep === 5 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-1.5 border-b border-neutral-200">
+                <div>
+                  <h4 className="text-xs font-bold text-neutral-900 uppercase tracking-tight">
+                    5. Qualification, Experience & Attached Documents
+                  </h4>
+                  <p className="text-[11px] text-neutral-500">
+                    Academic credentials, prior employment history, and verification files
+                  </p>
+                </div>
+                <span className="text-[11px] font-mono text-neutral-400">Step 5 of 5</span>
+              </div>
+
+              {/* Education History Card */}
+              <div className="p-3 bg-neutral-50/70 border border-neutral-200 rounded-lg space-y-3">
+                <span className="text-[11px] font-bold text-neutral-800 uppercase tracking-tight block">
+                  Education History
+                </span>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Highest Qualification / Degree
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.educationDegree}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          educationDegree: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. B.Tech (IT) / MBA / B.Com"
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Institution / University
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.educationInstitution}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          educationInstitution: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. Anna University / Loyola College"
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Year of Passing
+                    </label>
+                    <input
+                      type="number"
+                      value={onboardForm.educationYear}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          educationYear: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. 2022"
+                      className="w-full px-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Grade / CGPA / Percentage
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.educationGrade}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          educationGrade: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. 8.4 CGPA or 82%"
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Past Work Experience Card */}
+              <div className="p-3 bg-neutral-50/70 border border-neutral-200 rounded-lg space-y-3">
+                <span className="text-[11px] font-bold text-neutral-800 uppercase tracking-tight block">
+                  Past Work Experience
+                </span>
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Previous Employer / Company
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.pastCompany}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          pastCompany: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. Muthoot Finance Ltd"
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Previous Job Role
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.pastDesignation}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          pastDesignation: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. Branch Officer"
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                      Total Experience (Years)
+                    </label>
+                    <input
+                      type="text"
+                      value={onboardForm.pastExperienceYears}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          pastExperienceYears: e.target.value,
+                        })
+                      }
+                      placeholder="e.g. 2.5 Years"
+                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Attached Documents */}
+              <div className="p-3 bg-neutral-50/70 border border-neutral-200 rounded-lg space-y-3">
+                <span className="text-[11px] font-bold text-neutral-800 uppercase tracking-tight block">
+                  Attached Verification Documents
+                </span>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {/* Resume */}
+                  <div className="p-2.5 bg-white border border-neutral-200 rounded-md">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-neutral-800 flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5 text-neutral-500" />
+                        1. Resume / CV
+                      </span>
+                      {onboardForm.docResumeName && (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-600 font-medium">
+                          <Check className="w-3 h-3" /> Attached
+                        </span>
+                      )}
+                    </div>
+                    <label className="inline-flex items-center gap-1 text-[11px] text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-2 py-1 rounded cursor-pointer transition-colors w-full justify-center">
+                      <Upload className="w-3 h-3 text-neutral-600" />
+                      <span className="truncate max-w-[200px]">
+                        {onboardForm.docResumeName || "Select Resume (.pdf, .doc)"}
+                      </span>
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx"
+                        onChange={(e) => handleDocUpload("docResumeName", e)}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Govt ID Proof */}
+                  <div className="p-2.5 bg-white border border-neutral-200 rounded-md">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-neutral-800 flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5 text-neutral-500" />
+                        2. Government ID Proof
+                      </span>
+                      {onboardForm.docGovtIdName && (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-600 font-medium">
+                          <Check className="w-3 h-3" /> Attached
+                        </span>
+                      )}
+                    </div>
+                    <label className="inline-flex items-center gap-1 text-[11px] text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-2 py-1 rounded cursor-pointer transition-colors w-full justify-center">
+                      <Upload className="w-3 h-3 text-neutral-600" />
+                      <span className="truncate max-w-[200px]">
+                        {onboardForm.docGovtIdName || "Select ID Copy (Aadhaar/PAN)"}
+                      </span>
+                      <input
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg"
+                        onChange={(e) => handleDocUpload("docGovtIdName", e)}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Education Cert */}
+                  <div className="p-2.5 bg-white border border-neutral-200 rounded-md">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-neutral-800 flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5 text-neutral-500" />
+                        3. Educational Certificate
+                      </span>
+                      {onboardForm.docEducationName && (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-600 font-medium">
+                          <Check className="w-3 h-3" /> Attached
+                        </span>
+                      )}
+                    </div>
+                    <label className="inline-flex items-center gap-1 text-[11px] text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-2 py-1 rounded cursor-pointer transition-colors w-full justify-center">
+                      <Upload className="w-3 h-3 text-neutral-600" />
+                      <span className="truncate max-w-[200px]">
+                        {onboardForm.docEducationName || "Select Degree / Marksheet"}
+                      </span>
+                      <input
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg"
+                        onChange={(e) => handleDocUpload("docEducationName", e)}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Experience Letter */}
+                  <div className="p-2.5 bg-white border border-neutral-200 rounded-md">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-semibold text-neutral-800 flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5 text-neutral-500" />
+                        4. Relieving / Experience Letter
+                      </span>
+                      {onboardForm.docExperienceName && (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-600 font-medium">
+                          <Check className="w-3 h-3" /> Attached
+                        </span>
+                      )}
+                    </div>
+                    <label className="inline-flex items-center gap-1 text-[11px] text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-2 py-1 rounded cursor-pointer transition-colors w-full justify-center">
+                      <Upload className="w-3 h-3 text-neutral-600" />
+                      <span className="truncate max-w-[200px]">
+                        {onboardForm.docExperienceName || "Select Experience Letter"}
+                      </span>
+                      <input
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg"
+                        onChange={(e) => handleDocUpload("docExperienceName", e)}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Form Actions Footer */}
+          <div className="flex items-center justify-between pt-4 border-t border-neutral-200 mt-4">
             <button
               type="button"
               onClick={() => setIsOnboardOpen(false)}
@@ -1412,17 +2459,42 @@ export function EmployeesClient({
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
-            >
-              {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Complete Onboarding
-            </button>
+
+            <div className="flex items-center gap-2">
+              {onboardStep > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setOnboardStep((prev) => prev - 1)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-medium transition-colors"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  Back
+                </button>
+              )}
+
+              {onboardStep < 5 && (
+                <button
+                  type="button"
+                  onClick={() => setOnboardStep((prev) => prev + 1)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-neutral-100 text-neutral-800 hover:bg-neutral-200 text-xs font-medium transition-colors"
+                >
+                  Next Section
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              <button
+                type="submit"
+                disabled={isPending}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
+              >
+                {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Complete Onboarding
+              </button>
+            </div>
           </div>
         </form>
-      </SlideOver>
+      </Modal>
 
       {/* MODAL: EDIT / TRANSFER EMPLOYEE */}
       <Modal
@@ -1430,396 +2502,207 @@ export function EmployeesClient({
         onClose={() => setIsEditModalOpen(false)}
         title={
           editingEmployee
-            ? `Edit & Transfer: ${editingEmployee.name} (${editingEmployee.employeeId})`
+            ? `Edit & Branch Transfer: ${editingEmployee.name} (${editingEmployee.employeeId})`
             : "Edit Personnel"
         }
-        description="Update profile attributes, job designation, and branch or department assignment"
-        maxWidth="max-w-xl"
+        description="Safely transfer employee branch assignment and update profile attributes"
+        maxWidth="max-w-lg"
       >
         <form onSubmit={handleEditSubmit} className="space-y-4">
-          {/* Card 1: Personal Details */}
-          <div className="bg-white border border-neutral-200 rounded-lg p-3.5 space-y-3">
-            <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-neutral-100">
-              <Users className="w-3.5 h-3.5 text-neutral-600" />
-              1. Employee Identity
-            </span>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                  Full Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={editForm.name}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, name: e.target.value })
-                  }
-                  className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                  required
-                />
-                {editErrors.name && (
-                  <p className="text-[10px] text-red-600 mt-0.5">{editErrors.name}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                  Email Address <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="email"
-                  value={editForm.email}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, email: e.target.value })
-                  }
-                  className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                  required
-                />
-                {editErrors.email && (
-                  <p className="text-[10px] text-red-600 mt-0.5">{editErrors.email}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  value={editForm.phone}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, phone: e.target.value })
-                  }
-                  className="w-full px-2.5 py-1.5 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                  Account Status
-                </label>
-                <select
-                  value={editForm.status}
-                  onChange={(e) =>
-                    setEditForm({
-                      ...editForm,
-                      status: e.target.value as UserStatus,
-                    })
-                  }
-                  className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                >
-                  <option value={UserStatus.ACTIVE}>Active</option>
-                  <option value={UserStatus.ON_LEAVE}>On Leave</option>
-                  <option value={UserStatus.INACTIVE}>Inactive</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: Workplace & Job Placement */}
-          <div className="bg-white border border-neutral-200 rounded-lg p-3.5 space-y-3">
-            <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-neutral-100">
-              <Building2 className="w-3.5 h-3.5 text-neutral-600" />
-              2. Workplace & Role Assignment
-            </span>
-
-            {/* Location track segmented buttons */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setEditForm({
-                    ...editForm,
-                    workLocation: "HEAD_OFFICE",
-                    branchId: "",
-                    departmentId: editForm.departmentId || departments[0]?.id || "",
-                  })
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Full Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={editForm.name}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, name: e.target.value })
                 }
-                className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
-                  editForm.workLocation === "HEAD_OFFICE"
-                    ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
-                    : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
-                }`}
-              >
-                <Building2 className="w-3.5 h-3.5" />
-                Head Office (HQ Desk)
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setEditForm({
-                    ...editForm,
-                    workLocation: "BRANCH",
-                    branchId: editForm.branchId || allBranches[0]?.id || "",
-                    departmentId: "",
-                  })
-                }
-                className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
-                  editForm.workLocation === "BRANCH"
-                    ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
-                    : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
-                }`}
-              >
-                <GitBranch className="w-3.5 h-3.5" />
-                Regional Branch
-              </button>
-            </div>
-
-            {/* HEAD OFFICE assignment */}
-            {editForm.workLocation === "HEAD_OFFICE" && (
-              <div className="space-y-3 pt-1">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Corporate Department <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={editForm.departmentId}
-                      onChange={(e) => {
-                        const newDeptId = e.target.value;
-                        const deptObj = departments.find((d) => d.id === newDeptId);
-                        const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
-                        const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
-                        const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
-
-                        setEditForm({
-                          ...editForm,
-                          departmentId: newDeptId,
-                          designationId: newDesId,
-                          appRoleId: suggestedRole,
-                        });
-                      }}
-                      className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                      required
-                    >
-                      <option value="">-- Select Department --</option>
-                      {departments.map((dep) => (
-                        <option key={dep.id} value={dep.id}>
-                          {dep.name} ({dep.code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Official Designation <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={editForm.designationId}
-                      onChange={(e) => {
-                        const newDesId = e.target.value;
-                        const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
-
-                        setEditForm({
-                          ...editForm,
-                          designationId: newDesId,
-                          appRoleId: suggestedRole,
-                        });
-                      }}
-                      className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                      required
-                    >
-                      {(() => {
-                        const currentDept = departments.find((d) => d.id === editForm.departmentId);
-                        const { primary, secondary } = getDepartmentDesignations(
-                          currentDept?.id,
-                          currentDept?.code || currentDept?.name || "",
-                          designations
-                        );
-
-                        return (
-                          <>
-                            {primary.length > 0 && (
-                              <optgroup label={`${currentDept?.name || "Department"} Roles`}>
-                                {primary.map((d) => (
-                                  <option key={d.id} value={d.id}>
-                                    {d.title}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
-                            {secondary.length > 0 && (
-                              <optgroup label="Other Corporate Designations">
-                                {secondary.map((d) => (
-                                  <option key={d.id} value={d.id}>
-                                    {d.title}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Permission Banner */}
-                {(() => {
-                  const perm = getPermissionSummary(
-                    editForm.appRoleId,
-                    appRoles,
-                    selectedEditDesignation?.title || ""
-                  );
-                  return (
-                    <div className={`p-2.5 rounded-md border flex items-start gap-2.5 ${perm.boxColor}`}>
-                      <ShieldCheck className="w-4 h-4 text-neutral-700 shrink-0 mt-0.5" />
-                      <div className="text-xs">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-neutral-900">Configured Access:</span>
-                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${perm.badgeColor}`}>
-                            {perm.badge}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
-                          {perm.desc}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
-
-            {/* BRANCH assignment */}
-            {editForm.workLocation === "BRANCH" && (
-              <div className="space-y-3 pt-1">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Assigned Branch <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={editForm.branchId}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, branchId: e.target.value })
-                      }
-                      className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                      required
-                    >
-                      <option value="">-- Select Branch --</option>
-                      {allBranches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name} ({b.code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Branch Designation <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={editForm.designationId}
-                      onChange={(e) => {
-                        const newDesId = e.target.value;
-                        const newDesObj = designations.find((d) => d.id === newDesId);
-                        const suggestedRole = getRoleForDesignation(newDesObj?.title || "", appRoles);
-
-                        setEditForm({
-                          ...editForm,
-                          designationId: newDesId,
-                          appRoleId: suggestedRole,
-                        });
-                      }}
-                      className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                      required
-                    >
-                      {(() => {
-                        const branchDesList = designations.filter((d) => !d.departmentId);
-                        const displayDes = branchDesList.length > 0 ? branchDesList : designations;
-                        return displayDes.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.title}
-                          </option>
-                        ));
-                      })()}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Product Line */}
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                    Product Line (Optional)
-                  </label>
-                  <select
-                    value={editForm.productId}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, productId: e.target.value })
-                    }
-                    className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                  >
-                    <option value="">-- General / Multi-Product --</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {/* Optional Collapsible: Advanced Software Permissions */}
-            <div className="pt-1 border-t border-neutral-100">
-              <button
-                type="button"
-                onClick={() => setShowAdvancedEditRoles(!showAdvancedEditRoles)}
-                className="flex items-center gap-1.5 text-[11px] font-medium text-neutral-500 hover:text-neutral-800 transition-colors py-1"
-              >
-                <Sliders className="w-3.5 h-3.5 text-neutral-400" />
-                <span>{showAdvancedEditRoles ? "Hide Advanced Permissions" : "Customize Portal Permissions (Optional)"}</span>
-                {showAdvancedEditRoles ? (
-                  <ChevronDown className="w-3 h-3 text-neutral-400" />
-                ) : (
-                  <ChevronRight className="w-3 h-3 text-neutral-400" />
-                )}
-              </button>
-
-              {showAdvancedEditRoles && (
-                <div className="mt-2 p-2.5 bg-neutral-50 rounded-md border border-neutral-200 space-y-2">
-                  <label className="block text-xs font-semibold text-neutral-800">
-                    Software Role & System Permissions (App Role)
-                  </label>
-                  <select
-                    value={editForm.appRoleId}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, appRoleId: e.target.value })
-                    }
-                    className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
-                  >
-                    <option value="">-- Standard Staff (Base Access) --</option>
-                    {appRoles.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[10px] text-neutral-500">
-                    Only change this if you specifically want to override the default permissions for this designation.
-                  </p>
-                </div>
+                className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                required
+              />
+              {editErrors.name && (
+                <p className="text-[11px] text-red-600 mt-1">
+                  {editErrors.name}
+                </p>
               )}
             </div>
 
-            <p className="text-[10px] text-neutral-400 font-mono pt-1">
-              Transferring location reassigns membership immediately. Historical attendance records and leaves remain strictly preserved.
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Email Address <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="email"
+                value={editForm.email}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, email: e.target.value })
+                }
+                className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                required
+              />
+              {editErrors.email && (
+                <p className="text-[11px] text-red-600 mt-1">
+                  {editErrors.email}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Phone
+              </label>
+              <input
+                type="tel"
+                value={editForm.phone}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, phone: e.target.value })
+                }
+                className="w-full px-3 py-1.5 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Account Status
+              </label>
+              <select
+                value={editForm.status}
+                onChange={(e) =>
+                  setEditForm({
+                    ...editForm,
+                    status: e.target.value as UserStatus,
+                  })
+                }
+                className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              >
+                <option value={UserStatus.ACTIVE}>ACTIVE</option>
+                <option value={UserStatus.ON_LEAVE}>ON LEAVE</option>
+                <option value={UserStatus.INACTIVE}>INACTIVE</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Department
+              </label>
+              <select
+                value={editForm.departmentId}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, departmentId: e.target.value })
+                }
+                className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              >
+                <option value="">-- None / HQ --</option>
+                {departmentSelectOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Designation
+              </label>
+              <select
+                value={editForm.designationId}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, designationId: e.target.value })
+                }
+                className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              >
+                {designations.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.title} ({d.roleLevel})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1">
+              Role & Access (Permissions)
+            </label>
+            <select
+              value={editForm.appRoleId}
+              onChange={(e) =>
+                setEditForm({ ...editForm, appRoleId: e.target.value })
+              }
+              className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+            >
+              <option value="">-- Inherit default permissions by designation --</option>
+              {appRoles.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] text-neutral-500 font-mono mt-0.5">
+              Assign an App Role configured under Roles & Access to grant permissions.
+            </p>
+          </div>
+
+          {/* Transfer Branch Section */}
+          <div className="p-3 bg-neutral-50 rounded-md border border-neutral-200 space-y-2">
+            <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-neutral-600" />
+              Branch Assignment & Personnel Transfer
+            </span>
+            <select
+              value={editForm.branchId}
+              onChange={(e) =>
+                setEditForm({ ...editForm, branchId: e.target.value })
+              }
+              className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+            >
+              <option value="">-- HQ / None --</option>
+              {allBranches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.code} - {b.name} ({b.clusterName})
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] text-neutral-500 font-mono">
+              Transferring branch reassigns location membership immediately. Historical attendance records and leaves remain strictly preserved.
             </p>
             {editErrors.branchId && (
-              <p className="text-[11px] text-red-600 mt-1">{editErrors.branchId}</p>
+              <p className="text-[11px] text-red-600 mt-1">
+                {editErrors.branchId}
+              </p>
             )}
           </div>
 
-          {/* Form Actions */}
+          {/* Line of Business */}
+          {editRoleLevel === RoleLevel.BRANCH_STAFF && (
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Product Line
+              </label>
+              <select
+                value={editForm.productId}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, productId: e.target.value })
+                }
+                className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              >
+                <option value="">-- None / General --</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
             <button
               type="button"
@@ -1834,7 +2717,7 @@ export function EmployeesClient({
               className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs disabled:opacity-50"
             >
               {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Save Changes
+              Save & Execute Transfer
             </button>
           </div>
         </form>

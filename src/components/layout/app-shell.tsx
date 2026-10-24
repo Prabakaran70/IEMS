@@ -474,39 +474,65 @@ export function AppShell({ user, children }: AppShellProps) {
     <div className="flex h-screen w-full bg-[#F7F9F8] overflow-hidden font-sans">
       {/* 1. DESKTOP SIDEBAR */}
       <aside
-        className={`hidden md:flex flex-col justify-between h-full bg-white border-r border-[#E4EAE5] transition-all duration-200 select-none shrink-0 ${
+        className={`hidden md:flex flex-col justify-between h-full bg-white border-r border-[#E4EAE5] transition-all duration-200 select-none shrink-0 relative ${
           isCollapsed ? "w-[68px]" : "w-[240px]"
         }`}
       >
         {/* Brand Header */}
         <div>
-          <div className="h-16 px-4 border-b border-[#E4EAE5] flex items-center justify-between bg-white">
-            <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/rupeeapex-logo.png"
-                alt="RupeeApex"
-                className={`h-9 w-auto object-contain transition-all ${
-                  isCollapsed ? "max-w-[36px]" : "max-w-[170px]"
-                }`}
-              />
-            </Link>
+          {isCollapsed ? (
+            <div className="h-16 border-b border-[#E4EAE5] flex items-center justify-center relative bg-white px-2">
+              <Link
+                href="/dashboard"
+                className="flex items-center justify-center p-1.5 rounded-lg hover:bg-[#EDF7F0] transition-colors"
+                title="RupeeApex Dashboard"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/rupeeapex-icon.png"
+                  alt="RupeeApex"
+                  className="h-8 w-8 object-contain transition-transform hover:scale-105"
+                />
+              </Link>
 
-            {/* Collapse / Expand Toggle Button */}
-            <button
-              type="button"
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              className="p-1 rounded-md text-[#66736A] hover:text-[#087443] hover:bg-[#EDF7F0] transition-colors"
-              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-label="Toggle sidebar collapse"
-            >
-              {isCollapsed ? (
-                <ChevronRight className="w-4 h-4" />
-              ) : (
+              {/* Expand Toggle Button */}
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(false)}
+                className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border border-[#D0DCD3] text-[#66736A] hover:text-[#087443] hover:bg-[#EDF7F0] shadow-2xs flex items-center justify-center z-30 transition-all cursor-pointer"
+                title="Expand sidebar"
+                aria-label="Expand sidebar"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="h-16 px-3.5 border-b border-[#E4EAE5] flex items-center justify-between bg-white">
+              <Link
+                href="/dashboard"
+                className="flex items-center min-w-0"
+                title="RupeeApex HR Portal"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/rupeeapex-logo.png"
+                  alt="RupeeApex"
+                  className="h-10 w-auto max-w-[170px] object-contain transition-all"
+                />
+              </Link>
+
+              {/* Collapse Toggle Button */}
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(true)}
+                className="p-1.5 rounded-md text-[#66736A] hover:text-[#087443] hover:bg-[#EDF7F0] transition-colors shrink-0 cursor-pointer"
+                title="Collapse sidebar"
+                aria-label="Collapse sidebar"
+              >
                 <ChevronLeft className="w-4 h-4" />
-              )}
-            </button>
-          </div>
+              </button>
+            </div>
+          )}
 
           {/* Navigation Links List */}
           <nav
@@ -583,12 +609,12 @@ export function AppShell({ user, children }: AppShellProps) {
                 <img
                   src="/brand/rupeeapex-logo.png"
                   alt="RupeeApex"
-                  className="h-8 w-auto object-contain"
+                  className="h-9 w-auto max-w-[160px] object-contain"
                 />
                 <button
                   type="button"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="p-1.5 rounded-md text-[#66736A] hover:text-[#17231C] hover:bg-[#F7F9F8]"
+                  className="p-1.5 rounded-md text-[#66736A] hover:text-[#17231C] hover:bg-[#F7F9F8] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
