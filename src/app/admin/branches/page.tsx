@@ -24,7 +24,7 @@ export default async function AdminBranchesPage() {
     select: {
       department: { select: { name: true, code: true } },
       designation: { select: { title: true } },
-      appRole: { select: { name: true } },
+      appRole: true,
     },
   });
 
@@ -33,6 +33,7 @@ export default async function AdminBranchesPage() {
     departmentName: userRecord?.department?.name || null,
     designationTitle: userRecord?.designation?.title || session.user.designationTitle || "Staff",
     appRoleName: userRecord?.appRole?.name || null,
+    appRole: userRecord?.appRole || session.user.appRole || null,
   };
 
   const userIsHR = isHRTeam(sessionUserInfo);

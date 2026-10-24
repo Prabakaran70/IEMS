@@ -19,6 +19,37 @@ export interface SessionUserInfo {
   clusterId?: string | null;
   departmentId?: string | null;
   departmentName?: string | null;
+  appRole?: {
+    id?: string;
+    name?: string;
+    canViewAssets?: boolean;
+    canRequestAssets?: boolean;
+    canApproveL1Assets?: boolean;
+    canApproveL2Assets?: boolean;
+    canManageAssetPayments?: boolean;
+    canManageInventory?: boolean;
+    canViewEmployees?: boolean;
+    canCreateEmployees?: boolean;
+    canEditEmployees?: boolean;
+    canDeleteEmployees?: boolean;
+    canViewBranches?: boolean;
+    canCreateBranches?: boolean;
+    canEditBranches?: boolean;
+    canDeleteBranches?: boolean;
+    canViewAttendance?: boolean;
+    canExportAttendance?: boolean;
+    scopeAttendanceAll?: boolean;
+    canViewLeaves?: boolean;
+    canApproveLeaves?: boolean;
+    scopeLeavesAll?: boolean;
+    canViewOnDuty?: boolean;
+    canApproveOnDuty?: boolean;
+    scopeOnDutyAll?: boolean;
+    canViewReports?: boolean;
+    canExportReports?: boolean;
+    canManageRoles?: boolean;
+    canManageDepartments?: boolean;
+  } | null;
 }
 
 /**
@@ -86,11 +117,51 @@ export function getUserRole(user?: SessionUserInfo | null): UserRoleType {
  */
 export function canAccessAssetModule(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
+
+  // Super Admin has full executive oversight
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
+
   const role = getUserRole(user);
   if (role === "ADMIN_MANAGER" || role === "OPERATIONS_MANAGER") {
     return false;
   }
-  return true;
+  if (role === "IT_MANAGER") {
+    return true;
+  }
+
+  // If user has an explicit AppRole assigned, check if ANY IT Asset permission is enabled
+  if (user.appRole) {
+    return Boolean(
+      user.appRole.canViewAssets ||
+      user.appRole.canRequestAssets ||
+      user.appRole.canApproveL1Assets ||
+      user.appRole.canApproveL2Assets ||
+      user.appRole.canManageAssetPayments ||
+      user.appRole.canManageInventory
+    );
+  }
+
+  // IT Department members have default access
+  const dept = (user.departmentName || "").toLowerCase();
+  const designation = (user.designationTitle || "").toLowerCase();
+  if (
+    dept.includes("it") ||
+    dept.includes("information technology") ||
+    designation.includes("it systems") ||
+    designation.includes("it engineer")
+  ) {
+    return true;
+  }
+
+  // Cluster and Branch managers have asset oversight by default
+  if (
+    user.roleLevel === RoleLevel.CLUSTER_MANAGER ||
+    user.roleLevel === RoleLevel.BRANCH_MANAGER
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 /**

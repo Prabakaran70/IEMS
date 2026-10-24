@@ -257,7 +257,10 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
-          permissionCheck: (u) => isDepartmentManager(u),
+          permissionCheck: (u) =>
+            u.roleLevel === RoleLevel.BRANCH_MANAGER ||
+            u.roleLevel === RoleLevel.CLUSTER_MANAGER ||
+            isDepartmentManager(u),
         },
         {
           name: "Approvals",
@@ -278,49 +281,42 @@ export function AppShell({ user, children }: AppShellProps) {
           name: "Dashboard",
           href: "/assets",
           icon: LayoutDashboard,
-          allowedRoles: [
-            RoleLevel.BRANCH_STAFF,
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
           permissionCheck: (u) => canAccessAssetModule(u),
         },
         {
           name: "Assets",
           href: "/assets/register",
           icon: Laptop,
-          allowedRoles: [
-            RoleLevel.BRANCH_STAFF,
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
-          permissionCheck: (u) => canAccessAssetModule(u),
+          permissionCheck: (u) =>
+            canAccessAssetModule(u) &&
+            (u.roleLevel === RoleLevel.SUPER_ADMIN ||
+              Boolean(
+                u.appRole?.canViewAssets ||
+                u.appRole?.canRequestAssets ||
+                u.appRole?.canApproveL1Assets ||
+                u.appRole?.canApproveL2Assets
+              ) ||
+              !u.appRole),
         },
         {
           name: "Inventory",
           href: "/assets/inventory",
           icon: Boxes,
-          allowedRoles: [
-            RoleLevel.BRANCH_STAFF,
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
-          permissionCheck: (u) => canAccessAssetModule(u),
+          permissionCheck: (u) =>
+            canAccessAssetModule(u) &&
+            (u.roleLevel === RoleLevel.SUPER_ADMIN ||
+              Boolean(u.appRole?.canManageInventory) ||
+              (!u.appRole && (u.roleLevel === RoleLevel.CLUSTER_MANAGER || u.roleLevel === RoleLevel.BRANCH_MANAGER))),
         },
         {
           name: "Reports & Audit",
           href: "/assets/reports",
           icon: BarChart3,
-          allowedRoles: [
-            RoleLevel.BRANCH_STAFF,
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
-          permissionCheck: (u) => canAccessAssetModule(u),
+          permissionCheck: (u) =>
+            canAccessAssetModule(u) &&
+            (u.roleLevel === RoleLevel.SUPER_ADMIN ||
+              Boolean(u.appRole?.canViewReports || u.appRole?.canManageInventory) ||
+              (!u.appRole && (u.roleLevel === RoleLevel.CLUSTER_MANAGER || u.roleLevel === RoleLevel.BRANCH_MANAGER))),
         },
       ],
     },
@@ -335,7 +331,7 @@ export function AppShell({ user, children }: AppShellProps) {
         if (item.href.startsWith("/assets") && !canAccessAssetModule(user)) return false;
         if (item.href.startsWith("/on-duty") && !canAccessOnDutyModule(user)) return false;
         if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
-        if (item.permissionCheck && item.permissionCheck(user)) return true;
+        if (item.permissionCheck) return item.permissionCheck(user);
         if (item.allowedRoles && item.allowedRoles.includes(user.roleLevel)) return true;
         return false;
       }),
