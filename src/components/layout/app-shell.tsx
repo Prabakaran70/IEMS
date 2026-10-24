@@ -26,7 +26,6 @@ import {
   Bell,
   ChevronDown,
   Laptop,
-  CreditCard,
   Boxes,
   BarChart3,
   Search,
@@ -256,7 +255,7 @@ export function AppShell({ user, children }: AppShellProps) {
       title: "IT ASSET & STOCK",
       items: [
         {
-          name: "Asset Dashboard",
+          name: "Dashboard",
           href: "/assets",
           icon: LayoutDashboard,
           allowedRoles: [
@@ -268,7 +267,7 @@ export function AppShell({ user, children }: AppShellProps) {
           permissionCheck: (u) => canAccessAssetModule(u),
         },
         {
-          name: "Asset Register",
+          name: "Assets",
           href: "/assets/register",
           icon: Laptop,
           allowedRoles: [
@@ -280,7 +279,7 @@ export function AppShell({ user, children }: AppShellProps) {
           permissionCheck: (u) => canAccessAssetModule(u),
         },
         {
-          name: "Stock & Inventory",
+          name: "Inventory",
           href: "/assets/inventory",
           icon: Boxes,
           allowedRoles: [
@@ -292,9 +291,9 @@ export function AppShell({ user, children }: AppShellProps) {
           permissionCheck: (u) => canAccessAssetModule(u),
         },
         {
-          name: "Asset Tickets",
-          href: "/assets/tickets",
-          icon: Laptop,
+          name: "Reports & Audit",
+          href: "/assets/reports",
+          icon: BarChart3,
           allowedRoles: [
             RoleLevel.BRANCH_STAFF,
             RoleLevel.BRANCH_MANAGER,
@@ -302,40 +301,6 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.SUPER_ADMIN,
           ],
           permissionCheck: (u) => canAccessAssetModule(u),
-        },
-        {
-          name: "Approvals Hub",
-          href: "/assets/approvals",
-          icon: CheckSquare,
-          allowedRoles: [
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
-          permissionCheck: (u) =>
-            canAccessAssetModule(u) &&
-            Boolean(u.appRole?.canApproveL1Assets || u.appRole?.canApproveL2Assets),
-        },
-        {
-          name: "Finance Desk",
-          href: "/assets/payments",
-          icon: CreditCard,
-          allowedRoles: [RoleLevel.SUPER_ADMIN],
-          permissionCheck: (u) =>
-            canAccessAssetModule(u) && Boolean(u.appRole?.canManageAssetPayments),
-        },
-        {
-          name: "Asset Reports",
-          href: "/assets/reports",
-          icon: BarChart3,
-          allowedRoles: [
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
-          permissionCheck: (u) =>
-            canAccessAssetModule(u) &&
-            (u.roleLevel === RoleLevel.SUPER_ADMIN || Boolean(u.appRole?.canViewReports)),
         },
       ],
     },
@@ -378,6 +343,27 @@ export function AppShell({ user, children }: AppShellProps) {
         if (pathname === item.href) return item.name;
       }
     }
+    if (
+      pathname.startsWith("/assets/register") ||
+      pathname.startsWith("/assets/assignments") ||
+      pathname.startsWith("/assets/maintenance")
+    ) {
+      return "Assets";
+    }
+    if (
+      pathname.startsWith("/assets/inventory") ||
+      pathname.startsWith("/assets/stock") ||
+      pathname.startsWith("/assets/receipts") ||
+      pathname.startsWith("/assets/movements")
+    ) {
+      return "Inventory";
+    }
+    if (pathname.startsWith("/assets/reports")) {
+      return "Reports & Audit";
+    }
+    if (pathname.startsWith("/assets")) {
+      return "IT Asset & Stock Management";
+    }
     for (const section of navSections) {
       for (const item of section.items) {
         if (
@@ -389,7 +375,6 @@ export function AppShell({ user, children }: AppShellProps) {
         }
       }
     }
-    if (pathname.startsWith("/assets")) return "IT Asset & Stock Management";
     return "Portal";
   };
 
@@ -404,11 +389,22 @@ export function AppShell({ user, children }: AppShellProps) {
           )}
           <div className="space-y-0.5">
             {section.items.map((item) => {
-              const isActive =
+              const isAssetMatch =
                 item.href === "/assets"
-                  ? pathname === "/assets"
-                  : pathname === item.href ||
-                    (item.href !== "/dashboard" && pathname.startsWith(item.href));
+                  ? pathname === "/assets" || pathname.startsWith("/assets/alerts") || pathname.startsWith("/assets/settings")
+                  : item.href === "/assets/register"
+                  ? pathname.startsWith("/assets/register") || pathname.startsWith("/assets/assignments") || pathname.startsWith("/assets/maintenance")
+                  : item.href === "/assets/inventory"
+                  ? pathname.startsWith("/assets/inventory") || pathname.startsWith("/assets/stock") || pathname.startsWith("/assets/receipts") || pathname.startsWith("/assets/movements")
+                  : item.href === "/assets/reports"
+                  ? pathname.startsWith("/assets/reports")
+                  : false;
+
+              const isActive = item.href.startsWith("/assets")
+                ? isAssetMatch
+                : pathname === item.href ||
+                  (item.href !== "/dashboard" && pathname.startsWith(item.href));
+
               const Icon = item.icon;
               return (
                 <Link
