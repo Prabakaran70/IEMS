@@ -47,7 +47,7 @@ export async function createBranchAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireHRManagementSession();
+    await requireHRManagementSession("canCreateBranches");
 
     const parsed = branchSchema.safeParse(formData);
     if (!parsed.success) {
@@ -172,7 +172,7 @@ export async function updateBranchAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireHRManagementSession();
+    await requireHRManagementSession("canEditBranches");
 
     const parsed = branchSchema.safeParse(formData);
     if (!parsed.success) {

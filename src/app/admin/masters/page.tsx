@@ -37,8 +37,12 @@ export default async function MastersPage() {
   const userIsHR = isHRTeam(sessionUserInfo);
   const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
 
-  // Authorization check: Super Admin (view-only), HR Team (management)
-  if (!isSuperAdmin && !userIsHR) {
+  const canManageMasters = userRecord?.appRole
+    ? Boolean(userRecord.appRole.canManageDepartments || userRecord.appRole.canManageRoles)
+    : userIsHR && !isSuperAdmin;
+
+  // Authorization check: Super Admin (view-only), or user with canManageMasters
+  if (!isSuperAdmin && !canManageMasters) {
     redirect("/dashboard");
   }
 
@@ -67,7 +71,7 @@ export default async function MastersPage() {
         initialDesignations={designations}
         initialProducts={products}
         isSuperAdmin={isSuperAdmin}
-        canManageMasters={userIsHR}
+        canManageMasters={canManageMasters}
       />
     </AppShell>
   );

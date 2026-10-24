@@ -112,7 +112,7 @@ export async function createEmployeeAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireHRManagementSession();
+    await requireHRManagementSession("canCreateEmployees");
 
     const parsed = createEmployeeSchema.safeParse(formData);
     if (!parsed.success) {
@@ -308,7 +308,7 @@ export async function updateEmployeeAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireHRManagementSession();
+    await requireHRManagementSession("canEditEmployees");
 
     const parsed = updateEmployeeSchema.safeParse(formData);
     if (!parsed.success) {
@@ -474,7 +474,7 @@ export async function toggleEmployeeStatusAction(
   newStatus: UserStatus
 ): Promise<ActionResponse> {
   try {
-    await requireHRManagementSession();
+    await requireHRManagementSession("canEditEmployees");
 
     if (!Object.values(UserStatus).includes(newStatus)) {
       return { success: false, error: "Invalid status value provided" };

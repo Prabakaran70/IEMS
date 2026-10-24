@@ -39,14 +39,18 @@ export default async function AdminBranchesPage() {
   const userIsHR = isHRTeam(sessionUserInfo);
   const isSuperAdmin = roleLevel === RoleLevel.SUPER_ADMIN;
 
-  // Authorization check: Super Admin (view-only), HR Team (management), Cluster Manager
-  if (
-    !isSuperAdmin &&
-    !userIsHR &&
-    roleLevel !== RoleLevel.CLUSTER_MANAGER
-  ) {
+  // Authorization check: Super Admin (view-only), HR Team, Cluster Manager
+  const canViewBranches = userRecord?.appRole
+    ? Boolean(userRecord.appRole.canViewBranches)
+    : userIsHR || isSuperAdmin || roleLevel === RoleLevel.CLUSTER_MANAGER;
+
+  if (!canViewBranches) {
     redirect("/dashboard");
   }
+
+  const canManageBranches = userRecord?.appRole
+    ? Boolean(userRecord.appRole.canCreateBranches || userRecord.appRole.canEditBranches)
+    : userIsHR && !isSuperAdmin;
 
   // Cluster query scoping
   const clusterWhere =
@@ -155,7 +159,7 @@ export default async function AdminBranchesPage() {
         availableClusterManagers={clusterManagers}
         availableBranchManagers={branchManagers}
         isSuperAdmin={isSuperAdmin}
-        canManageBranches={userIsHR}
+        canManageBranches={canManageBranches}
         currentUserClusterId={clusterId}
       />
     </AppShell>

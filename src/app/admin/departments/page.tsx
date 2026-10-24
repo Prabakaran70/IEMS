@@ -37,8 +37,12 @@ export default async function AdminDepartmentsPage() {
   const userIsHR = isHRTeam(sessionUserInfo);
   const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
 
-  // Authorization check: Super Admin (view-only), HR Team (management)
-  if (!isSuperAdmin && !userIsHR) {
+  const canManageDepartments = userRecord?.appRole
+    ? Boolean(userRecord.appRole.canManageDepartments)
+    : userIsHR && !isSuperAdmin;
+
+  // Authorization check: Super Admin (view-only), or user with canManageDepartments
+  if (!isSuperAdmin && !canManageDepartments) {
     redirect("/dashboard");
   }
 
@@ -97,7 +101,7 @@ export default async function AdminDepartmentsPage() {
         departments={departments}
         availableHeads={candidates}
         isSuperAdmin={isSuperAdmin}
-        canManageDepartments={userIsHR}
+        canManageDepartments={canManageDepartments}
       />
     </AppShell>
   );

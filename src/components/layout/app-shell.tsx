@@ -172,10 +172,10 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.BRANCH_STAFF,
           ],
           permissionCheck: (u) =>
-            isHRTeam(u) ||
-            Boolean(u.appRole?.canViewEmployees) ||
+            u.roleLevel === RoleLevel.SUPER_ADMIN ||
             u.roleLevel === RoleLevel.BRANCH_MANAGER ||
-            u.roleLevel === RoleLevel.CLUSTER_MANAGER,
+            u.roleLevel === RoleLevel.CLUSTER_MANAGER ||
+            (u.appRole ? Boolean(u.appRole.canViewEmployees) : isHRTeam(u)),
         },
         {
           name: "Branches",
@@ -187,7 +187,10 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.BRANCH_STAFF,
             RoleLevel.BRANCH_MANAGER,
           ],
-          permissionCheck: (u) => isHRTeam(u) || Boolean(u.appRole?.canViewBranches),
+          permissionCheck: (u) =>
+            u.roleLevel === RoleLevel.SUPER_ADMIN ||
+            u.roleLevel === RoleLevel.CLUSTER_MANAGER ||
+            (u.appRole ? Boolean(u.appRole.canViewBranches) : isHRTeam(u)),
         },
         {
           name: "Departments",
@@ -199,7 +202,9 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.BRANCH_MANAGER,
             RoleLevel.CLUSTER_MANAGER,
           ],
-          permissionCheck: (u) => isHRTeam(u) || Boolean(u.appRole?.canManageDepartments),
+          permissionCheck: (u) =>
+            u.roleLevel === RoleLevel.SUPER_ADMIN ||
+            (u.appRole ? Boolean(u.appRole.canManageDepartments) : isHRTeam(u)),
         },
         {
           name: "Roles & Access",
@@ -211,7 +216,9 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.BRANCH_MANAGER,
             RoleLevel.CLUSTER_MANAGER,
           ],
-          permissionCheck: (u) => isHRTeam(u) || Boolean(u.appRole?.canManageRoles),
+          permissionCheck: (u) =>
+            u.roleLevel === RoleLevel.SUPER_ADMIN ||
+            (u.appRole ? Boolean(u.appRole.canManageRoles) : isHRTeam(u)),
         },
         {
           name: "Master Data",
@@ -223,7 +230,9 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.BRANCH_MANAGER,
             RoleLevel.CLUSTER_MANAGER,
           ],
-          permissionCheck: (u) => isHRTeam(u),
+          permissionCheck: (u) =>
+            u.roleLevel === RoleLevel.SUPER_ADMIN ||
+            (u.appRole ? Boolean(u.appRole.canManageDepartments || u.appRole.canManageRoles) : isHRTeam(u)),
         },
         {
           name: "Payroll Reports",
@@ -235,7 +244,10 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.BRANCH_STAFF,
             RoleLevel.BRANCH_MANAGER,
           ],
-          permissionCheck: (u) => isHRTeam(u) || Boolean(u.appRole?.canViewReports),
+          permissionCheck: (u) =>
+            u.roleLevel === RoleLevel.SUPER_ADMIN ||
+            u.roleLevel === RoleLevel.CLUSTER_MANAGER ||
+            (u.appRole ? Boolean(u.appRole.canViewReports) : isHRTeam(u)),
         },
         {
           name: "Settings",

@@ -59,7 +59,7 @@ export async function createDepartmentAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireHRManagementSession();
+    await requireHRManagementSession("canManageDepartments");
 
     const parsed = departmentSchema.safeParse(formData);
     if (!parsed.success) {
@@ -158,7 +158,7 @@ export async function updateDepartmentAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireHRManagementSession();
+    await requireHRManagementSession("canManageDepartments");
 
     const parsed = departmentSchema.safeParse(formData);
     if (!parsed.success) {
@@ -286,7 +286,7 @@ export async function updateDepartmentAction(
 
 export async function deleteDepartmentAction(id: string): Promise<ActionResponse> {
   try {
-    await requireHRManagementSession();
+    await requireHRManagementSession("canManageDepartments");
 
     const department = await prisma.department.findUnique({
       where: { id },

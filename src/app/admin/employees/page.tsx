@@ -39,15 +39,18 @@ export default async function AdminEmployeesPage() {
   const userIsHR = isHRTeam(sessionUserInfo);
   const isSuperAdmin = roleLevel === RoleLevel.SUPER_ADMIN;
 
-  // Authorization check: Super Admin (view-only), HR Team (management), Cluster Manager, Branch Manager
-  if (
-    !isSuperAdmin &&
-    !userIsHR &&
-    roleLevel !== RoleLevel.CLUSTER_MANAGER &&
-    roleLevel !== RoleLevel.BRANCH_MANAGER
-  ) {
+  // Authorization check: Super Admin (view-only), HR Team, Cluster Manager, Branch Manager
+  const canViewEmployees = userRecord?.appRole
+    ? Boolean(userRecord.appRole.canViewEmployees)
+    : userIsHR || isSuperAdmin || roleLevel === RoleLevel.CLUSTER_MANAGER || roleLevel === RoleLevel.BRANCH_MANAGER;
+
+  if (!canViewEmployees) {
     redirect("/dashboard");
   }
+
+  const canManageEmployees = userRecord?.appRole
+    ? Boolean(userRecord.appRole.canCreateEmployees || userRecord.appRole.canEditEmployees)
+    : userIsHR && !isSuperAdmin;
 
   // Build Prisma filter for role-scoping
   // Cluster Manager sees employees in their cluster (either via branch.clusterId or managedCluster)
@@ -219,7 +222,7 @@ export default async function AdminEmployeesPage() {
         departments={departments}
         nextSuggestedEmpId={nextSuggestedEmpId}
         isSuperAdmin={isSuperAdmin}
-        canManageEmployees={userIsHR}
+        canManageEmployees={canManageEmployees}
       />
     </AppShell>
   );

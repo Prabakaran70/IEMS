@@ -76,7 +76,7 @@ export async function createRoleAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireHRManagementSession();
+    await requireHRManagementSession("canManageRoles");
 
     const parsed = roleSchema.safeParse(formData);
     if (!parsed.success) {
@@ -129,7 +129,7 @@ export async function updateRoleAction(
   formData: unknown
 ): Promise<ActionResponse> {
   try {
-    await requireHRManagementSession();
+    await requireHRManagementSession("canManageRoles");
 
     const parsed = roleSchema.safeParse(formData);
     if (!parsed.success) {
@@ -197,7 +197,7 @@ export async function updateRoleAction(
 
 export async function deleteRoleAction(id: string): Promise<ActionResponse> {
   try {
-    await requireHRManagementSession();
+    await requireHRManagementSession("canManageRoles");
 
     const role = await prisma.appRole.findUnique({
       where: { id },
