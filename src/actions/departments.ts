@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { RoleLevel } from "@prisma/client";
 import { requireHRManagementSession, getScopedSession, ActionResponse } from "@/lib/action-utils";
 
 const departmentSchema = z.object({
@@ -22,6 +23,7 @@ const departmentSchema = z.object({
     .optional()
     .nullable()
     .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
+  designations: z.array(z.string()).optional().default([]),
 });
 
 export async function getDepartmentsAction(): Promise<ActionResponse> {
@@ -68,7 +70,7 @@ export async function createDepartmentAction(
       return { success: false, error: "Validation failed", fieldErrors };
     }
 
-    const { name, code, description, departmentHeadId } = parsed.data;
+    const { name, code, description, departmentHeadId, designations } = parsed.data;
 
     // Check code uniqueness
     const existingCode = await prisma.department.findUnique({
@@ -125,6 +127,22 @@ export async function createDepartmentAction(
       },
     });
 
+    if (designations && designations.length > 0) {
+      for (const rawTitle of designations) {
+        const trimmed = rawTitle.trim();
+        if (!trimmed) continue;
+        await prisma.designation.upsert({
+          where: { title: trimmed },
+          update: { departmentId: department.id },
+          create: {
+            title: trimmed,
+            roleLevel: RoleLevel.BRANCH_STAFF,
+            departmentId: department.id,
+          },
+        });
+      }
+    }
+
     revalidatePath("/admin/departments");
     revalidatePath("/admin/employees");
 
@@ -158,7 +176,7 @@ export async function updateDepartmentAction(
       return { success: false, error: "Department not found" };
     }
 
-    const { name, code, description, departmentHeadId } = parsed.data;
+    const { name, code, description, departmentHeadId, designations } = parsed.data;
 
     // Check code uniqueness
     if (code !== currentDept.code) {
@@ -222,6 +240,39 @@ export async function updateDepartmentAction(
         departmentHeadId: departmentHeadId || null,
       },
     });
+
+    if (designations) {
+      const currentDesList = await prisma.designation.findMany({
+        where: { departmentId: id },
+        select: { id: true, title: true },
+      });
+      const submittedTitles = designations.map((t) => t.trim().toLowerCase()).filter(Boolean);
+
+      // Unlink designations removed from this department
+      for (const cur of currentDesList) {
+        if (!submittedTitles.includes(cur.title.toLowerCase())) {
+          await prisma.designation.update({
+            where: { id: cur.id },
+            data: { departmentId: null },
+          });
+        }
+      }
+
+      // Upsert / Link submitted designations to this department
+      for (const rawTitle of designations) {
+        const trimmed = rawTitle.trim();
+        if (!trimmed) continue;
+        await prisma.designation.upsert({
+          where: { title: trimmed },
+          update: { departmentId: id },
+          create: {
+            title: trimmed,
+            roleLevel: RoleLevel.BRANCH_STAFF,
+            departmentId: id,
+          },
+        });
+      }
+    }
 
     revalidatePath("/admin/departments");
     revalidatePath("/admin/employees");

@@ -183,6 +183,7 @@ model Department {
   departmentHeadId String?  @unique
   departmentHead   User?    @relation("DepartmentHead", fields: [departmentHeadId], references: [id])
   users            User[]   @relation("DepartmentMembers")
+  designations     Designation[] @relation("DepartmentDesignations")
   assets           Asset[]  @relation("DepartmentAssets")
   officeRequests   OfficeRequest[] @relation("DepartmentOfficeRequests")
   createdAt        DateTime @default(now())
@@ -241,12 +242,15 @@ model AppRole {
 }
 
 model Designation {
-  id        String    @id @default(uuid())
-  title     String    @unique
-  roleLevel RoleLevel
-  users     User[]
-  createdAt DateTime  @default(now())
+  id           String      @id @default(uuid())
+  title        String      @unique
+  roleLevel    RoleLevel
+  departmentId String?
+  department   Department? @relation("DepartmentDesignations", fields: [departmentId], references: [id], onDelete: SetNull)
+  users        User[]
+  createdAt    DateTime    @default(now())
 
+  @@index([departmentId])
   @@map("designations")
 }
 

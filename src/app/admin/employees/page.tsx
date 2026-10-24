@@ -128,6 +128,7 @@ export default async function AdminEmployeesPage() {
         id: true,
         title: true,
         roleLevel: true,
+        departmentId: true,
       },
       orderBy: { title: "asc" },
     }),

@@ -2,6 +2,7 @@
 
 import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { RoleLevel } from "@prisma/client";
 import {
   Building2,
   Building,
@@ -16,6 +17,7 @@ import {
   UserCheck,
   Briefcase,
   Layers,
+  X,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
@@ -37,6 +39,14 @@ export interface DepartmentItem {
     employeeId: string;
     email: string;
   } | null;
+  designations?: {
+    id: string;
+    title: string;
+    roleLevel: RoleLevel;
+    _count?: {
+      users: number;
+    };
+  }[];
   _count: {
     users: number;
   };
@@ -74,23 +84,35 @@ export function DepartmentsClient({
   const [editingDept, setEditingDept] = useState<DepartmentItem | null>(null);
   const [deletingDept, setDeletingDept] = useState<DepartmentItem | null>(null);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string;
+    code: string;
+    description: string;
+    departmentHeadId: string;
+    designations: string[];
+  }>({
     name: "",
     code: "",
     description: "",
     departmentHeadId: "",
+    designations: [],
   });
 
+  const [newDesignationInput, setNewDesignationInput] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Search filtering
   const filteredDepartments = departments.filter((dept) => {
     const q = searchQuery.toLowerCase();
+    const matchRoles = dept.designations?.some((d) =>
+      d.title.toLowerCase().includes(q)
+    );
     return (
       dept.name.toLowerCase().includes(q) ||
       dept.code.toLowerCase().includes(q) ||
       (dept.description && dept.description.toLowerCase().includes(q)) ||
-      (dept.departmentHead && dept.departmentHead.name.toLowerCase().includes(q))
+      (dept.departmentHead && dept.departmentHead.name.toLowerCase().includes(q)) ||
+      Boolean(matchRoles)
     );
   });
 
@@ -107,7 +129,9 @@ export function DepartmentsClient({
       code: "",
       description: "",
       departmentHeadId: "",
+      designations: [],
     });
+    setNewDesignationInput("");
     setFieldErrors({});
     setIsCreateModalOpen(true);
   };
@@ -119,9 +143,32 @@ export function DepartmentsClient({
       code: dept.code,
       description: dept.description || "",
       departmentHeadId: dept.departmentHeadId || "",
+      designations: dept.designations ? dept.designations.map((d) => d.title) : [],
     });
+    setNewDesignationInput("");
     setFieldErrors({});
     setIsCreateModalOpen(true);
+  };
+
+  const handleAddDesignation = () => {
+    const trimmed = newDesignationInput.trim();
+    if (!trimmed) return;
+    if (formData.designations.some((d) => d.toLowerCase() === trimmed.toLowerCase())) {
+      toast.error(`"${trimmed}" is already added.`);
+      return;
+    }
+    setFormData((prev) => ({
+      ...prev,
+      designations: [...prev.designations, trimmed],
+    }));
+    setNewDesignationInput("");
+  };
+
+  const handleRemoveDesignation = (indexToRemove: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      designations: prev.designations.filter((_, idx) => idx !== indexToRemove),
+    }));
   };
 
   const handleSaveDepartment = (e: React.FormEvent) => {
@@ -289,6 +336,7 @@ export function DepartmentsClient({
                 <th className="py-3.5 px-4">Department</th>
                 <th className="py-3.5 px-4">Code</th>
                 <th className="py-3.5 px-4">Department Head</th>
+                <th className="py-3.5 px-4">Configured Roles</th>
                 <th className="py-3.5 px-4 text-center">Assigned Staff</th>
                 <th className="py-3.5 px-4">Description</th>
                 {canManageDepartments && <th className="py-3.5 px-4 text-right">Actions</th>}
@@ -339,6 +387,30 @@ export function DepartmentsClient({
                     )}
                   </td>
 
+                  {/* Configured Roles / Designations */}
+                  <td className="py-4 px-4">
+                    <div className="flex flex-wrap gap-1 max-w-xs">
+                      {dept.designations && dept.designations.length > 0 ? (
+                        dept.designations.map((des) => (
+                          <span
+                            key={des.id}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-neutral-100 text-neutral-800 border border-neutral-200"
+                          >
+                            <Briefcase className="w-3 h-3 text-neutral-500" />
+                            <span>{des.title}</span>
+                            <span className="text-[10px] text-neutral-400 font-mono">
+                              ({des._count?.users || 0})
+                            </span>
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-[11px] text-neutral-400 italic">
+                          No roles added
+                        </span>
+                      )}
+                    </div>
+                  </td>
+
                   <td className="py-4 px-4 text-center">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-neutral-100 text-neutral-700">
                       <Users className="w-3.5 h-3.5 text-neutral-500" />
@@ -378,7 +450,7 @@ export function DepartmentsClient({
 
               {filteredDepartments.length === 0 && (
                 <tr>
-                  <td colSpan={canManageDepartments ? 6 : 5} className="py-12 text-center text-neutral-500">
+                  <td colSpan={canManageDepartments ? 7 : 6} className="py-12 text-center text-neutral-500">
                     <Building className="w-8 h-8 mx-auto text-neutral-300 mb-2" />
                     <p className="font-semibold text-neutral-700">
                       No departments found
@@ -402,49 +474,51 @@ export function DepartmentsClient({
             : "Add Corporate Department"
         }
         description="Establish internal organizational division under Head Office."
-        maxWidth="max-w-md"
+        maxWidth="max-w-lg"
       >
         <form onSubmit={handleSaveDepartment} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Department Name <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.name}
-              onChange={(e) =>
-                setFormData((prev) => ({ ...prev, name: e.target.value }))
-              }
-              placeholder="e.g. Human Resources, Finance & Accounts"
-              className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#087443] focus:ring-1 focus:ring-[#087443]"
-            />
-            {fieldErrors.name && (
-              <p className="text-[11px] text-rose-600 mt-1">{fieldErrors.name}</p>
-            )}
-          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="col-span-2">
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Department Name <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, name: e.target.value }))
+                }
+                placeholder="e.g. Human Resources"
+                className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#087443] focus:ring-1 focus:ring-[#087443]"
+              />
+              {fieldErrors.name && (
+                <p className="text-[11px] text-rose-600 mt-1">{fieldErrors.name}</p>
+              )}
+            </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Department Code <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.code}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  code: e.target.value.toUpperCase(),
-                }))
-              }
-              placeholder="e.g. HR, FIN, OPS, IT"
-              maxLength={15}
-              className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#087443] focus:ring-1 focus:ring-[#087443] uppercase font-mono"
-            />
-            {fieldErrors.code && (
-              <p className="text-[11px] text-rose-600 mt-1">{fieldErrors.code}</p>
-            )}
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                Code <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.code}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    code: e.target.value.toUpperCase(),
+                  }))
+                }
+                placeholder="e.g. HR"
+                maxLength={15}
+                className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#087443] focus:ring-1 focus:ring-[#087443] uppercase font-mono"
+              />
+              {fieldErrors.code && (
+                <p className="text-[11px] text-rose-600 mt-1">{fieldErrors.code}</p>
+              )}
+            </div>
           </div>
 
           <div>
@@ -487,12 +561,79 @@ export function DepartmentsClient({
             )}
           </div>
 
+          {/* Designations in this Department Section */}
+          <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-neutral-900 uppercase tracking-tight flex items-center gap-1.5">
+                <Briefcase className="w-3.5 h-3.5 text-neutral-600" />
+                Designations in this Department
+              </label>
+              <span className="text-[10px] text-neutral-500 font-mono">
+                {formData.designations.length} role(s) configured
+              </span>
+            </div>
+
+            {/* Badges of current designations */}
+            <div className="flex flex-wrap gap-1.5 min-h-[36px] p-2 bg-white rounded-md border border-neutral-200 items-center">
+              {formData.designations.length > 0 ? (
+                formData.designations.map((title, idx) => (
+                  <span
+                    key={idx}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-neutral-100 text-neutral-800 border border-neutral-200"
+                  >
+                    <span>{title}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveDesignation(idx)}
+                      className="text-neutral-400 hover:text-rose-600 transition-colors"
+                      title="Remove designation"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))
+              ) : (
+                <span className="text-xs text-neutral-400 italic">
+                  No roles added yet. Type a designation below and click Add.
+                </span>
+              )}
+            </div>
+
+            {/* Add new designation input */}
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={newDesignationInput}
+                onChange={(e) => setNewDesignationInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddDesignation();
+                  }
+                }}
+                placeholder="e.g. HR Recruiter, Talent Specialist..."
+                className="flex-1 px-3 py-1.5 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#087443] focus:ring-1 focus:ring-[#087443] bg-white"
+              />
+              <button
+                type="button"
+                onClick={handleAddDesignation}
+                className="px-3 py-1.5 text-xs font-semibold bg-neutral-900 text-white hover:bg-neutral-800 rounded-lg transition-colors flex items-center gap-1 shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Role
+              </button>
+            </div>
+            <p className="text-[10px] text-neutral-500">
+              These designations will appear in the Employee Onboarding screen when this department is selected.
+            </p>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-neutral-700 mb-1">
               Description / Mandate
             </label>
             <textarea
-              rows={3}
+              rows={2}
               value={formData.description}
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, description: e.target.value }))

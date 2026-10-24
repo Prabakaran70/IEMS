@@ -114,9 +114,20 @@ function getPermissionSummary(
 
 // Categorize designations into primary (department-specific) and secondary designations
 function getDepartmentDesignations(
+  deptId: string | undefined | null,
   deptCodeOrName: string,
   allDes: DesignationOption[]
 ) {
+  // If deptId is provided and matching designations exist linked in DB
+  if (deptId) {
+    const primary = allDes.filter((x) => x.departmentId === deptId);
+    if (primary.length > 0) {
+      const secondary = allDes.filter((x) => x.departmentId !== deptId);
+      return { primary, secondary };
+    }
+  }
+
+  // Fallback to name/code heuristic if departmentId is unassigned or empty
   const d = (deptCodeOrName || "").toLowerCase();
   let filterFn: (x: DesignationOption) => boolean = () => true;
 
@@ -142,6 +153,7 @@ interface DesignationOption {
   id: string;
   title: string;
   roleLevel: RoleLevel;
+  departmentId?: string | null;
 }
 
 interface ClusterOption {
@@ -476,7 +488,7 @@ export function EmployeesClient({
   const handleOpenOnboard = () => {
     const defaultDept = departments[0]?.id || "";
     const deptObj = departments.find((d) => d.id === defaultDept);
-    const desList = getDepartmentDesignations(deptObj?.code || deptObj?.name || "", designations);
+    const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
     const defaultDes = desList.primary[0]?.id || designations[0]?.id || "";
     const defaultDesObj = designations.find((d) => d.id === defaultDes);
     const suggestedRole = getSuggestedAppRoleId(defaultDesObj?.title || "", appRoles);
@@ -1034,7 +1046,7 @@ export function EmployeesClient({
                   onClick={() => {
                     const deptId = onboardForm.departmentId || departments[0]?.id || "";
                     const deptObj = departments.find((d) => d.id === deptId);
-                    const desList = getDepartmentDesignations(deptObj?.code || deptObj?.name || "", designations);
+                    const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
                     const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
                     const newDesObj = designations.find((d) => d.id === newDesId);
                     const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
@@ -1061,10 +1073,11 @@ export function EmployeesClient({
                 <button
                   type="button"
                   onClick={() => {
-                    const branchDes = designations.find(
+                    const branchDesList = designations.filter((d) => !d.departmentId);
+                    const branchDes = (branchDesList.length > 0 ? branchDesList : designations).find(
                       (d) => d.roleLevel === RoleLevel.BRANCH_STAFF && !d.title.toLowerCase().includes("hr") && !d.title.toLowerCase().includes("admin")
                     );
-                    const newDesId = branchDes?.id || designations[0]?.id || "";
+                    const newDesId = branchDes?.id || branchDesList[0]?.id || designations[0]?.id || "";
                     const newDesObj = designations.find((d) => d.id === newDesId);
                     const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
 
@@ -1103,7 +1116,7 @@ export function EmployeesClient({
                       onChange={(e) => {
                         const newDeptId = e.target.value;
                         const deptObj = departments.find((d) => d.id === newDeptId);
-                        const desList = getDepartmentDesignations(deptObj?.code || deptObj?.name || "", designations);
+                        const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
                         const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
                         const newDesObj = designations.find((d) => d.id === newDesId);
                         const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
@@ -1154,6 +1167,7 @@ export function EmployeesClient({
                       {(() => {
                         const currentDept = departments.find((d) => d.id === onboardForm.departmentId);
                         const { primary, secondary } = getDepartmentDesignations(
+                          currentDept?.id,
                           currentDept?.code || currentDept?.name || "",
                           designations
                         );
@@ -1265,11 +1279,15 @@ export function EmployeesClient({
                       className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
                       required
                     >
-                      {designations.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.title}
-                        </option>
-                      ))}
+                      {(() => {
+                        const branchDesList = designations.filter((d) => !d.departmentId);
+                        const displayDes = branchDesList.length > 0 ? branchDesList : designations;
+                        return displayDes.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.title}
+                          </option>
+                        ));
+                      })()}
                     </select>
                     {onboardErrors.designationId && (
                       <p className="text-[10px] text-red-600 mt-0.5">{onboardErrors.designationId}</p>
@@ -1564,7 +1582,7 @@ export function EmployeesClient({
                       onChange={(e) => {
                         const newDeptId = e.target.value;
                         const deptObj = departments.find((d) => d.id === newDeptId);
-                        const desList = getDepartmentDesignations(deptObj?.code || deptObj?.name || "", designations);
+                        const desList = getDepartmentDesignations(deptObj?.id, deptObj?.code || deptObj?.name || "", designations);
                         const newDesId = desList.primary[0]?.id || designations[0]?.id || "";
                         const newDesObj = designations.find((d) => d.id === newDesId);
                         const suggestedRole = getSuggestedAppRoleId(newDesObj?.title || "", appRoles);
@@ -1611,6 +1629,7 @@ export function EmployeesClient({
                       {(() => {
                         const currentDept = departments.find((d) => d.id === editForm.departmentId);
                         const { primary, secondary } = getDepartmentDesignations(
+                          currentDept?.id,
                           currentDept?.code || currentDept?.name || "",
                           designations
                         );
@@ -1714,11 +1733,15 @@ export function EmployeesClient({
                       className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 text-neutral-900"
                       required
                     >
-                      {designations.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.title}
-                        </option>
-                      ))}
+                      {(() => {
+                        const branchDesList = designations.filter((d) => !d.departmentId);
+                        const displayDes = branchDesList.length > 0 ? branchDesList : designations;
+                        return displayDes.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.title}
+                          </option>
+                        ));
+                      })()}
                     </select>
                   </div>
                 </div>

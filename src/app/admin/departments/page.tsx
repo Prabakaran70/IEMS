@@ -52,6 +52,17 @@ export default async function AdminDepartmentsPage() {
             email: true,
           },
         },
+        designations: {
+          select: {
+            id: true,
+            title: true,
+            roleLevel: true,
+            _count: {
+              select: { users: true },
+            },
+          },
+          orderBy: { title: "asc" },
+        },
         _count: {
           select: { users: true },
         },
