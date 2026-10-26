@@ -18,9 +18,9 @@ export default async function LeavesPage() {
     redirect("/login");
   }
 
-  // Super Admin does not apply for personal leaves
+  // Super Admin does not apply for personal leaves - redirect to approvals queue
   if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
-    redirect("/dashboard");
+    redirect("/leaves/approvals");
   }
 
   const user = await prisma.user.findUnique({

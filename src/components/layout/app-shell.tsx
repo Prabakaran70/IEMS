@@ -139,7 +139,6 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
-          hideForSuperAdmin: true,
         },
         {
           name: "Outdoor Duty",
@@ -151,7 +150,6 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.CLUSTER_MANAGER,
             RoleLevel.SUPER_ADMIN,
           ],
-          hideForSuperAdmin: true,
         },
         {
           name: "Office Requests",
