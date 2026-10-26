@@ -165,6 +165,102 @@ export function canAccessAssetModule(user?: SessionUserInfo | null): boolean {
 }
 
 /**
+ * Module 1: Dashboard & Asset Register View Access (/assets, /assets/register)
+ */
+export function canViewITAssets(user?: SessionUserInfo | null): boolean {
+  if (!user) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
+  if (user.appRole) {
+    return Boolean(
+      user.appRole.canViewAssets ||
+      user.appRole.canRequestAssets ||
+      user.appRole.canApproveL1Assets
+    );
+  }
+  return canAccessAssetModule(user);
+}
+
+/**
+ * Module 2: Register & Manage Hardware (+ New Asset, Edit, Maintenance & Repairs)
+ */
+export function canManageITAssets(user?: SessionUserInfo | null): boolean {
+  if (!user) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
+  if (user.appRole) {
+    return Boolean(user.appRole.canRequestAssets);
+  }
+  const dept = (user.departmentName || "").toLowerCase();
+  const designation = (user.designationTitle || "").toLowerCase();
+  return dept.includes("it") || designation.includes("it");
+}
+
+/**
+ * Module 3: Asset Allocation & Returns (Assign hardware, handover, accept returns)
+ */
+export function canAllocateITAssets(user?: SessionUserInfo | null): boolean {
+  if (!user) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
+  if (user.appRole) {
+    return Boolean(user.appRole.canApproveL1Assets);
+  }
+  return (
+    user.roleLevel === RoleLevel.BRANCH_MANAGER ||
+    user.roleLevel === RoleLevel.CLUSTER_MANAGER
+  );
+}
+
+/**
+ * Module 4: Consumables & Stock Inventory Access (/assets/inventory)
+ */
+export function canAccessStockInventory(user?: SessionUserInfo | null): boolean {
+  if (!user) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
+  if (user.appRole) {
+    return Boolean(
+      user.appRole.canManageInventory ||
+      user.appRole.canApproveL2Assets
+    );
+  }
+  return (
+    user.roleLevel === RoleLevel.BRANCH_MANAGER ||
+    user.roleLevel === RoleLevel.CLUSTER_MANAGER
+  );
+}
+
+/**
+ * Module 5: Stock Inwarding & Management (+ Add Stock Item, Receive Stock)
+ */
+export function canManageStockInwarding(user?: SessionUserInfo | null): boolean {
+  if (!user) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
+  if (user.appRole) {
+    return Boolean(user.appRole.canManageInventory);
+  }
+  return (
+    user.roleLevel === RoleLevel.BRANCH_MANAGER ||
+    user.roleLevel === RoleLevel.CLUSTER_MANAGER
+  );
+}
+
+/**
+ * Module 6: Reports & Audit Access (/assets/reports)
+ */
+export function canAccessAssetReports(user?: SessionUserInfo | null): boolean {
+  if (!user) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
+  if (user.appRole) {
+    return Boolean(
+      user.appRole.canManageAssetPayments ||
+      user.appRole.canViewReports
+    );
+  }
+  return (
+    user.roleLevel === RoleLevel.BRANCH_MANAGER ||
+    user.roleLevel === RoleLevel.CLUSTER_MANAGER
+  );
+}
+
+/**
  * Checks whether user has permission to access the On-Duty module
  */
 export function canAccessOnDutyModule(user?: SessionUserInfo | null): boolean {

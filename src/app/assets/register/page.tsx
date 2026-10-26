@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/layout/app-shell";
 import { UnifiedAssetsClient } from "@/components/assets/unified-assets-client";
 import { AssetStatus } from "@prisma/client";
+import { canViewITAssets } from "@/lib/rbac";
 
 export const metadata = {
   title: "IT Assets Management | Apex HRMS",
@@ -14,6 +15,10 @@ export default async function AssetRegisterPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     redirect("/login");
+  }
+
+  if (!canViewITAssets(session.user)) {
+    redirect("/assets");
   }
 
   const [assets, departments, branches, allocations, users, maintenances] =

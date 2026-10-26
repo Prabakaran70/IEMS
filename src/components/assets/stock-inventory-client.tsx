@@ -27,6 +27,7 @@ import {
   adjustStockItemAction,
   recordDamagedStockAction,
 } from "@/actions/stock-management";
+import { canManageStockInwarding } from "@/lib/rbac";
 
 interface StockItemRecord {
   id: string;
@@ -56,6 +57,7 @@ interface Props {
     id: string;
     name?: string | null;
     roleLevel: string;
+    appRole?: any | null;
   };
   hideNavTabs?: boolean;
 }
@@ -300,13 +302,15 @@ export function StockInventoryClient({
               <span>Export CSV</span>
             </button>
 
-            <button
-              onClick={() => setIsCreateModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#087443] text-xs font-semibold text-white hover:bg-[#075B36] transition-colors shadow-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Stock Item</span>
-            </button>
+            {canManageStockInwarding(user as any) && (
+              <button
+                onClick={() => setIsCreateModalOpen(true)}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#087443] text-xs font-semibold text-white hover:bg-[#075B36] transition-colors shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Stock Item</span>
+              </button>
+            )}
           </div>
         </div>
 

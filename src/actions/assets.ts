@@ -15,6 +15,7 @@ import {
   AssetSource,
   RoleLevel,
 } from "@prisma/client";
+import { canAllocateITAssets, canManageStockInwarding } from "@/lib/rbac";
 
 export interface AssetActionResponse<T = unknown> {
   success: boolean;
@@ -675,7 +676,7 @@ export async function addExistingStockAction(
 
     const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
     const isClusterManager = session.user.roleLevel === RoleLevel.CLUSTER_MANAGER;
-    if (!isSuperAdmin && !isClusterManager) {
+    if (!isSuperAdmin && !isClusterManager && !canManageStockInwarding(session.user)) {
       return { success: false, error: "Unauthorized to inward existing assets" };
     }
 
@@ -766,6 +767,10 @@ export async function allocateAssetAction(formData: unknown) {
       return { success: false, error: "Unauthorized" };
     }
 
+    if (!canAllocateITAssets(session.user)) {
+      return { success: false, error: "Unauthorized: You do not have permission to allocate assets" };
+    }
+
     const parsed = allocateAssetSchema.safeParse(formData);
     if (!parsed.success) {
       return { success: false, error: "Invalid allocation parameters" };
@@ -806,6 +811,10 @@ export async function returnAssetAction(assetId: string, conditionOnReturn?: str
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return { success: false, error: "Unauthorized" };
+    }
+
+    if (!canAllocateITAssets(session.user)) {
+      return { success: false, error: "Unauthorized: You do not have permission to return assets" };
     }
 
     const latestAllocation = await prisma.assetAllocation.findFirst({

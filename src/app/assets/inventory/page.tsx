@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/layout/app-shell";
 import { UnifiedInventoryClient } from "@/components/assets/unified-inventory-client";
+import { canAccessStockInventory } from "@/lib/rbac";
 
 export const metadata = {
   title: "IT Inventory & Consumables Management | Apex HRMS",
@@ -13,6 +14,10 @@ export default async function AssetInventoryPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     redirect("/login");
+  }
+
+  if (!canAccessStockInventory(session.user)) {
+    redirect("/assets");
   }
 
   const [

@@ -19,7 +19,11 @@ import {
   AssetLocationType,
   RoleLevel,
 } from "@prisma/client";
-import { canAccessAssetModule } from "@/lib/rbac";
+import {
+  canAccessAssetModule,
+  canManageITAssets,
+  canManageStockInwarding,
+} from "@/lib/rbac";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -422,6 +426,13 @@ export async function createAssetAction(
   const { session, error } = await getAuthorizedSession();
   if (!session) return { success: false, error };
 
+  if (!canManageITAssets(session.user)) {
+    return {
+      success: false,
+      error: "Unauthorized: Registering assets requires 'Register & Manage Assets' permission",
+    };
+  }
+
   const parsed = createAssetSchema.safeParse(formData);
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -688,6 +699,13 @@ export async function createStockItemAction(
 ): Promise<ActionResponse<{ id: string }>> {
   const { session, error } = await getAuthorizedSession();
   if (!session) return { success: false, error };
+
+  if (!canManageStockInwarding(session.user)) {
+    return {
+      success: false,
+      error: "Unauthorized: Managing stock items requires 'Stock Inventory & Inwarding' permission",
+    };
+  }
 
   const parsed = createStockItemSchema.safeParse(formData);
   if (!parsed.success) {

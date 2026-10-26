@@ -31,6 +31,7 @@ import {
   retireAssetAction,
   getAssetDetailsAction,
 } from "@/actions/stock-management";
+import { canManageITAssets } from "@/lib/rbac";
 
 interface AssetRecord {
   id: string;
@@ -64,6 +65,7 @@ interface Props {
     id: string;
     name?: string | null;
     roleLevel: string;
+    appRole?: any | null;
   };
   hideNavTabs?: boolean;
   initialAction?: string;
@@ -414,13 +416,15 @@ export function AssetRegisterClient({
               <span>Export CSV</span>
             </button>
 
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#087443] text-xs font-semibold text-white hover:bg-[#075B36] transition-colors shadow-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Register New Asset</span>
-            </button>
+            {canManageITAssets(user as any) && (
+              <button
+                onClick={() => setIsAddModalOpen(true)}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#087443] text-xs font-semibold text-white hover:bg-[#075B36] transition-colors shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Register New Asset</span>
+              </button>
+            )}
           </div>
         </div>
 

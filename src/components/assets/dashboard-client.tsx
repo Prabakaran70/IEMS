@@ -32,6 +32,11 @@ import {
   scanAndGenerateAlertsAction,
   resolveAlertAction,
 } from "@/actions/stock-management";
+import {
+  canManageITAssets,
+  canManageStockInwarding,
+  canAllocateITAssets,
+} from "@/lib/rbac";
 
 interface DashboardData {
   summary: {
@@ -302,29 +307,35 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
               <span>{isScanning ? "Evaluating..." : "Evaluate Alerts"}</span>
             </button>
 
-            <Link
-              href="/assets/register?tab=register&action=add"
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#087443] text-xs font-semibold text-white hover:bg-[#075B36] transition-colors shadow-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Asset</span>
-            </Link>
+            {canManageITAssets(user as any) && (
+              <Link
+                href="/assets/register?tab=register&action=add"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#087443] text-xs font-semibold text-white hover:bg-[#075B36] transition-colors shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Asset</span>
+              </Link>
+            )}
 
-            <Link
-              href="/assets/inventory?tab=receipts"
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#075B36] text-xs font-semibold text-white hover:bg-[#064a2c] transition-colors shadow-xs"
-            >
-              <PackageCheck className="w-3.5 h-3.5" />
-              <span>Receive Stock</span>
-            </Link>
+            {canManageStockInwarding(user as any) && (
+              <Link
+                href="/assets/inventory?tab=receipts"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#075B36] text-xs font-semibold text-white hover:bg-[#064a2c] transition-colors shadow-xs"
+              >
+                <PackageCheck className="w-3.5 h-3.5" />
+                <span>Receive Stock</span>
+              </Link>
+            )}
 
-            <Link
-              href="/assets/register?tab=assignments"
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#087443] bg-white text-[#087443] text-xs font-semibold hover:bg-[#EDF7F0] transition-colors shadow-xs"
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>Assign Asset</span>
-            </Link>
+            {canAllocateITAssets(user as any) && (
+              <Link
+                href="/assets/register?tab=assignments"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#087443] bg-white text-[#087443] text-xs font-semibold hover:bg-[#EDF7F0] transition-colors shadow-xs"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Assign Asset</span>
+              </Link>
+            )}
           </div>
         </div>
 

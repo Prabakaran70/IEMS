@@ -16,6 +16,13 @@ import {
   Sliders,
 } from "lucide-react";
 
+import { useSession } from "next-auth/react";
+import {
+  canViewITAssets,
+  canAccessStockInventory,
+  canAccessAssetReports,
+} from "@/lib/rbac";
+
 interface AssetNavTabsProps {
   alertsCount?: number;
   lowStockCount?: number;
@@ -23,6 +30,8 @@ interface AssetNavTabsProps {
 
 export function AssetNavTabs({ alertsCount, lowStockCount }: AssetNavTabsProps) {
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const user = session?.user;
 
   const tabs = [
     {
@@ -32,6 +41,7 @@ export function AssetNavTabs({ alertsCount, lowStockCount }: AssetNavTabsProps) 
       badge: alertsCount && alertsCount > 0 ? `${alertsCount} Alert${alertsCount > 1 ? "s" : ""}` : null,
       badgeColor: "bg-[#FEF3F2] text-[#D92D20] border-[#FECDCA]",
       match: (p: string) => p === "/assets",
+      visible: true,
     },
     {
       name: "Assets",
@@ -42,6 +52,7 @@ export function AssetNavTabs({ alertsCount, lowStockCount }: AssetNavTabsProps) 
         p.startsWith("/assets/register") ||
         p.startsWith("/assets/assignments") ||
         p.startsWith("/assets/maintenance"),
+      visible: !user || user.roleLevel === "SUPER_ADMIN" || canViewITAssets(user as any),
     },
     {
       name: "Inventory",
@@ -54,6 +65,7 @@ export function AssetNavTabs({ alertsCount, lowStockCount }: AssetNavTabsProps) 
         p.startsWith("/assets/stock") ||
         p.startsWith("/assets/receipts") ||
         p.startsWith("/assets/movements"),
+      visible: !user || user.roleLevel === "SUPER_ADMIN" || canAccessStockInventory(user as any),
     },
     {
       name: "Reports & Audit",
@@ -61,13 +73,16 @@ export function AssetNavTabs({ alertsCount, lowStockCount }: AssetNavTabsProps) 
       icon: BarChart3,
       badge: null,
       match: (p: string) => p.startsWith("/assets/reports"),
+      visible: !user || user.roleLevel === "SUPER_ADMIN" || canAccessAssetReports(user as any),
     },
   ];
+
+  const visibleTabs = tabs.filter((t) => t.visible);
 
   return (
     <div className="bg-white border-b border-[#E4EAE5] px-4 md:px-6 sticky top-0 z-20 shadow-2xs">
       <div className="flex items-center gap-1 overflow-x-auto py-2.5 scrollbar-none">
-        {tabs.map((tab) => {
+        {visibleTabs.map((tab) => {
           const isActive = tab.match(pathname);
           const Icon = tab.icon;
 

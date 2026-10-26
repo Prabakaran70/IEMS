@@ -646,16 +646,17 @@ export function RolesClient({
                         </span>
                       )}
 
-                      {/* IT Asset Management badge */}
-                      {role.canViewAssets && (
+                      {/* IT Asset & Stock Management badge */}
+                      {(role.canViewAssets || role.canManageInventory || role.canManageAssetPayments) && (
                         <span className="px-2 py-0.5 bg-cyan-50 text-cyan-800 rounded text-[10px] font-medium border border-cyan-200">
-                          IT Assets:{" "}
+                          IT & Stock:{" "}
                           {[
-                            role.canRequestAssets && "Req",
-                            role.canApproveL1Assets && "L1",
-                            role.canApproveL2Assets && "L2",
-                            role.canManageAssetPayments && "Pay",
+                            role.canViewAssets && "Dash",
+                            role.canRequestAssets && "Register",
+                            role.canApproveL1Assets && "Assign",
                             role.canManageInventory && "Stock",
+                            role.canApproveL2Assets && "Move",
+                            role.canManageAssetPayments && "Reports",
                           ]
                             .filter(Boolean)
                             .join("/") || "View"}
@@ -1154,71 +1155,94 @@ export function RolesClient({
               </div>
             </div>
 
-            {/* 8. IT Asset Management (ITAM) */}
-            <div className="p-4 bg-cyan-50/40 border border-cyan-200 rounded-lg space-y-2">
+            {/* 8. IT Asset & Stock Management */}
+            <div className="p-4 bg-cyan-50/40 border border-cyan-200 rounded-lg space-y-3">
               <div>
                 <h4 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
                   <Laptop className="w-3.5 h-3.5 text-cyan-700" />
-                  IT Asset Management (ITAM)
+                  IT Asset & Stock Management
                 </h4>
                 <p className="text-[11px] text-neutral-500">
-                  Hardware requests, 2-tier technical review (Branch & IT), payment clearance, and physical inventory.
+                  Granular access control across the 4 core modules: Dashboard, Hardware Register, Stock Inventory, and Reports & Audit.
                 </p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+                <label className="flex items-start gap-2 text-xs text-neutral-700 cursor-pointer p-2 rounded-md hover:bg-white/80 transition-colors border border-transparent hover:border-cyan-200">
                   <input
                     type="checkbox"
                     checked={formData.canViewAssets}
                     onChange={() => handleCheckboxChange("canViewAssets")}
-                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443] mt-0.5"
                   />
-                  <span>View Asset Inventory & Tickets</span>
+                  <div>
+                    <span className="font-semibold text-neutral-900 block">1. View Dashboard & Assets</span>
+                    <span className="text-[10px] text-neutral-500 block">Access to Command Center & Hardware Register</span>
+                  </div>
                 </label>
-                <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+
+                <label className="flex items-start gap-2 text-xs text-neutral-700 cursor-pointer p-2 rounded-md hover:bg-white/80 transition-colors border border-transparent hover:border-cyan-200">
                   <input
                     type="checkbox"
                     checked={formData.canRequestAssets}
                     onChange={() => handleCheckboxChange("canRequestAssets")}
-                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443] mt-0.5"
                   />
-                  <span>Raise Tickets (Maker)</span>
+                  <div>
+                    <span className="font-semibold text-neutral-900 block">2. Register & Manage Assets</span>
+                    <span className="text-[10px] text-neutral-500 block">+ New Asset, edit details, and maintenance</span>
+                  </div>
                 </label>
-                <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+
+                <label className="flex items-start gap-2 text-xs text-neutral-700 cursor-pointer p-2 rounded-md hover:bg-white/80 transition-colors border border-transparent hover:border-cyan-200">
                   <input
                     type="checkbox"
                     checked={formData.canApproveL1Assets}
                     onChange={() => handleCheckboxChange("canApproveL1Assets")}
-                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443] mt-0.5"
                   />
-                  <span>Level 1 Approval (Branch)</span>
+                  <div>
+                    <span className="font-semibold text-neutral-900 block">3. Asset Allocation & Returns</span>
+                    <span className="text-[10px] text-neutral-500 block">Assign assets to staff, handle handovers & returns</span>
+                  </div>
                 </label>
-                <label className="flex items-center gap-2 text-xs font-medium text-indigo-800 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.canApproveL2Assets}
-                    onChange={() => handleCheckboxChange("canApproveL2Assets")}
-                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
-                  />
-                  <span>Level 2 IT Review & Specs</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs font-medium text-cyan-800 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.canManageAssetPayments}
-                    onChange={() => handleCheckboxChange("canManageAssetPayments")}
-                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
-                  />
-                  <span>Finance Payment Clearance</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs font-medium text-emerald-800 cursor-pointer">
+
+                <label className="flex items-start gap-2 text-xs text-neutral-700 cursor-pointer p-2 rounded-md hover:bg-white/80 transition-colors border border-transparent hover:border-cyan-200">
                   <input
                     type="checkbox"
                     checked={formData.canManageInventory}
                     onChange={() => handleCheckboxChange("canManageInventory")}
-                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443]"
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443] mt-0.5"
                   />
-                  <span>Stock & Inwarding Management</span>
+                  <div>
+                    <span className="font-semibold text-neutral-900 block">4. Stock Inventory & Inwarding</span>
+                    <span className="text-[10px] text-neutral-500 block">+ Add Stock Item, Receive Stock vouchers</span>
+                  </div>
+                </label>
+
+                <label className="flex items-start gap-2 text-xs text-neutral-700 cursor-pointer p-2 rounded-md hover:bg-white/80 transition-colors border border-transparent hover:border-cyan-200">
+                  <input
+                    type="checkbox"
+                    checked={formData.canApproveL2Assets}
+                    onChange={() => handleCheckboxChange("canApproveL2Assets")}
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443] mt-0.5"
+                  />
+                  <div>
+                    <span className="font-semibold text-neutral-900 block">5. Stock Issue & Movements</span>
+                    <span className="text-[10px] text-neutral-500 block">Issue consumables to staff, internal transfers</span>
+                  </div>
+                </label>
+
+                <label className="flex items-start gap-2 text-xs text-neutral-700 cursor-pointer p-2 rounded-md hover:bg-white/80 transition-colors border border-transparent hover:border-cyan-200">
+                  <input
+                    type="checkbox"
+                    checked={formData.canManageAssetPayments}
+                    onChange={() => handleCheckboxChange("canManageAssetPayments")}
+                    className="rounded border-neutral-300 text-[#087443] focus:ring-[#087443] mt-0.5"
+                  />
+                  <div>
+                    <span className="font-semibold text-neutral-900 block">6. Reports & Audit Governance</span>
+                    <span className="text-[10px] text-neutral-500 block">Run 16 standard reports & view audit logs</span>
+                  </div>
                 </label>
               </div>
             </div>

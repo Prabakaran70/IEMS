@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AppShell } from "@/components/layout/app-shell";
 import { AssetReportsClient } from "./reports-client";
+import { canAccessAssetReports } from "@/lib/rbac";
 
 export const metadata = {
   title: "IT Asset & Stock Management Reports | Apex HRMS",
@@ -13,6 +14,10 @@ export default async function AssetReportsPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     redirect("/login");
+  }
+
+  if (!canAccessAssetReports(session.user)) {
+    redirect("/assets");
   }
 
   const [departments, auditLogs] = await Promise.all([

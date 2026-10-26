@@ -4,8 +4,16 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+import {
+  isHRTeam,
+  canAccessAssetModule,
+  canAccessOnDutyModule,
+  isDepartmentManager,
+  canViewITAssets,
+  canAccessStockInventory,
+  canAccessAssetReports,
+} from "@/lib/rbac";
 import { RoleLevel } from "@prisma/client";
-import { isHRTeam, canAccessAssetModule, canAccessOnDutyModule, isDepartmentManager } from "@/lib/rbac";
 import {
   LayoutDashboard,
   Clock,
@@ -299,36 +307,19 @@ export function AppShell({ user, children }: AppShellProps) {
           name: "Assets",
           href: "/assets/register",
           icon: Laptop,
-          permissionCheck: (u) =>
-            canAccessAssetModule(u) &&
-            (u.roleLevel === RoleLevel.SUPER_ADMIN ||
-              Boolean(
-                u.appRole?.canViewAssets ||
-                u.appRole?.canRequestAssets ||
-                u.appRole?.canApproveL1Assets ||
-                u.appRole?.canApproveL2Assets
-              ) ||
-              !u.appRole),
+          permissionCheck: (u) => canViewITAssets(u),
         },
         {
           name: "Inventory",
           href: "/assets/inventory",
           icon: Boxes,
-          permissionCheck: (u) =>
-            canAccessAssetModule(u) &&
-            (u.roleLevel === RoleLevel.SUPER_ADMIN ||
-              Boolean(u.appRole?.canManageInventory) ||
-              (!u.appRole && (u.roleLevel === RoleLevel.CLUSTER_MANAGER || u.roleLevel === RoleLevel.BRANCH_MANAGER))),
+          permissionCheck: (u) => canAccessStockInventory(u),
         },
         {
           name: "Reports & Audit",
           href: "/assets/reports",
           icon: BarChart3,
-          permissionCheck: (u) =>
-            canAccessAssetModule(u) &&
-            (u.roleLevel === RoleLevel.SUPER_ADMIN ||
-              Boolean(u.appRole?.canViewReports || u.appRole?.canManageInventory) ||
-              (!u.appRole && (u.roleLevel === RoleLevel.CLUSTER_MANAGER || u.roleLevel === RoleLevel.BRANCH_MANAGER))),
+          permissionCheck: (u) => canAccessAssetReports(u),
         },
       ],
     },
