@@ -150,11 +150,23 @@ export async function approveLeaveAction(
       };
     }
 
-    // Verification: actor must be assigned approver OR Super Admin
+    // Prevent self-approval
+    if (leave.userId === session.user.id) {
+      return {
+        success: false,
+        error: "Unauthorized: You cannot approve your own leave request.",
+      };
+    }
+
+    // Verification: actor must be assigned approver, Super Admin, HR Manager, or have canApproveLeaves permission
     const isApprover = leave.currentApproverId === session.user.id;
     const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
+    const isHR =
+      (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
+      (session.user.appRole?.name || "").toLowerCase().includes("hr manager");
+    const canApproveRole = session.user.appRole?.canApproveLeaves === true;
 
-    if (!isApprover && !isSuperAdmin) {
+    if (!isApprover && !isSuperAdmin && !isHR && !canApproveRole) {
       return {
         success: false,
         error: "Unauthorized: You are not authorized to approve this leave request.",
@@ -239,10 +251,22 @@ export async function rejectLeaveAction(
       };
     }
 
+    // Prevent self-rejection
+    if (leave.userId === session.user.id) {
+      return {
+        success: false,
+        error: "Unauthorized: You cannot reject your own leave request.",
+      };
+    }
+
     const isApprover = leave.currentApproverId === session.user.id;
     const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
+    const isHR =
+      (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
+      (session.user.appRole?.name || "").toLowerCase().includes("hr manager");
+    const canApproveRole = session.user.appRole?.canApproveLeaves === true;
 
-    if (!isApprover && !isSuperAdmin) {
+    if (!isApprover && !isSuperAdmin && !isHR && !canApproveRole) {
       return {
         success: false,
         error: "Unauthorized: You are not authorized to reject this leave request.",
