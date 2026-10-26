@@ -17,6 +17,11 @@ export async function resolveLeaveApprover(userId: string): Promise<string> {
     where: { id: userId },
     include: {
       designation: true,
+      department: {
+        include: {
+          departmentHead: true,
+        },
+      },
       branch: {
         include: {
           branchManager: true,
@@ -33,13 +38,46 @@ export async function resolveLeaveApprover(userId: string): Promise<string> {
 
   const role = user.designation.roleLevel;
 
-  // 1. Branch Staff (ABM, CSO, SSO, SO, Cashier, etc.)
+  // 1. Head Office Staff (No branch assignment, belongs to Department)
+  if (!user.branchId) {
+    if (user.department?.departmentHeadId && user.department.departmentHeadId !== user.id) {
+      return user.department.departmentHeadId;
+    }
+    // Fallback to HR Manager
+    const hrManager = await prisma.user.findFirst({
+      where: {
+        id: { not: user.id },
+        OR: [
+          { designation: { title: { contains: "HR Manager", mode: "insensitive" } } },
+          { appRole: { name: { contains: "HR Manager", mode: "insensitive" } } },
+        ],
+      },
+    });
+    if (hrManager) return hrManager.id;
+
+    // Fallback to Super Admin
+    const admin = await prisma.user.findFirst({
+      where: { id: { not: user.id }, designation: { roleLevel: "SUPER_ADMIN" } },
+    });
+    if (admin) return admin.id;
+
+    return user.id;
+  }
+
+  // 2. Branch Staff (ABM, CSO, SSO, SO, Cashier, etc.)
   if (role === "BRANCH_STAFF") {
     const branchManager = user.branch?.branchManager;
     if (!branchManager) {
       // Fallback: If no BM is assigned, route directly to Cluster Manager
       const cmId = user.branch?.cluster?.clusterManagerId;
-      if (!cmId) throw new Error("No Branch Manager or Cluster Manager found.");
+      if (!cmId) {
+        // Fallback to HR Manager or Super Admin if no CM
+        const admin = await prisma.user.findFirst({
+          where: { designation: { roleLevel: "SUPER_ADMIN" } },
+        });
+        if (admin) return admin.id;
+        throw new Error("No Branch Manager, Cluster Manager, or Super Admin found.");
+      }
       return cmId;
     }
 
@@ -52,7 +90,7 @@ export async function resolveLeaveApprover(userId: string): Promise<string> {
     return branchManager.id;
   }
 
-  // 2. Branch Manager (BM)
+  // 3. Branch Manager (BM)
   if (role === "BRANCH_MANAGER") {
     const cmId = user.branch?.cluster?.clusterManagerId;
     if (!cmId) {
@@ -66,7 +104,7 @@ export async function resolveLeaveApprover(userId: string): Promise<string> {
     return cmId;
   }
 
-  // 3. Cluster Manager (CM)
+  // 4. Cluster Manager (CM)
   if (role === "CLUSTER_MANAGER") {
     const admin = await prisma.user.findFirst({
       where: { designation: { roleLevel: "SUPER_ADMIN" } },
@@ -75,7 +113,7 @@ export async function resolveLeaveApprover(userId: string): Promise<string> {
     return admin.id;
   }
 
-  // 4. Super Admin
+  // 5. Super Admin / Executive
   return user.id; // Self-approval or default
 }
 
@@ -87,6 +125,11 @@ export async function getLeaveApproverPreview(userId: string): Promise<ApproverP
     where: { id: userId },
     include: {
       designation: true,
+      department: {
+        include: {
+          departmentHead: true,
+        },
+      },
       branch: {
         include: {
           branchManager: true,
@@ -106,6 +149,51 @@ export async function getLeaveApproverPreview(userId: string): Promise<ApproverP
       approverRole: "SUPER_ADMIN",
       isEscalated: false,
     };
+  }
+
+  // 1. Head Office Staff (No branch assignment, belongs to Department)
+  if (!user.branchId) {
+    if (user.department?.departmentHead && user.department.departmentHead.id !== user.id) {
+      return {
+        approverId: user.department.departmentHead.id,
+        approverName: user.department.departmentHead.name,
+        approverRole: `${user.department.name} Head`,
+        isEscalated: false,
+      };
+    }
+
+    // Fallback to HR Manager
+    const hrManager = await prisma.user.findFirst({
+      where: {
+        id: { not: user.id },
+        OR: [
+          { designation: { title: { contains: "HR Manager", mode: "insensitive" } } },
+          { appRole: { name: { contains: "HR Manager", mode: "insensitive" } } },
+        ],
+      },
+    });
+    if (hrManager) {
+      return {
+        approverId: hrManager.id,
+        approverName: hrManager.name,
+        approverRole: "HR Manager",
+        isEscalated: true,
+        escalationReason: "Direct Department Head unassigned. Routed to HR Manager.",
+      };
+    }
+
+    // Fallback to Super Admin
+    const admin = await prisma.user.findFirst({
+      where: { id: { not: user.id }, designation: { roleLevel: "SUPER_ADMIN" } },
+    });
+    if (admin) {
+      return {
+        approverId: admin.id,
+        approverName: admin.name,
+        approverRole: "Super Admin",
+        isEscalated: false,
+      };
+    }
   }
 
   const role = user.designation.roleLevel;

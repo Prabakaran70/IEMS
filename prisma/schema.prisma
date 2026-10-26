@@ -186,6 +186,8 @@ model Department {
   designations     Designation[] @relation("DepartmentDesignations")
   assets           Asset[]  @relation("DepartmentAssets")
   officeRequests   OfficeRequest[] @relation("DepartmentOfficeRequests")
+  leaveRequests    LeaveRequest[]
+  onDutyRequests   OnDutyRequest[]
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -284,6 +286,7 @@ model User {
 
   attendances            Attendance[]
   onDutyRequests         OnDutyRequest[]   @relation("UserOnDutyRequests")
+  assignedOnDuties       OnDutyRequest[]   @relation("AssignedOnDutyApprover")
   approvedOnDuties       OnDutyRequest[]   @relation("ApprovedOnDuty")
   leaveRequests          LeaveRequest[]    @relation("UserLeaves")
   leavesToApprove        LeaveRequest[]    @relation("AssignedApprover")
@@ -361,19 +364,25 @@ model OnDutyRequest {
   id                 String       @id @default(uuid())
   userId             String
   user               User         @relation("UserOnDutyRequests", fields: [userId], references: [id], onDelete: Cascade)
-  branchId           String
-  branch             Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  branchId           String?
+  branch             Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  departmentId       String?
+  department         Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   purpose            String
   destination        String
   dutyDate           DateTime     @default(now()) @db.Date
   expectedReturnTime DateTime
   status             OnDutyStatus @default(PENDING)
+  currentApproverId  String?
+  currentApprover    User?        @relation("AssignedOnDutyApprover", fields: [currentApproverId], references: [id])
   approvedById       String?
   approvedBy         User?        @relation("ApprovedOnDuty", fields: [approvedById], references: [id])
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 
   @@index([branchId, status])
+  @@index([currentApproverId, status])
+  @@index([departmentId, status])
   @@index([userId, dutyDate])
   @@map("on_duty_requests")
 }
@@ -387,6 +396,8 @@ model LeaveRequest {
   endDate           DateTime    @db.Date
   reason            String
   status            LeaveStatus @default(PENDING)
+  departmentId      String?
+  department        Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   currentApproverId String
   currentApprover   User        @relation("AssignedApprover", fields: [currentApproverId], references: [id])
   actionTakenById   String?
@@ -395,6 +406,7 @@ model LeaveRequest {
   updatedAt         DateTime    @updatedAt
 
   @@index([currentApproverId, status])
+  @@index([departmentId])
   @@map("leave_requests")
 }
 

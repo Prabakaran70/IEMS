@@ -265,14 +265,6 @@ export function canAccessAssetReports(user?: SessionUserInfo | null): boolean {
  */
 export function canAccessOnDutyModule(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  const role = getUserRole(user);
-  if (
-    role === "ADMIN_MANAGER" ||
-    role === "IT_MANAGER" ||
-    role === "OPERATIONS_MANAGER"
-  ) {
-    return false;
-  }
   return true;
 }
 
@@ -336,11 +328,11 @@ export function isRouteAllowed(user?: SessionUserInfo | null, pathname?: string 
   }
 
   if (role === "ADMIN_MANAGER") {
-    if (cleanPath.startsWith("/on-duty")) return false;
     if (cleanPath.startsWith("/assets")) return false;
     if (cleanPath.startsWith("/admin")) return false;
     if (cleanPath.startsWith("/branch/approvals")) return false;
 
+    if (cleanPath.startsWith("/on-duty")) return true;
     if (cleanPath.startsWith("/attendance")) return true;
     if (cleanPath.startsWith("/leaves")) return true;
     if (cleanPath === "/branch/team" || cleanPath.startsWith("/branch/team/")) return true;
@@ -349,10 +341,10 @@ export function isRouteAllowed(user?: SessionUserInfo | null, pathname?: string 
   }
 
   if (role === "IT_MANAGER") {
-    if (cleanPath.startsWith("/on-duty")) return false;
     if (cleanPath.startsWith("/admin")) return false;
     if (cleanPath.startsWith("/branch/approvals")) return false;
 
+    if (cleanPath.startsWith("/on-duty")) return true;
     if (cleanPath.startsWith("/attendance")) return true;
     if (cleanPath.startsWith("/leaves")) return true;
     if (cleanPath === "/branch/team" || cleanPath.startsWith("/branch/team/")) return true;
@@ -362,11 +354,11 @@ export function isRouteAllowed(user?: SessionUserInfo | null, pathname?: string 
   }
 
   if (role === "OPERATIONS_MANAGER") {
-    if (cleanPath.startsWith("/on-duty")) return false;
     if (cleanPath.startsWith("/assets")) return false;
     if (cleanPath.startsWith("/admin")) return false;
     if (cleanPath.startsWith("/branch/approvals")) return false;
 
+    if (cleanPath.startsWith("/on-duty")) return true;
     if (cleanPath.startsWith("/attendance")) return true;
     if (cleanPath.startsWith("/leaves")) return true;
     if (cleanPath === "/branch/team" || cleanPath.startsWith("/branch/team/")) return true;

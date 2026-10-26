@@ -17,24 +17,54 @@ export default async function OnDutyApprovalsPage() {
     redirect("/login");
   }
 
-  const { roleLevel, branchId } = session.user;
+  const { roleLevel, branchId, id: userId } = session.user;
 
-  // Authorization: Only Branch Managers, Cluster Managers, and Super Admins
-  if (
-    roleLevel !== RoleLevel.BRANCH_MANAGER &&
-    roleLevel !== RoleLevel.CLUSTER_MANAGER &&
-    roleLevel !== RoleLevel.SUPER_ADMIN
-  ) {
+  const isHR =
+    (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
+    (session.user.appRole?.name || "").toLowerCase().includes("hr manager") ||
+    session.user.appRole?.canApproveOnDuty === true ||
+    session.user.appRole?.scopeOnDutyAll === true;
+
+  const isSuperAdmin = roleLevel === RoleLevel.SUPER_ADMIN;
+  const isClusterManager = roleLevel === RoleLevel.CLUSTER_MANAGER;
+  const isBranchManager = roleLevel === RoleLevel.BRANCH_MANAGER;
+
+  const hasAssignedRequests = await prisma.onDutyRequest.count({
+    where: { currentApproverId: userId },
+  });
+  const isDeptHead = await prisma.department.findFirst({
+    where: { departmentHeadId: userId },
+  });
+
+  if (!isSuperAdmin && !isClusterManager && !isBranchManager && !isHR && !isDeptHead && hasAssignedRequests === 0) {
     redirect("/on-duty");
   }
 
-  // Determine branch scope
+  // Branch scope for floor status calculations
   const branchWhere =
     roleLevel === RoleLevel.BRANCH_MANAGER && branchId
       ? { branchId }
       : branchId
       ? { branchId }
       : {};
+
+  // Determine query condition for pending approvals
+  let pendingWhere: any = { status: OnDutyStatus.PENDING };
+  if (isSuperAdmin || isHR) {
+    pendingWhere = { status: OnDutyStatus.PENDING };
+  } else if (isBranchManager && branchId) {
+    pendingWhere = {
+      OR: [
+        { branchId, status: OnDutyStatus.PENDING },
+        { currentApproverId: userId, status: OnDutyStatus.PENDING },
+      ],
+    };
+  } else {
+    pendingWhere = {
+      currentApproverId: userId,
+      status: OnDutyStatus.PENDING,
+    };
+  }
 
   // Find target branch details for header
   let branchName = "Corporate Network";
@@ -54,10 +84,7 @@ export default async function OnDutyApprovalsPage() {
   const [pendingRequests, recentLogs, totalStaff, outOnDutyStaff, activePunchedInStaff] =
     await Promise.all([
       prisma.onDutyRequest.findMany({
-        where: {
-          ...branchWhere,
-          status: OnDutyStatus.PENDING,
-        },
+        where: pendingWhere,
         include: {
           user: {
             select: {

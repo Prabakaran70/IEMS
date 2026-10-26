@@ -6,6 +6,7 @@ import { OnDutyStatus, RoleLevel } from "@prisma/client";
 import { AppShell } from "@/components/layout/app-shell";
 import { OnDutyClient } from "./on-duty-client";
 import { MovementLogItem } from "@/components/on-duty/movement-history";
+import { getApproverDirectory } from "@/lib/approver-directory";
 
 export const metadata = {
   title: "On-Duty Dispatch & Movement Register | RupeeApex HRMS",
@@ -106,20 +107,29 @@ export default async function OnDutyPage() {
     take: 30,
   });
 
-  // Pending approvals count if manager
-  const isManagerOrAdmin =
-    user.designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
-    user.designation.roleLevel === RoleLevel.CLUSTER_MANAGER ||
-    user.designation.roleLevel === RoleLevel.SUPER_ADMIN;
+  // Dynamic approver directory
+  const approverDirectory = await getApproverDirectory(user.id);
 
-  const pendingApprovalsCount = isManagerOrAdmin
+  // Pending approvals count for managers & assigned approvers
+  const isHR =
+    (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
+    (session.user.appRole?.name || "").toLowerCase().includes("hr manager") ||
+    session.user.appRole?.canApproveOnDuty === true;
+
+  const isSuperAdmin = user.designation.roleLevel === RoleLevel.SUPER_ADMIN;
+
+  const pendingApprovalsCount = isSuperAdmin || isHR
     ? await prisma.onDutyRequest.count({
-        where: {
-          ...(user.branchId ? { branchId: user.branchId } : {}),
-          status: OnDutyStatus.PENDING,
-        },
+        where: { status: OnDutyStatus.PENDING },
       })
-    : 0;
+    : await prisma.onDutyRequest.count({
+        where: {
+          OR: [
+            ...(user.branchId ? [{ branchId: user.branchId, status: OnDutyStatus.PENDING }] : []),
+            { currentApproverId: user.id, status: OnDutyStatus.PENDING },
+          ],
+        },
+      });
 
   const branchData = user.branch
     ? {
@@ -145,6 +155,7 @@ export default async function OnDutyPage() {
         activeRequest={activeRequest}
         historyLogs={historyLogs as MovementLogItem[]}
         pendingApprovalsCount={pendingApprovalsCount}
+        approverDirectory={approverDirectory}
       />
     </AppShell>
   );

@@ -28,6 +28,7 @@ import { CameraModal } from "@/components/attendance/camera-modal";
 import { MovementHistory, MovementLogItem } from "@/components/on-duty/movement-history";
 import { requestOnDutyAction, markReturnedAction } from "@/actions/on-duty";
 import { punchOutAction } from "@/actions/attendance";
+import { ApproverDirectoryData, ApproverOption } from "@/lib/approver-directory";
 
 interface ActiveOnDutyData {
   id: string;
@@ -56,6 +57,7 @@ interface OnDutyClientProps {
   activeRequest: ActiveOnDutyData | null;
   historyLogs: MovementLogItem[];
   pendingApprovalsCount?: number;
+  approverDirectory: ApproverDirectoryData;
 }
 
 const PURPOSES = [
@@ -75,6 +77,7 @@ export function OnDutyClient({
   activeRequest: initialActiveRequest,
   historyLogs,
   pendingApprovalsCount = 0,
+  approverDirectory,
 }: OnDutyClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -86,6 +89,31 @@ export function OnDutyClient({
   // Modal states
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
+
+  // Dynamic Approver Selection State
+  const [selectedDeptId, setSelectedDeptId] = useState<string>(
+    approverDirectory.userDefault.departmentId ||
+      (approverDirectory.departments[0]?.id ?? "EXECUTIVE")
+  );
+  const [selectedApproverId, setSelectedApproverId] = useState<string>(
+    approverDirectory.userDefault.approverId
+  );
+
+  // Cascading approvers list
+  const currentDept = approverDirectory.departments.find(
+    (d) => d.id === selectedDeptId
+  );
+  const availableApprovers: ApproverOption[] =
+    selectedDeptId === "EXECUTIVE"
+      ? approverDirectory.executiveApprovers
+      : currentDept?.approvers && currentDept.approvers.length > 0
+      ? currentDept.approvers
+      : approverDirectory.executiveApprovers;
+
+  const currentSelectedApprover =
+    availableApprovers.find((a) => a.id === selectedApproverId) ||
+    approverDirectory.executiveApprovers.find((a) => a.id === selectedApproverId) ||
+    availableApprovers[0];
 
   // GPS for field punch-out
   const [deviceCoords, setDeviceCoords] = useState<{
@@ -146,13 +174,17 @@ export function OnDutyClient({
         destination: form.destination,
         expectedReturnTime: form.expectedReturnTime,
         willPunchOutFromField: form.willPunchOutFromField,
+        departmentId: selectedDeptId === "EXECUTIVE" ? null : selectedDeptId,
+        approverId: selectedApproverId,
       });
 
       if (res.success && res.data) {
         setIsRequestModalOpen(false);
         setActiveRequest(res.data as ActiveOnDutyData);
         toast.success(
-          "Movement gate pass submitted successfully. Awaiting Branch Manager approval."
+          `Outdoor duty pass submitted successfully. Routed to ${
+            currentSelectedApprover?.name || "approving authority"
+          } for authorization.`
         );
         router.refresh();
       } else {
@@ -245,7 +277,7 @@ export function OnDutyClient({
           </p>
         </div>
 
-        {isManagerOrAdmin && (
+        {(isManagerOrAdmin || pendingApprovalsCount > 0) && (
           <Link
             href="/on-duty/approvals"
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold shadow-xs transition-colors"
@@ -481,6 +513,87 @@ export function OnDutyClient({
                 {fieldErrors.expectedReturnTime}
               </p>
             )}
+          </div>
+
+          {/* Dynamic Department & Approver Selection Card */}
+          <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                Approving Authority & Department Routing
+              </span>
+              <span className="text-[10px] text-neutral-400 font-mono">Dynamic Escrow</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-medium text-neutral-700 mb-1">
+                  Target Department
+                </label>
+                <select
+                  value={selectedDeptId}
+                  onChange={(e) => {
+                    const newDeptId = e.target.value;
+                    setSelectedDeptId(newDeptId);
+                    if (newDeptId === "EXECUTIVE") {
+                      if (approverDirectory.executiveApprovers[0]) {
+                        setSelectedApproverId(approverDirectory.executiveApprovers[0].id);
+                      }
+                    } else {
+                      const d = approverDirectory.departments.find((x) => x.id === newDeptId);
+                      if (d?.approvers[0]) {
+                        setSelectedApproverId(d.approvers[0].id);
+                      } else if (approverDirectory.executiveApprovers[0]) {
+                        setSelectedApproverId(approverDirectory.executiveApprovers[0].id);
+                      }
+                    }
+                  }}
+                  className="w-full px-2.5 py-1.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                >
+                  {approverDirectory.departments.map((dept) => (
+                    <option key={dept.id} value={dept.id}>
+                      {dept.name} ({dept.code})
+                    </option>
+                  ))}
+                  <option value="EXECUTIVE">Executive / Corporate HR</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-neutral-700 mb-1">
+                  Specific Approver
+                </label>
+                <select
+                  value={selectedApproverId}
+                  onChange={(e) => setSelectedApproverId(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                >
+                  {availableApprovers.map((appr) => (
+                    <option key={appr.id} value={appr.id}>
+                      {appr.name} &bull; {appr.designationTitle} {appr.isHead ? "(Head)" : ""}
+                    </option>
+                  ))}
+                  {selectedDeptId !== "EXECUTIVE" && (
+                    <optgroup label="Global Fallback Approvers">
+                      {approverDirectory.executiveApprovers.map((appr) => (
+                        <option key={`exec-${appr.id}`} value={appr.id}>
+                          {appr.name} &bull; {appr.designationTitle}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </div>
+            </div>
+
+            {/* Selected Approver Info Banner */}
+            <div className="text-[11px] font-mono text-neutral-600 bg-white p-2 rounded border border-neutral-200/80 flex items-center justify-between">
+              <span>Selected Approver:</span>
+              <span className="font-semibold text-emerald-800">
+                {currentSelectedApprover?.name || "Auto System Default"} &ndash;{" "}
+                {currentSelectedApprover?.designationTitle || "Reporting Manager"}
+              </span>
+            </div>
           </div>
 
           {/* Punch-Out Preference Toggle */}

@@ -19,18 +19,32 @@ export default async function LeaveApprovalsPage() {
 
   const { roleLevel, id: userId } = session.user;
 
-  // Authorization: Only managers and Super Admin
-  if (
-    roleLevel !== RoleLevel.BRANCH_MANAGER &&
-    roleLevel !== RoleLevel.CLUSTER_MANAGER &&
-    roleLevel !== RoleLevel.SUPER_ADMIN
-  ) {
+  const isHR =
+    (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
+    (session.user.appRole?.name || "").toLowerCase().includes("hr manager") ||
+    session.user.appRole?.canApproveLeaves === true ||
+    session.user.appRole?.scopeLeavesAll === true;
+
+  const isSuperAdmin = roleLevel === RoleLevel.SUPER_ADMIN;
+  const isManager =
+    roleLevel === RoleLevel.BRANCH_MANAGER ||
+    roleLevel === RoleLevel.CLUSTER_MANAGER;
+
+  // Also check if user is a Department Head or has leaves assigned to them
+  const hasAssignedLeaves = await prisma.leaveRequest.count({
+    where: { currentApproverId: userId },
+  });
+  const isDeptHead = await prisma.department.findFirst({
+    where: { departmentHeadId: userId },
+  });
+
+  if (!isSuperAdmin && !isManager && !isHR && !isDeptHead && hasAssignedLeaves === 0) {
     redirect("/leaves");
   }
 
-  // Super Admin can see all pending leaves; managers see leaves assigned to them
+  // Super Admin and HR see all pending leaves; others see leaves assigned to them
   const whereCondition =
-    roleLevel === RoleLevel.SUPER_ADMIN
+    isSuperAdmin || isHR
       ? { status: LeaveStatus.PENDING }
       : { currentApproverId: userId, status: LeaveStatus.PENDING };
 

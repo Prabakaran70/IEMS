@@ -24,6 +24,8 @@ const applyLeaveSchema = z.object({
     .min(3, "Reason must be at least 3 characters")
     .max(500, "Reason cannot exceed 500 characters")
     .transform((val) => val.trim()),
+  departmentId: z.string().optional().nullable(),
+  approverId: z.string().optional().nullable(),
 });
 
 function parseDateOnly(str: string): Date {
@@ -56,7 +58,7 @@ export async function applyLeaveAction(
       return { success: false, error: "Validation failed", fieldErrors };
     }
 
-    const { leaveType, startDate, endDate, reason } = parsed.data;
+    const { leaveType, startDate, endDate, reason, departmentId, approverId } = parsed.data;
 
     const start = parseDateOnly(startDate);
     const end = parseDateOnly(endDate);
@@ -69,8 +71,20 @@ export async function applyLeaveAction(
       };
     }
 
-    // Resolve approver dynamically using multi-tier hierarchy and fallback logic
-    const approverId = await resolveLeaveApprover(session.user.id);
+    // Resolve approver: either the user's explicitly selected approver or dynamic default
+    let finalApproverId: string;
+    if (approverId && approverId.trim()) {
+      const selectedApprover = await prisma.user.findUnique({
+        where: { id: approverId },
+        select: { id: true, status: true },
+      });
+      if (!selectedApprover || selectedApprover.status !== "ACTIVE") {
+        return { success: false, error: "Selected approver is not active or available" };
+      }
+      finalApproverId = selectedApprover.id;
+    } else {
+      finalApproverId = await resolveLeaveApprover(session.user.id);
+    }
 
     const leave = await prisma.leaveRequest.create({
       data: {
@@ -80,7 +94,8 @@ export async function applyLeaveAction(
         endDate: end,
         reason,
         status: LeaveStatus.PENDING,
-        currentApproverId: approverId,
+        departmentId: departmentId || null,
+        currentApproverId: finalApproverId,
       },
       include: {
         currentApprover: {

@@ -27,6 +27,8 @@ const requestOnDutySchema = z.object({
     .transform((val) => val.trim()),
   expectedReturnTime: z.string().min(1, "Expected return time is required"),
   willPunchOutFromField: z.boolean().default(true),
+  departmentId: z.string().optional().nullable(),
+  approverId: z.string().optional().nullable(),
 });
 
 function parseExpectedReturnDateTime(timeStr: string): Date {
@@ -75,23 +77,30 @@ export async function requestOnDutyAction(
       return { success: false, error: "Validation failed", fieldErrors };
     }
 
-    const { purpose, destination, expectedReturnTime } = parsed.data;
+    const { purpose, destination, expectedReturnTime, departmentId, approverId } = parsed.data;
 
-    // Fetch user and branch
+    // Fetch user with branch and department
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      include: { branch: true },
+      include: {
+        branch: {
+          include: {
+            branchManager: true,
+            cluster: {
+              include: { clusterManager: true },
+            },
+          },
+        },
+        department: {
+          include: {
+            departmentHead: true,
+          },
+        },
+      },
     });
 
     if (!user) {
       return { success: false, error: "User account not found" };
-    }
-
-    if (!user.branchId) {
-      return {
-        success: false,
-        error: "On-Duty gate passes can only be requested by branch-stationed staff.",
-      };
     }
 
     // Verify employee has already punched in for today
@@ -110,7 +119,7 @@ export async function requestOnDutyAction(
     if (!todayAttendance || !todayAttendance.punchInTime) {
       return {
         success: false,
-        error: "You must punch in at the branch before requesting an On-Duty gate pass.",
+        error: "You must punch in at the office before requesting an Outdoor Duty pass.",
       };
     }
 
@@ -145,12 +154,52 @@ export async function requestOnDutyAction(
       };
     }
 
+    // Resolve target approver
+    let finalApproverId: string | null = null;
+    if (approverId && approverId.trim()) {
+      const selectedApprover = await prisma.user.findUnique({
+        where: { id: approverId },
+        select: { id: true, status: true },
+      });
+      if (selectedApprover && selectedApprover.status === "ACTIVE") {
+        finalApproverId = selectedApprover.id;
+      }
+    }
+
+    if (!finalApproverId) {
+      // Default routing: Branch Manager if at branch, or Department Head if at Head Office
+      if (user.branchId && user.branch) {
+        finalApproverId =
+          user.branch.branchManagerId ||
+          user.branch.cluster?.clusterManagerId ||
+          null;
+      } else if (user.department?.departmentHeadId) {
+        finalApproverId = user.department.departmentHeadId;
+      }
+
+      if (!finalApproverId) {
+        // Fallback to Super Admin or HR Manager
+        const admin = await prisma.user.findFirst({
+          where: {
+            OR: [
+              { designation: { roleLevel: RoleLevel.SUPER_ADMIN } },
+              { designation: { title: { contains: "HR Manager", mode: "insensitive" } } },
+            ],
+          },
+          select: { id: true },
+        });
+        finalApproverId = admin?.id || null;
+      }
+    }
+
     const expectedReturnDateTime = parseExpectedReturnDateTime(expectedReturnTime);
 
     const onDutyRequest = await prisma.onDutyRequest.create({
       data: {
         userId: user.id,
-        branchId: user.branchId,
+        branchId: user.branchId || null,
+        departmentId: departmentId || user.departmentId || null,
+        currentApproverId: finalApproverId,
         purpose,
         destination,
         expectedReturnTime: expectedReturnDateTime,
@@ -170,6 +219,20 @@ export async function requestOnDutyAction(
             id: true,
             name: true,
             code: true,
+          },
+        },
+        department: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+          },
+        },
+        currentApprover: {
+          select: {
+            id: true,
+            name: true,
+            employeeId: true,
           },
         },
       },
@@ -199,20 +262,6 @@ export async function approveOnDutyAction(
       return { success: false, error: "Unauthorized: Active session required" };
     }
 
-    const { roleLevel } = session.user;
-
-    // Check permissions: only BRANCH_MANAGER, CLUSTER_MANAGER, or SUPER_ADMIN
-    if (
-      roleLevel !== RoleLevel.BRANCH_MANAGER &&
-      roleLevel !== RoleLevel.CLUSTER_MANAGER &&
-      roleLevel !== RoleLevel.SUPER_ADMIN
-    ) {
-      return {
-        success: false,
-        error: "Unauthorized: Only Branch Managers and supervisors can authorize movement passes.",
-      };
-    }
-
     const request = await prisma.onDutyRequest.findUnique({
       where: { id: requestId },
       include: {
@@ -232,14 +281,23 @@ export async function approveOnDutyAction(
       };
     }
 
-    // If Branch Manager, verify branch match
-    if (roleLevel === RoleLevel.BRANCH_MANAGER) {
-      if (session.user.branchId && session.user.branchId !== request.branchId) {
-        return {
-          success: false,
-          error: "Unauthorized: You can only approve movement requests for your assigned branch.",
-        };
-      }
+    const { roleLevel } = session.user;
+    const isAssignedApprover = request.currentApproverId === session.user.id;
+    const isSuperAdmin = roleLevel === RoleLevel.SUPER_ADMIN;
+    const isClusterManager = roleLevel === RoleLevel.CLUSTER_MANAGER;
+    const isBranchManager =
+      roleLevel === RoleLevel.BRANCH_MANAGER &&
+      (!session.user.branchId || session.user.branchId === request.branchId);
+    const isHR =
+      (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
+      (session.user.appRole?.name || "").toLowerCase().includes("hr manager") ||
+      session.user.appRole?.canApproveOnDuty === true;
+
+    if (!isAssignedApprover && !isSuperAdmin && !isClusterManager && !isBranchManager && !isHR) {
+      return {
+        success: false,
+        error: "Unauthorized: You are not authorized to approve this outdoor duty pass.",
+      };
     }
 
     const updated = await prisma.onDutyRequest.update({
@@ -289,19 +347,6 @@ export async function rejectOnDutyAction(
       return { success: false, error: "Unauthorized: Active session required" };
     }
 
-    const { roleLevel } = session.user;
-
-    if (
-      roleLevel !== RoleLevel.BRANCH_MANAGER &&
-      roleLevel !== RoleLevel.CLUSTER_MANAGER &&
-      roleLevel !== RoleLevel.SUPER_ADMIN
-    ) {
-      return {
-        success: false,
-        error: "Unauthorized: Only Branch Managers and supervisors can reject movement passes.",
-      };
-    }
-
     const request = await prisma.onDutyRequest.findUnique({
       where: { id: requestId },
     });
@@ -314,6 +359,25 @@ export async function rejectOnDutyAction(
       return {
         success: false,
         error: `Request is already in '${request.status}' status.`,
+      };
+    }
+
+    const { roleLevel } = session.user;
+    const isAssignedApprover = request.currentApproverId === session.user.id;
+    const isSuperAdmin = roleLevel === RoleLevel.SUPER_ADMIN;
+    const isClusterManager = roleLevel === RoleLevel.CLUSTER_MANAGER;
+    const isBranchManager =
+      roleLevel === RoleLevel.BRANCH_MANAGER &&
+      (!session.user.branchId || session.user.branchId === request.branchId);
+    const isHR =
+      (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
+      (session.user.appRole?.name || "").toLowerCase().includes("hr manager") ||
+      session.user.appRole?.canApproveOnDuty === true;
+
+    if (!isAssignedApprover && !isSuperAdmin && !isClusterManager && !isBranchManager && !isHR) {
+      return {
+        success: false,
+        error: "Unauthorized: You are not authorized to reject this movement pass.",
       };
     }
 

@@ -6,6 +6,7 @@ import { LeaveStatus, LeaveType, RoleLevel } from "@prisma/client";
 import { AppShell } from "@/components/layout/app-shell";
 import { LeavesClient, LeaveBalances, PersonalLeaveRecord } from "./leaves-client";
 import { getLeaveApproverPreview } from "@/lib/leave-routing";
+import { getApproverDirectory } from "@/lib/approver-directory";
 
 export const metadata = {
   title: "Leave Management & Permissions | RupeeApex HRMS",
@@ -103,23 +104,28 @@ export default async function LeavesPage() {
     },
   };
 
-  // Dynamic approver preview
+  // Dynamic approver directory & preview
+  const approverDirectory = await getApproverDirectory(user.id);
   const approverPreview = await getLeaveApproverPreview(user.id);
 
-  // Pending approvals count for managers
-  const isManagerOrAdmin =
-    user.designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
-    user.designation.roleLevel === RoleLevel.CLUSTER_MANAGER ||
-    user.designation.roleLevel === RoleLevel.SUPER_ADMIN;
+  // Pending approvals count for managers / approvers
+  const isHR =
+    (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
+    (session.user.appRole?.name || "").toLowerCase().includes("hr manager") ||
+    session.user.appRole?.canApproveLeaves === true;
 
-  const pendingApprovalsCount = isManagerOrAdmin
+  const isSuperAdmin = user.designation.roleLevel === RoleLevel.SUPER_ADMIN;
+
+  const pendingApprovalsCount = isSuperAdmin || isHR
     ? await prisma.leaveRequest.count({
+        where: { status: LeaveStatus.PENDING },
+      })
+    : await prisma.leaveRequest.count({
         where: {
           currentApproverId: user.id,
           status: LeaveStatus.PENDING,
         },
-      })
-    : 0;
+      });
 
   return (
     <AppShell user={session.user}>
@@ -132,6 +138,7 @@ export default async function LeavesPage() {
         }}
         balances={balances}
         approverPreview={approverPreview}
+        approverDirectory={approverDirectory}
         leaveHistory={leaveHistory as PersonalLeaveRecord[]}
         pendingApprovalsCount={pendingApprovalsCount}
       />

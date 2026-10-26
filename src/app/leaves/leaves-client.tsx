@@ -25,6 +25,7 @@ import { SlideOver } from "@/components/ui/slide-over";
 import { toast } from "@/components/ui/toast";
 import { applyLeaveAction, cancelLeaveAction } from "@/actions/leaves";
 import { ApproverPreviewInfo } from "@/lib/leave-routing";
+import { ApproverDirectoryData, ApproverOption } from "@/lib/approver-directory";
 
 export interface PersonalLeaveRecord {
   id: string;
@@ -61,6 +62,7 @@ interface LeavesClientProps {
   };
   balances: LeaveBalances;
   approverPreview: ApproverPreviewInfo;
+  approverDirectory: ApproverDirectoryData;
   leaveHistory: PersonalLeaveRecord[];
   pendingApprovalsCount?: number;
 }
@@ -89,6 +91,7 @@ export function LeavesClient({
   user,
   balances,
   approverPreview,
+  approverDirectory,
   leaveHistory,
   pendingApprovalsCount = 0,
 }: LeavesClientProps) {
@@ -96,6 +99,15 @@ export function LeavesClient({
   const [isPending, startTransition] = useTransition();
 
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
+
+  // Dynamic Approver Selection State
+  const [selectedDeptId, setSelectedDeptId] = useState<string>(
+    approverDirectory.userDefault.departmentId ||
+      (approverDirectory.departments[0]?.id ?? "EXECUTIVE")
+  );
+  const [selectedApproverId, setSelectedApproverId] = useState<string>(
+    approverDirectory.userDefault.approverId
+  );
 
   // Form State
   const [form, setForm] = useState<{
@@ -110,6 +122,22 @@ export function LeavesClient({
     reason: "",
   });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  // Cascading approvers list
+  const currentDept = approverDirectory.departments.find(
+    (d) => d.id === selectedDeptId
+  );
+  const availableApprovers: ApproverOption[] =
+    selectedDeptId === "EXECUTIVE"
+      ? approverDirectory.executiveApprovers
+      : currentDept?.approvers && currentDept.approvers.length > 0
+      ? currentDept.approvers
+      : approverDirectory.executiveApprovers;
+
+  const currentSelectedApprover =
+    availableApprovers.find((a) => a.id === selectedApproverId) ||
+    approverDirectory.executiveApprovers.find((a) => a.id === selectedApproverId) ||
+    availableApprovers[0];
 
   const formatDate = (val: Date | string) => {
     const d = new Date(val);
@@ -135,11 +163,17 @@ export function LeavesClient({
     setFieldErrors({});
 
     startTransition(async () => {
-      const res = await applyLeaveAction(form);
+      const res = await applyLeaveAction({
+        ...form,
+        departmentId: selectedDeptId === "EXECUTIVE" ? null : selectedDeptId,
+        approverId: selectedApproverId,
+      });
       if (res.success) {
         setIsApplyModalOpen(false);
         toast.success(
-          `Leave application submitted successfully. Routed to ${approverPreview.approverName} for authorization.`
+          `Leave application submitted successfully. Routed to ${
+            currentSelectedApprover?.name || approverPreview.approverName
+          } for authorization.`
         );
         router.refresh();
       } else {
@@ -180,7 +214,7 @@ export function LeavesClient({
         </div>
 
         <div className="flex items-center gap-2">
-          {isManagerOrAdmin && (
+          {(isManagerOrAdmin || pendingApprovalsCount > 0) && (
             <Link
               href="/leaves/approvals"
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold shadow-xs transition-colors"
@@ -508,23 +542,85 @@ export function LeavesClient({
             )}
           </div>
 
-          {/* Dynamic Approver Routing Information Card */}
-          <div className="p-3 bg-neutral-50 rounded-md border border-neutral-200 space-y-1.5 font-mono text-xs">
-            <span className="text-[10px] uppercase font-bold text-neutral-500 block">
-              Authorization Route
-            </span>
-            <div className="flex items-center gap-1.5 text-neutral-800">
-              <UserCheck className="w-4 h-4 text-emerald-600" />
-              <span>
-                Your request will be routed to {approverPreview.approverRole}:{" "}
-                <strong className="text-neutral-900">{approverPreview.approverName}</strong>
+          {/* Dynamic Department & Approver Selection Card */}
+          <div className="p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                Approving Authority & Department Routing
+              </span>
+              <span className="text-[10px] text-neutral-400 font-mono">Dynamic Escrow</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-medium text-neutral-700 mb-1">
+                  Target Department
+                </label>
+                <select
+                  value={selectedDeptId}
+                  onChange={(e) => {
+                    const newDeptId = e.target.value;
+                    setSelectedDeptId(newDeptId);
+                    if (newDeptId === "EXECUTIVE") {
+                      if (approverDirectory.executiveApprovers[0]) {
+                        setSelectedApproverId(approverDirectory.executiveApprovers[0].id);
+                      }
+                    } else {
+                      const d = approverDirectory.departments.find((x) => x.id === newDeptId);
+                      if (d?.approvers[0]) {
+                        setSelectedApproverId(d.approvers[0].id);
+                      } else if (approverDirectory.executiveApprovers[0]) {
+                        setSelectedApproverId(approverDirectory.executiveApprovers[0].id);
+                      }
+                    }
+                  }}
+                  className="w-full px-2.5 py-1.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                >
+                  {approverDirectory.departments.map((dept) => (
+                    <option key={dept.id} value={dept.id}>
+                      {dept.name} ({dept.code})
+                    </option>
+                  ))}
+                  <option value="EXECUTIVE">Executive / Corporate HR</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-neutral-700 mb-1">
+                  Specific Approver
+                </label>
+                <select
+                  value={selectedApproverId}
+                  onChange={(e) => setSelectedApproverId(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                >
+                  {availableApprovers.map((appr) => (
+                    <option key={appr.id} value={appr.id}>
+                      {appr.name} &bull; {appr.designationTitle} {appr.isHead ? "(Head)" : ""}
+                    </option>
+                  ))}
+                  {selectedDeptId !== "EXECUTIVE" && (
+                    <optgroup label="Global Fallback Approvers">
+                      {approverDirectory.executiveApprovers.map((appr) => (
+                        <option key={`exec-${appr.id}`} value={appr.id}>
+                          {appr.name} &bull; {appr.designationTitle}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </div>
+            </div>
+
+            {/* Selected Approver Info Banner */}
+            <div className="text-[11px] font-mono text-neutral-600 bg-white p-2 rounded border border-neutral-200/80 flex items-center justify-between">
+              <span>Selected Approver:</span>
+              <span className="font-semibold text-emerald-800">
+                {currentSelectedApprover?.name || "Auto System Default"} &ndash;{" "}
+                {currentSelectedApprover?.designationTitle || "Reporting Manager"}
               </span>
             </div>
-            {approverPreview.isEscalated && (
-              <p className="text-[11px] text-amber-700 bg-amber-50 p-1.5 rounded border border-amber-200">
-                {approverPreview.escalationReason}
-              </p>
-            )}
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">
