@@ -9,12 +9,16 @@ import {
   AlertCircle,
   ArrowRight,
   Building2,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLockActive, setCapsLockActive] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -126,16 +130,37 @@ export default function LoginPage() {
               <div className="relative">
                 <input
                   id="password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={(e) => setCapsLockActive(e.getModifierState("CapsLock"))}
+                  onKeyUp={(e) => setCapsLockActive(e.getModifierState("CapsLock"))}
                   placeholder="Enter your password"
                   required
                   disabled={isLoading}
-                  className="w-full px-3 py-2 pl-9 bg-white border border-[#E4EAE5] rounded-lg text-xs text-[#17231C] placeholder-[#66736A]/60 focus:outline-hidden focus:ring-2 focus:ring-[#087443]/20 focus:border-[#087443] transition-all font-mono"
+                  className="w-full px-3 py-2 pl-9 pr-10 bg-white border border-[#E4EAE5] rounded-lg text-xs text-[#17231C] placeholder-[#66736A]/60 focus:outline-hidden focus:ring-2 focus:ring-[#087443]/20 focus:border-[#087443] transition-all font-mono"
                 />
                 <Lock className="w-4 h-4 text-[#66736A] absolute left-2.5 top-2.5" />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  title={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2.5 top-2.5 text-[#66736A] hover:text-[#17231C] transition-colors p-0.5 rounded focus:outline-hidden focus:ring-1 focus:ring-[#087443]"
+                  tabIndex={-1}
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
               </div>
+              {capsLockActive && (
+                <p className="text-[11px] text-amber-600 font-medium mt-1 flex items-center gap-1">
+                  <span>⚠️</span> Caps Lock is ON
+                </p>
+              )}
             </div>
 
             <button

@@ -32,6 +32,8 @@ import {
   CreditCard,
   MapPin,
   Landmark,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import {
@@ -434,6 +436,7 @@ export function EmployeesClient({
     docExperienceName: "",
   });
   const [useDefaultPassword, setUseDefaultPassword] = useState(true);
+  const [showCustomPassword, setShowCustomPassword] = useState(false);
   const [onboardErrors, setOnboardErrors] = useState<Record<string, string>>({});
 
   // Edit / Transfer Form State
@@ -2231,18 +2234,34 @@ export function EmployeesClient({
                   </label>
                 </div>
                 {!useDefaultPassword && (
-                  <input
-                    type="password"
-                    value={onboardForm.password}
-                    onChange={(e) =>
-                      setOnboardForm({
-                        ...onboardForm,
-                        password: e.target.value,
-                      })
-                    }
-                    placeholder="Enter custom secure password..."
-                    className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showCustomPassword ? "text" : "password"}
+                      value={onboardForm.password}
+                      onChange={(e) =>
+                        setOnboardForm({
+                          ...onboardForm,
+                          password: e.target.value,
+                        })
+                      }
+                      placeholder="Enter custom secure password..."
+                      className="w-full px-3 py-1.5 pr-8 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomPassword(!showCustomPassword)}
+                      aria-label={showCustomPassword ? "Hide password" : "Show password"}
+                      title={showCustomPassword ? "Hide password" : "Show password"}
+                      className="absolute right-2 top-2 text-neutral-400 hover:text-neutral-700 transition-colors"
+                      tabIndex={-1}
+                    >
+                      {showCustomPassword ? (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      ) : (
+                        <Eye className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
