@@ -771,13 +771,8 @@ export function OfficeRequestsClient({
             Export CSV
           </button>
 
-          {/* Executive Read-Only Badge for Super Admin / New Requisition Button */}
-          {currentUser.roleLevel === RoleLevel.SUPER_ADMIN ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5] shadow-2xs">
-              <Eye className="w-3.5 h-3.5" />
-              Executive Read-Only View
-            </span>
-          ) : canRaise ? (
+          {/* New Requisition Button */}
+          {(currentUser.roleLevel === RoleLevel.SUPER_ADMIN || canRaise) && (
             <button
               type="button"
               onClick={() => {
@@ -804,7 +799,7 @@ export function OfficeRequestsClient({
               <Plus className="w-4 h-4" />
               New Requisition
             </button>
-          ) : null}
+          )}
         </div>
       </div>
 

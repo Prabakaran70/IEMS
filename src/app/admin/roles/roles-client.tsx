@@ -381,20 +381,7 @@ export function RolesClient({
         )}
       </div>
 
-      {/* Super Admin Executive Read-Only Notice */}
-      {isSuperAdmin && (
-        <div className="p-2.5 bg-neutral-100 border border-neutral-200 rounded-md text-xs text-neutral-700 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-neutral-600" />
-            <span>
-              <strong>Executive Read-Only View</strong>: Viewing all RBAC permission sets across the enterprise. Role definition and authorization levels are managed by Corporate HR.
-            </span>
-          </div>
-          <span className="font-mono text-[10px] uppercase font-bold text-neutral-600 bg-white px-2 py-0.5 rounded border border-neutral-200">
-            Read Only
-          </span>
-        </div>
-      )}
+
 
       {/* KPI Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

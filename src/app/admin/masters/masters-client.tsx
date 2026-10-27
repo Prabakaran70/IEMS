@@ -309,20 +309,7 @@ export function MastersClient({
         )}
       </div>
 
-      {/* Super Admin Executive Read-Only Notice */}
-      {isSuperAdmin && (
-        <div className="p-2.5 bg-neutral-100 border border-neutral-200 rounded-md text-xs text-neutral-700 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-neutral-600" />
-            <span>
-              <strong>Executive Read-Only View</strong>: Viewing all corporate designations, role tiers, and product lines. Creation and modifications are managed by Corporate HR.
-            </span>
-          </div>
-          <span className="font-mono text-[10px] uppercase font-bold text-neutral-600 bg-white px-2 py-0.5 rounded border border-neutral-200">
-            Read Only
-          </span>
-        </div>
-      )}
+
 
       {/* Control Bar: Tabs & Search Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-2 rounded-md border border-neutral-200">

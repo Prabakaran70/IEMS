@@ -319,20 +319,7 @@ export function BranchesClient({
         )}
       </div>
 
-      {/* Super Admin Executive Read-Only Notice */}
-      {isSuperAdmin && (
-        <div className="p-2.5 bg-neutral-100 border border-neutral-200 rounded-md text-xs text-neutral-700 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-neutral-600" />
-            <span>
-              <strong>Executive Read-Only View</strong>: Viewing all regional clusters and physical branch geofences. Network creation, GPS coordinates, and cluster mapping are managed by Corporate HR.
-            </span>
-          </div>
-          <span className="font-mono text-[10px] uppercase font-bold text-neutral-600 bg-white px-2 py-0.5 rounded border border-neutral-200">
-            Read Only
-          </span>
-        </div>
-      )}
+
 
       {/* SECTION 1: CLUSTER MANAGEMENT OVERVIEW (TOP STRIP) */}
       <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-2.5">

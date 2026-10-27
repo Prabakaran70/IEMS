@@ -42,11 +42,9 @@ export async function requireHRManagementSession(requiredPermission?: HRActionPe
     throw new Error("Unauthorized: Authentication required");
   }
 
-  // Super Admin has executive read-only privileges
+  // Super Admin has master authority with unrestricted create, edit, delete privileges
   if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
-    throw new Error(
-      "Super Admin has executive read-only privileges. Creation and modifications must be performed by the Human Resources (HR) team."
-    );
+    return session.user;
   }
 
   const user = await prisma.user.findUnique({

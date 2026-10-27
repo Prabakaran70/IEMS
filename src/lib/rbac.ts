@@ -403,8 +403,7 @@ export function isRouteAllowed(user?: SessionUserInfo | null, pathname?: string 
  */
 export function canRaiseOfficeRequest(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  // Super Admin has executive read-only audit access and does not raise requisitions
-  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   if (
     user.roleLevel === RoleLevel.CLUSTER_MANAGER ||
     user.roleLevel === RoleLevel.BRANCH_MANAGER
@@ -427,8 +426,7 @@ export function canRaiseOfficeRequest(user?: SessionUserInfo | null): boolean {
  */
 export function isAdminManager(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  // Super Admin is an executive observer and does not perform operational sourcing/receipts
-  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   const designation = (user.designationTitle || "").toLowerCase();
   const appRole = (user.appRoleName || "").toLowerCase();
   return (
@@ -446,8 +444,7 @@ export function isAdminManager(user?: SessionUserInfo | null): boolean {
  */
 export function isAccountsAdmin(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  // Super Admin is an executive observer and does not perform operational budget sanction/stock audit
-  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   const designation = (user.designationTitle || "").toLowerCase();
   const appRole = (user.appRoleName || "").toLowerCase();
   const dept = (user.departmentName || "").toLowerCase();
@@ -496,10 +493,10 @@ export function isHRTeam(user?: SessionUserInfo | null): boolean {
 
 /**
  * Checks whether user has permission to create, edit, or delete HR masters and employee records.
- * Per company policy: Super Admin has executive view-only visibility; HR team manages data.
+ * Super Admin has universal full privileges.
  */
 export function canManageHRMasters(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   return isHRTeam(user);
 }
