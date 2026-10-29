@@ -3,19 +3,29 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import {
   Users,
-  CheckCircle2,
-  Briefcase,
   CalendarCheck,
-  Building,
-  GitBranch,
-  ChevronRight,
+  Calendar,
+  Hourglass,
+  Palmtree,
   Download,
-  ArrowUpRight,
-  Activity,
   FileSpreadsheet,
 } from "lucide-react";
-import { SuperAdminClusterTable } from "@/components/dashboards/super-admin-cluster-table";
-import { RoleLevel, UserStatus, AttendanceType, AttendanceStatus } from "@prisma/client";
+import {
+  RoleLevel,
+  UserStatus,
+  AttendanceStatus,
+  LeaveStatus,
+  LeaveType,
+  OnDutyStatus,
+} from "@prisma/client";
+import {
+  AttendanceOverviewChart,
+  AttendanceDayData,
+} from "@/components/dashboards/attendance-overview-chart";
+import {
+  LeaveSummaryChart,
+  LeaveBreakdown,
+} from "@/components/dashboards/leave-summary-chart";
 
 interface SuperAdminDashboardProps {
   user: {
@@ -32,22 +42,64 @@ interface SuperAdminDashboardProps {
 }
 
 export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
-  // Normalize date boundaries for today
   const now = new Date();
   const todayDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+
+  // Calculate current week Monday to Sunday
+  const d = new Date(now);
+  const dayOfWeek = d.getDay(); // 0 is Sun, 1 is Mon...
+  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const mondayDate = new Date(d);
+  mondayDate.setDate(d.getDate() + diffToMonday);
+  mondayDate.setHours(0, 0, 0, 0);
+
+  const weekDays: { day: string; date: Date; dateLabel: string }[] = [];
+  const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+  for (let i = 0; i < 7; i++) {
+    const cur = new Date(mondayDate);
+    cur.setDate(mondayDate.getDate() + i);
+    weekDays.push({
+      day: dayNames[i],
+      date: cur,
+      dateLabel: cur.toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
+    });
+  }
+
+  const weekStart = weekDays[0].date;
+  const weekEnd = new Date(weekDays[6].date);
+  weekEnd.setHours(23, 59, 59, 999);
+
+  // Month boundary for new joiners calculation
+  const startOfMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
 
   // 1. Fetch real-time company-wide metrics
   const [
     totalActiveUsers,
+    usersJoinedThisMonth,
     totalBranches,
     totalClusters,
     attendancesToday,
     leavesToday,
-    clustersWithBranches,
+    leavesApprovedThisWeek,
+    pendingLeavesCount,
+    pendingODCount,
+    weeklyAttendances,
+    weeklyApprovedLeaves,
   ] = await Promise.all([
+    // Active Headcount
     prisma.user.count({ where: { status: UserStatus.ACTIVE } }),
+    // New Staff this Month
+    prisma.user.count({
+      where: {
+        status: UserStatus.ACTIVE,
+        createdAt: { gte: startOfMonth },
+      },
+    }),
+    // Branches and Clusters counts
     prisma.branch.count(),
     prisma.cluster.count(),
+    // Today's Attendances
     prisma.attendance.findMany({
       where: { date: todayDate },
       select: {
@@ -55,289 +107,296 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
         userId: true,
         type: true,
         status: true,
-        user: {
-          select: {
-            branchId: true,
-            branch: {
-              select: { clusterId: true },
-            },
-          },
-        },
       },
     }),
+    // Today's Approved Leaves
     prisma.leaveRequest.findMany({
       where: {
-        status: "APPROVED",
+        status: LeaveStatus.APPROVED,
         startDate: { lte: todayDate },
         endDate: { gte: todayDate },
       },
       select: {
         id: true,
-        userId: true,
-        user: {
-          select: {
-            branchId: true,
-            branch: {
-              select: { clusterId: true },
-            },
-          },
-        },
+        leaveType: true,
       },
     }),
-    prisma.cluster.findMany({
-      include: {
-        clusterManager: {
-          select: {
-            id: true,
-            name: true,
-            employeeId: true,
-            email: true,
-            phone: true,
-          },
-        },
-        branches: {
-          include: {
-            branchManager: {
-              select: {
-                id: true,
-                name: true,
-                employeeId: true,
-                email: true,
-              },
-            },
-            users: {
-              where: { status: UserStatus.ACTIVE },
-              select: { id: true },
-            },
-          },
-          orderBy: { name: "asc" },
+    // Approved Leaves This Week
+    prisma.leaveRequest.count({
+      where: {
+        status: LeaveStatus.APPROVED,
+        startDate: { gte: weekStart, lte: weekEnd },
+      },
+    }),
+    // Pending Approvals (Leaves & Outdoor Duty)
+    prisma.leaveRequest.count({
+      where: { status: LeaveStatus.PENDING },
+    }),
+    prisma.onDutyRequest.count({
+      where: { status: OnDutyStatus.PENDING },
+    }),
+    // Weekly Attendances for Attendance Overview chart
+    prisma.attendance.findMany({
+      where: {
+        date: {
+          gte: weekStart,
+          lte: weekEnd,
         },
       },
-      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        date: true,
+        status: true,
+        type: true,
+      },
+    }),
+    // Weekly Leaves for Attendance Overview chart
+    prisma.leaveRequest.findMany({
+      where: {
+        status: LeaveStatus.APPROVED,
+        startDate: { lte: weekEnd },
+        endDate: { gte: weekStart },
+      },
+      select: {
+        id: true,
+        startDate: true,
+        endDate: true,
+      },
     }),
   ]);
 
   // Telemetry computations
   const totalPresentToday = attendancesToday.filter(
-    (a) => a.status === AttendanceStatus.PRESENT || a.status === AttendanceStatus.LATE || a.status === AttendanceStatus.HALF_DAY
-  ).length;
-
-  const totalFieldToday = attendancesToday.filter(
-    (a) => a.type === AttendanceType.ON_DUTY
+    (a) =>
+      a.status === AttendanceStatus.PRESENT ||
+      a.status === AttendanceStatus.LATE ||
+      a.status === AttendanceStatus.HALF_DAY
   ).length;
 
   const totalLeavesToday = leavesToday.length;
+  const totalPendingCount = pendingLeavesCount + pendingODCount;
 
   const overallPresentPct =
     totalActiveUsers > 0
-      ? ((totalPresentToday / totalActiveUsers) * 100).toFixed(1)
-      : "0.0";
+      ? ((totalPresentToday / totalActiveUsers) * 100).toFixed(2)
+      : "0.00";
 
-  // Map attendances and leaves by branch for granular cluster/branch breakdown
-  const branchAttendanceMap = new Map<string, { present: number; field: number }>();
-  const branchLeaveMap = new Map<string, number>();
+  // Formatted display date for top-right pill (e.g., "20 May 2025, Tuesday")
+  const formattedDate = now.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    weekday: "long",
+  });
 
-  for (const att of attendancesToday) {
-    const bId = att.user?.branchId;
-    if (bId) {
-      const cur = branchAttendanceMap.get(bId) || { present: 0, field: 0 };
-      if (att.type === AttendanceType.ON_DUTY) {
-        cur.field += 1;
-      }
-      cur.present += 1;
-      branchAttendanceMap.set(bId, cur);
-    }
-  }
+  // Build daily data for Attendance Overview Chart
+  const hasAttendanceData = weeklyAttendances.length > 0;
+  const weeklyChartData: AttendanceDayData[] = weekDays.map(({ day, date, dateLabel }) => {
+    const dayStr = date.toISOString().split("T")[0];
 
-  for (const lv of leavesToday) {
-    const bId = lv.user?.branchId;
-    if (bId) {
-      branchLeaveMap.set(bId, (branchLeaveMap.get(bId) || 0) + 1);
-    }
-  }
-
-  // Aggregate cluster rows
-  const clusterData = clustersWithBranches.map((cluster) => {
-    let clusterTotalStaff = 0;
-    let clusterPresent = 0;
-    let clusterField = 0;
-    let clusterLeave = 0;
-
-    const branchesFormatted = cluster.branches.map((branch) => {
-      const staffCount = branch.users.length;
-      clusterTotalStaff += staffCount;
-
-      const attInfo = branchAttendanceMap.get(branch.id) || { present: 0, field: 0 };
-      const lvCount = branchLeaveMap.get(branch.id) || 0;
-
-      clusterPresent += attInfo.present;
-      clusterField += attInfo.field;
-      clusterLeave += lvCount;
-
-      const absentCount = Math.max(0, staffCount - attInfo.present - lvCount);
-      const branchRate = staffCount > 0 ? ((attInfo.present / staffCount) * 100).toFixed(1) : "0.0";
-
-      return {
-        id: branch.id,
-        name: branch.name,
-        code: branch.code,
-        branchManager: branch.branchManager?.name || "Unassigned",
-        totalStaff: staffCount,
-        present: attInfo.present,
-        field: attInfo.field,
-        onLeave: lvCount,
-        absent: absentCount,
-        attendanceRate: branchRate,
-      };
+    const dayAtts = weeklyAttendances.filter((a) => {
+      const attStr = new Date(a.date).toISOString().split("T")[0];
+      return attStr === dayStr;
     });
 
-    const clusterAbsent = Math.max(0, clusterTotalStaff - clusterPresent - clusterLeave);
-    const clusterRate =
-      clusterTotalStaff > 0
-        ? ((clusterPresent / clusterTotalStaff) * 100).toFixed(1)
-        : "0.0";
+    const present = dayAtts.filter(
+      (a) =>
+        a.status === AttendanceStatus.PRESENT ||
+        a.status === AttendanceStatus.LATE ||
+        a.status === AttendanceStatus.HALF_DAY
+    ).length;
+
+    const onLeave = weeklyApprovedLeaves.filter((l) => {
+      const startStr = new Date(l.startDate).toISOString().split("T")[0];
+      const endStr = new Date(l.endDate).toISOString().split("T")[0];
+      return dayStr >= startStr && dayStr <= endStr;
+    }).length;
+
+    const isPastOrToday = date <= now;
+    const absent =
+      isPastOrToday && totalActiveUsers > 0 && dayAtts.length > 0
+        ? Math.max(0, totalActiveUsers - present - onLeave)
+        : 0;
 
     return {
-      id: cluster.id,
-      name: cluster.name,
-      clusterManager: cluster.clusterManager?.name || "Unassigned",
-      totalBranches: cluster.branches.length,
-      totalStaff: clusterTotalStaff,
-      present: clusterPresent,
-      field: clusterField,
-      onLeave: clusterLeave,
-      absent: clusterAbsent,
-      attendanceRate: clusterRate,
-      branches: branchesFormatted,
+      day,
+      dateLabel,
+      present,
+      absent,
+      onLeave,
     };
   });
 
+  // Calculate breakdown for Leave Summary Chart
+  let casual = 0;
+  let sick = 0;
+  let privilege = 0;
+  let other = 0;
+
+  for (const lv of leavesToday) {
+    if (lv.leaveType === LeaveType.CASUAL) {
+      casual++;
+    } else if (lv.leaveType === LeaveType.SICK) {
+      sick++;
+    } else if (lv.leaveType === LeaveType.EARNED) {
+      privilege++;
+    } else {
+      other++;
+    }
+  }
+
+  const leaveBreakdown: LeaveBreakdown = {
+    casual,
+    sick,
+    privilege,
+    other,
+  };
+  const hasLeaveData = leavesToday.length > 0;
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-neutral-200">
+      {/* 1. Header Area with Greeting & Live Date Pill */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
         <div>
-          <h1 className="text-lg font-bold tracking-tight text-neutral-900 font-sans">
-            Company Overview
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#111827]">
+            Welcome back, {user.name || "Administrator"}! 👋
           </h1>
-          <p className="text-xs text-neutral-500 font-sans mt-0.5">
-            Real-time attendance and branch operations across all company locations
+          <p className="text-xs md:text-sm text-[#6B7280] mt-1">
+            Here&apos;s what&apos;s happening with your organization today.
           </p>
         </div>
 
-        {/* Quick Report Navigation Button */}
-        <div className="flex items-center gap-2">
-          <Link
-            href="/admin/reports"
-            className="flex items-center gap-2 px-3 py-1.5 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold rounded-md border border-neutral-300 shadow-xs transition-colors"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-neutral-600" />
-            <span>Payroll Reports</span>
-            <ArrowUpRight className="w-3 h-3 text-neutral-400" />
-          </Link>
-        </div>
-      </div>
-
-      {/* 1. Real-Time KPI Ribbon (4 Compact Metric Widgets) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Active Headcount */}
-        <div className="bg-white border border-neutral-200 rounded-md p-4 shadow-xs">
-          <div className="flex items-center justify-between text-neutral-500">
-            <span className="text-xs uppercase font-semibold">Total Employees</span>
-            <Users className="w-4 h-4 text-neutral-400" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tracking-tight text-neutral-900">
-              {totalActiveUsers}
-            </span>
-            <span className="text-xs text-neutral-500">active staff</span>
-          </div>
-          <div className="mt-2 text-[11px] text-neutral-500">
-            {totalBranches} Branches in {totalClusters} Regions
-          </div>
-        </div>
-
-        {/* KPI 2: Overall Present % */}
-        <div className="bg-white border border-neutral-200 rounded-md p-4 shadow-xs">
-          <div className="flex items-center justify-between text-neutral-500">
-            <span className="text-xs uppercase font-semibold">Present Today</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tracking-tight text-neutral-900">
-              {overallPresentPct}%
-            </span>
-            <span className="text-xs text-emerald-700 font-medium">
-              ({totalPresentToday} checked in)
-            </span>
-          </div>
-          <div className="mt-2 w-full bg-neutral-100 rounded-full h-1.5 overflow-hidden">
-            <div
-              className="bg-emerald-600 h-1.5 rounded-full"
-              style={{ width: `${Math.min(100, Math.max(0, parseFloat(overallPresentPct)))}%` }}
-            />
-          </div>
-        </div>
-
-        {/* KPI 3: Staff Out on Field */}
-        <div className="bg-white border border-neutral-200 rounded-md p-4 shadow-xs">
-          <div className="flex items-center justify-between text-neutral-500">
-            <span className="text-xs uppercase font-semibold">Outdoor Duty</span>
-            <Briefcase className="w-4 h-4 text-blue-600" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tracking-tight text-neutral-900">
-              {totalFieldToday}
-            </span>
-            <span className="text-xs text-blue-700 font-medium">on client visits</span>
-          </div>
-          <div className="mt-2 text-[11px] text-neutral-500">
-            Field work & outdoor visits
-          </div>
-        </div>
-
-        {/* KPI 4: On Approved Leave */}
-        <div className="bg-white border border-neutral-200 rounded-md p-4 shadow-xs">
-          <div className="flex items-center justify-between text-neutral-500">
-            <span className="text-xs uppercase font-semibold">On Leave</span>
-            <CalendarCheck className="w-4 h-4 text-amber-600" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tracking-tight text-neutral-900">
-              {totalLeavesToday}
-            </span>
-            <span className="text-xs text-amber-800 font-medium">employees on leave</span>
-          </div>
-          <div className="mt-2 text-[11px] text-neutral-500">
-            Approved leaves for today
+        {/* Live Date Pill */}
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-2 px-3.5 py-2 bg-white rounded-xl border border-[#E5E7EB] shadow-2xs text-xs font-semibold text-[#111827]">
+            <span>{formattedDate}</span>
+            <Calendar className="w-4 h-4 text-[#6B7280]" />
           </div>
         </div>
       </div>
 
-      {/* 2. Cluster Performance Matrix Table (Expandable Rows) */}
-      <SuperAdminClusterTable clusters={clusterData} />
+      {/* 2. Top Summary Cards (4 Cards in One Row) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+        {/* Card 1: Total Employees */}
+        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#E8F4ED] text-[#006837] flex items-center justify-center shrink-0">
+            <Users className="w-6 h-6 text-[#006837]" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <span className="text-xs font-medium text-[#6B7280] block">Total Employees</span>
+            <div className="text-2xl md:text-3xl font-bold tracking-tight text-[#111827] tabular-nums mt-0.5">
+              {totalActiveUsers.toLocaleString()}
+            </div>
+            <div className="text-xs font-medium text-[#006837] mt-1 flex items-center gap-1 truncate">
+              {usersJoinedThisMonth > 0 ? (
+                <span>↑ {usersJoinedThisMonth} this month</span>
+              ) : (
+                <span className="text-[#6B7280]">
+                  {totalBranches > 0 ? `${totalBranches} Branches` : "Active staff"}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
 
-      {/* 3. Quick Payroll & Reports Ribbon */}
-      <div className="bg-white border border-neutral-200 rounded-md p-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        {/* Card 2: Present Today */}
+        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#E8F4ED] text-[#006837] flex items-center justify-center shrink-0">
+            <CalendarCheck className="w-6 h-6 text-[#006837]" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <span className="text-xs font-medium text-[#6B7280] block">Present Today</span>
+            <div className="text-2xl md:text-3xl font-bold tracking-tight text-[#111827] tabular-nums mt-0.5">
+              {totalPresentToday.toLocaleString()}
+            </div>
+            <div className="text-xs font-medium text-[#6B7280] mt-1 truncate">
+              {overallPresentPct}% of total
+            </div>
+          </div>
+        </div>
+
+        {/* Card 3: On Leave */}
+        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#FFF1B8] text-[#7A5C00] flex items-center justify-center shrink-0">
+            <Palmtree className="w-6 h-6 text-[#7A5C00]" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <span className="text-xs font-medium text-[#6B7280] block">On Leave</span>
+            <div className="text-2xl md:text-3xl font-bold tracking-tight text-[#111827] tabular-nums mt-0.5">
+              {totalLeavesToday.toLocaleString()}
+            </div>
+            <div className="text-xs font-medium text-[#7A5C00] mt-1 flex items-center gap-1 truncate">
+              {leavesApprovedThisWeek > 0 ? (
+                <span>↑ {leavesApprovedThisWeek} this week</span>
+              ) : (
+                <span className="text-[#6B7280]">0 on leave today</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Card 4: Pending Approvals */}
+        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#E8F4ED] text-[#006837] flex items-center justify-center shrink-0">
+            <Hourglass className="w-6 h-6 text-[#006837]" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <span className="text-xs font-medium text-[#6B7280] block">Pending Approvals</span>
+            <div className="text-2xl md:text-3xl font-bold tracking-tight text-[#111827] tabular-nums mt-0.5">
+              {totalPendingCount.toLocaleString()}
+            </div>
+            <Link
+              href="/leaves/approvals"
+              className="text-xs font-semibold text-[#006837] hover:underline mt-1 inline-block"
+            >
+              View all pending
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Visualizations Row: Attendance Overview Graph & Leave Summary Chart */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Attendance Overview (approx 60-65% width) */}
+        <div className="lg:col-span-7 xl:col-span-8 flex flex-col">
+          <AttendanceOverviewChart
+            data={weeklyChartData}
+            maxScale={totalActiveUsers}
+            hasRealData={hasAttendanceData}
+          />
+        </div>
+
+        {/* Leave Summary (approx 35-40% width) */}
+        <div className="lg:col-span-5 xl:col-span-4 flex flex-col">
+          <LeaveSummaryChart
+            totalLeaves={totalLeavesToday}
+            breakdown={leaveBreakdown}
+            hasRealData={hasLeaveData}
+          />
+        </div>
+      </div>
+
+      {/* 4. Quick Payroll & Reports Ribbon */}
+      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 md:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded bg-neutral-100 flex items-center justify-center text-neutral-800 shrink-0">
-            <FileSpreadsheet className="w-5 h-5 text-neutral-700" />
+          <div className="w-10 h-10 rounded-xl bg-[#E8F4ED] flex items-center justify-center text-[#006837] shrink-0">
+            <FileSpreadsheet className="w-5 h-5 text-[#006837]" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-neutral-900 font-sans uppercase tracking-wider">
+            <h4 className="text-xs font-bold text-[#111827] uppercase tracking-wider">
               Attendance & Payroll Reports
             </h4>
-            <p className="text-[11px] text-neutral-500 font-sans">
-              View and download employee timesheets, working hours, and outdoor duty records
+            <p className="text-[11px] text-[#6B7280] mt-0.5">
+              Export and analyze employee timesheets, working hours, and outdoor duty records
             </p>
           </div>
         </div>
 
         <Link
           href="/admin/reports"
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-[#087443] hover:bg-[#075B36] text-white text-xs font-semibold rounded-lg shadow-xs transition-colors shrink-0 font-sans focus:ring-2 focus:ring-[#F5D000]"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-[#006837] hover:bg-[#004D29] active:bg-[#003B1F] text-white text-xs font-semibold rounded-lg shadow-xs transition-colors shrink-0 focus:ring-2 focus:ring-[#FFD200]"
         >
-          <Download className="w-3.5 h-3.5 text-[#F5D000]" />
+          <Download className="w-3.5 h-3.5 text-[#FFD200]" />
           <span>Open Reports</span>
         </Link>
       </div>

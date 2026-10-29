@@ -49,27 +49,27 @@ export function AssetSettingsClient({ user }: Props) {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F9F8]">
+    <div className="flex flex-col min-h-screen bg-[#F7F8FA]">
       <AssetNavTabs />
 
       <main className="flex-1 p-4 md:p-6 space-y-6 max-w-4xl mx-auto w-full">
         {/* Header */}
-        <div className="bg-white p-5 rounded-xl border border-[#E4EAE5] shadow-xs">
+        <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5]">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
               System Configuration
             </span>
           </div>
-          <h1 className="text-xl md:text-2xl font-bold text-[#17231C] mt-1.5">
+          <h1 className="text-xl md:text-2xl font-bold text-[#111827] mt-1.5">
             IT Asset & Stock Settings
           </h1>
-          <p className="text-xs text-[#66736A] mt-0.5">
+          <p className="text-xs text-[#6B7280] mt-0.5">
             Configure threshold rules, alert automation, serial number constraints, and governance parameters.
           </p>
         </div>
 
         {isSaved && (
-          <div className="p-3.5 rounded-lg bg-[#EDF7F0] border border-[#A6F4C5] text-[#087443] text-xs font-bold flex items-center gap-2 animate-in fade-in">
+          <div className="p-3.5 rounded-lg bg-[#E8F4ED] border border-[#A9D8BC] text-[#006837] text-xs font-bold flex items-center gap-2 animate-in fade-in">
             <CheckCircle2 className="w-4 h-4" />
             <span>Settings saved successfully.</span>
           </div>
@@ -77,15 +77,15 @@ export function AssetSettingsClient({ user }: Props) {
 
         <form onSubmit={handleSave} className="space-y-6">
           {/* 1. Inventory & Reorder Thresholds */}
-          <div className="bg-white p-5 rounded-xl border border-[#E4EAE5] shadow-xs space-y-4">
-            <h2 className="text-sm font-bold text-[#17231C] flex items-center gap-2 border-b border-[#F0F3F1] pb-3">
-              <Boxes className="w-4 h-4 text-[#087443]" />
+          <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs space-y-4">
+            <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2 border-b border-[#F1F3F5] pb-3">
+              <Boxes className="w-4 h-4 text-[#006837]" />
               <span>Default Stock & Reorder Thresholds</span>
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="font-bold text-[#17231C] block mb-1">
+                <label className="font-bold text-[#111827] block mb-1">
                   Default Minimum Stock Threshold
                 </label>
                 <input
@@ -93,15 +93,15 @@ export function AssetSettingsClient({ user }: Props) {
                   min="1"
                   value={defaultMinStock}
                   onChange={(e) => setDefaultMinStock(parseInt(e.target.value) || 1)}
-                  className="w-full p-2.5 rounded-lg border border-[#E4EAE5] text-[#17231C] focus:border-[#087443] outline-none"
+                  className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
                 />
-                <p className="text-[11px] text-[#66736A] mt-1">
+                <p className="text-[11px] text-[#6B7280] mt-1">
                   Triggers low-stock alerts when available units drop to or below this level.
                 </p>
               </div>
 
               <div>
-                <label className="font-bold text-[#17231C] block mb-1">
+                <label className="font-bold text-[#111827] block mb-1">
                   Default Reorder Recommendation Level
                 </label>
                 <input
@@ -109,9 +109,9 @@ export function AssetSettingsClient({ user }: Props) {
                   min="1"
                   value={defaultReorderLevel}
                   onChange={(e) => setDefaultReorderLevel(parseInt(e.target.value) || 1)}
-                  className="w-full p-2.5 rounded-lg border border-[#E4EAE5] text-[#17231C] focus:border-[#087443] outline-none"
+                  className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
                 />
-                <p className="text-[11px] text-[#66736A] mt-1">
+                <p className="text-[11px] text-[#6B7280] mt-1">
                   Suggested target inventory restock quantity for purchase orders.
                 </p>
               </div>
@@ -119,15 +119,15 @@ export function AssetSettingsClient({ user }: Props) {
           </div>
 
           {/* 2. Warranty & Diagnostics Engine */}
-          <div className="bg-white p-5 rounded-xl border border-[#E4EAE5] shadow-xs space-y-4">
-            <h2 className="text-sm font-bold text-[#17231C] flex items-center gap-2 border-b border-[#F0F3F1] pb-3">
-              <Bell className="w-4 h-4 text-[#B54708]" />
+          <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs space-y-4">
+            <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2 border-b border-[#F1F3F5] pb-3">
+              <Bell className="w-4 h-4 text-[#B45309]" />
               <span>Warranty & Expiry Alerts</span>
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="font-bold text-[#17231C] block mb-1">
+                <label className="font-bold text-[#111827] block mb-1">
                   Warranty Warning Lead Time (Days)
                 </label>
                 <input
@@ -136,9 +136,9 @@ export function AssetSettingsClient({ user }: Props) {
                   max="180"
                   value={warrantyNoticeDays}
                   onChange={(e) => setWarrantyNoticeDays(parseInt(e.target.value) || 30)}
-                  className="w-full p-2.5 rounded-lg border border-[#E4EAE5] text-[#17231C] focus:border-[#087443] outline-none"
+                  className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
                 />
-                <p className="text-[11px] text-[#66736A] mt-1">
+                <p className="text-[11px] text-[#6B7280] mt-1">
                   Generates an advance notification before hardware warranty expires.
                 </p>
               </div>
@@ -148,7 +148,7 @@ export function AssetSettingsClient({ user }: Props) {
                   type="button"
                   onClick={handleRunAlertScan}
                   disabled={isScanning}
-                  className="w-full py-2.5 px-4 rounded-lg border border-[#A6F4C5] bg-[#EDF7F0] text-[#087443] font-bold text-xs hover:bg-[#A6F4C5]/40 transition-colors flex items-center justify-center gap-2"
+                  className="w-full py-2.5 px-4 rounded-lg border border-[#A9D8BC] bg-[#E8F4ED] text-[#006837] font-bold text-xs hover:bg-[#A9D8BC]/40 transition-colors flex items-center justify-center gap-2"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? "animate-spin" : ""}`} />
                   <span>Run Immediate Diagnostic Scan</span>
@@ -158,9 +158,9 @@ export function AssetSettingsClient({ user }: Props) {
           </div>
 
           {/* 3. Hardware Governance & Serial Enforcements */}
-          <div className="bg-white p-5 rounded-xl border border-[#E4EAE5] shadow-xs space-y-4">
-            <h2 className="text-sm font-bold text-[#17231C] flex items-center gap-2 border-b border-[#F0F3F1] pb-3">
-              <ShieldCheck className="w-4 h-4 text-[#087443]" />
+          <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs space-y-4">
+            <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2 border-b border-[#F1F3F5] pb-3">
+              <ShieldCheck className="w-4 h-4 text-[#006837]" />
               <span>Hardware Lifecycle Governance</span>
             </h2>
 
@@ -170,13 +170,13 @@ export function AssetSettingsClient({ user }: Props) {
                   type="checkbox"
                   checked={requireSerialUnique}
                   onChange={(e) => setRequireSerialUnique(e.target.checked)}
-                  className="w-4 h-4 rounded text-[#087443] focus:ring-[#087443]"
+                  className="w-4 h-4 rounded text-[#006837] focus:ring-[#006837]"
                 />
                 <div>
-                  <span className="font-bold text-[#17231C] block">
+                  <span className="font-bold text-[#111827] block">
                     Strict Serial Number Uniqueness
                   </span>
-                  <span className="text-[#66736A] text-[11px]">
+                  <span className="text-[#6B7280] text-[11px]">
                     Prohibits saving duplicate serial numbers across active and allocated assets.
                   </span>
                 </div>
@@ -187,13 +187,13 @@ export function AssetSettingsClient({ user }: Props) {
                   type="checkbox"
                   checked={autoAlertOnIssue}
                   onChange={(e) => setAutoAlertOnIssue(e.target.checked)}
-                  className="w-4 h-4 rounded text-[#087443] focus:ring-[#087443]"
+                  className="w-4 h-4 rounded text-[#006837] focus:ring-[#006837]"
                 />
                 <div>
-                  <span className="font-bold text-[#17231C] block">
+                  <span className="font-bold text-[#111827] block">
                     Atomic Low-Stock Verification
                   </span>
-                  <span className="text-[#66736A] text-[11px]">
+                  <span className="text-[#6B7280] text-[11px]">
                     Prevents concurrent issues that would lead to negative available inventory balances.
                   </span>
                 </div>
@@ -205,7 +205,7 @@ export function AssetSettingsClient({ user }: Props) {
           <div className="flex items-center justify-end">
             <button
               type="submit"
-              className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#087443] text-white font-bold text-xs hover:bg-[#075B36] transition-colors shadow-xs"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#006837] text-white font-bold text-xs hover:bg-[#004D29] transition-colors shadow-xs"
             >
               <Save className="w-4 h-4" />
               <span>Save Configuration</span>

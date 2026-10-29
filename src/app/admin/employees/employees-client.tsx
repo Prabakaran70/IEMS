@@ -164,16 +164,16 @@ const PREDEFINED_DEPARTMENTS = [
 ];
 
 const statusBadgeStyles: Record<UserStatus, string> = {
-  [UserStatus.ACTIVE]: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  [UserStatus.ACTIVE]: "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]",
   [UserStatus.ON_LEAVE]: "bg-amber-50 text-amber-800 border-amber-200",
-  [UserStatus.INACTIVE]: "bg-neutral-100 text-neutral-600 border-neutral-200",
+  [UserStatus.INACTIVE]: "bg-[#F1F3F5] text-[#6B7280] border-[#E5E7EB]",
 };
 
 const roleBadgeColors: Record<RoleLevel, string> = {
-  [RoleLevel.SUPER_ADMIN]: "bg-neutral-900 text-white border-neutral-800",
-  [RoleLevel.CLUSTER_MANAGER]: "bg-neutral-800 text-neutral-100 border-neutral-700",
-  [RoleLevel.BRANCH_MANAGER]: "bg-neutral-200 text-neutral-900 border-neutral-300",
-  [RoleLevel.BRANCH_STAFF]: "bg-neutral-100 text-neutral-700 border-neutral-200",
+  [RoleLevel.SUPER_ADMIN]: "bg-[#004D29] text-white border-[#004D29]",
+  [RoleLevel.CLUSTER_MANAGER]: "bg-[#006837] text-white border-[#006837]",
+  [RoleLevel.BRANCH_MANAGER]: "bg-[#FFF1B8] text-[#7A5C00] border-[#FFD200]",
+  [RoleLevel.BRANCH_STAFF]: "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]",
 };
 
 function getRoleForDesignation(
@@ -953,7 +953,7 @@ export function EmployeesClient({
             <button
               type="button"
               onClick={handleOpenOnboard}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors focus:ring-2 focus:ring-[#FFD200]"
             >
               <UserPlus className="w-3.5 h-3.5" />
               Onboard Employee
@@ -1091,11 +1091,11 @@ export function EmployeesClient({
       </div>
 
       {/* HIGH DENSITY EMPLOYEE TABLE */}
-      <div className="bg-white border border-neutral-200 rounded-md overflow-hidden">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-neutral-200 bg-neutral-50/50 text-[11px] font-mono font-medium text-neutral-600 uppercase tracking-wider h-9">
+              <tr className="border-b border-[#E5E7EB] bg-[#F1F3F5] text-[11px] font-mono font-medium text-[#374151] uppercase tracking-wider h-9">
                 <th className="px-4 py-2 font-medium">Emp ID</th>
                 <th className="px-4 py-2 font-medium">Name & Contact</th>
                 <th className="px-4 py-2 font-medium">Designation</th>
@@ -1109,12 +1109,12 @@ export function EmployeesClient({
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200 text-xs">
+            <tbody className="divide-y divide-[#E5E7EB] text-xs">
               {filteredEmployees.length === 0 ? (
                 <tr>
                   <td
                     colSpan={canManageEmployees ? 9 : 8}
-                    className="px-4 py-10 text-center text-xs text-neutral-500 font-mono"
+                    className="px-4 py-10 text-center text-xs text-[#6B7280] font-mono"
                   >
                     No employee records match the specified filters.
                   </td>
@@ -1123,16 +1123,16 @@ export function EmployeesClient({
                 filteredEmployees.map((emp) => (
                   <tr
                     key={emp.id}
-                    className="hover:bg-neutral-50/80 transition-colors h-9"
+                    className="hover:bg-[#E8F4ED]/20 transition-colors h-9"
                   >
-                    <td className="px-4 py-1.5 font-mono font-bold text-neutral-900">
+                    <td className="px-4 py-1.5 font-mono font-bold text-[#111827]">
                       {emp.employeeId}
                     </td>
                     <td className="px-4 py-1.5">
-                      <div className="font-semibold text-neutral-900 leading-tight">
+                      <div className="font-semibold text-[#111827] leading-tight">
                         {emp.name}
                       </div>
-                      <div className="text-[10px] text-neutral-500 font-mono leading-none mt-0.5">
+                      <div className="text-[10px] text-[#6B7280] font-mono leading-none mt-0.5">
                         {emp.email}
                       </div>
                     </td>
@@ -1810,7 +1810,7 @@ export function EmployeesClient({
                     }}
                     className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
                       onboardForm.workLocation === "HEAD_OFFICE"
-                        ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
+                        ? "border-[#006837] bg-[#006837] text-white shadow-xs"
                         : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
                     }`}
                   >
@@ -1840,7 +1840,7 @@ export function EmployeesClient({
                     }}
                     className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
                       onboardForm.workLocation === "BRANCH"
-                        ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
+                        ? "border-[#006837] bg-[#006837] text-white shadow-xs"
                         : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
                     }`}
                   >
@@ -2768,7 +2768,7 @@ export function EmployeesClient({
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors focus:ring-2 focus:ring-[#FFD200] disabled:opacity-50"
               >
                 {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Complete Onboarding
@@ -2900,7 +2900,7 @@ export function EmployeesClient({
                 }}
                 className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
                   editForm.workLocation === "HEAD_OFFICE"
-                    ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
+                    ? "border-[#006837] bg-[#006837] text-white shadow-xs"
                     : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
                 }`}
               >
@@ -2933,7 +2933,7 @@ export function EmployeesClient({
                 }}
                 className={`flex items-center justify-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all ${
                   editForm.workLocation === "BRANCH"
-                    ? "border-neutral-900 bg-neutral-900 text-white shadow-xs"
+                    ? "border-[#006837] bg-[#006837] text-white shadow-xs"
                     : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
                 }`}
               >
@@ -3268,7 +3268,7 @@ export function EmployeesClient({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs focus:ring-2 focus:ring-[#FFD200] disabled:opacity-50"
             >
               {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Save & Execute Transfer

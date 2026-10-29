@@ -260,12 +260,12 @@ export async function BranchManagerDashboard({
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Branch Floor View Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-neutral-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E5E7EB]">
         <div>
-          <h1 className="text-lg font-bold tracking-tight text-neutral-900 font-sans">
+          <h1 className="text-xl font-bold tracking-tight text-[#111827]">
             Branch Overview &bull; {branch.name}
           </h1>
-          <p className="text-xs text-neutral-500 font-sans mt-0.5">
+          <p className="text-xs text-[#6B7280] mt-0.5">
             Branch Code: {branch.code} &bull; Region: {branch.cluster?.name}
           </p>
         </div>
@@ -274,9 +274,9 @@ export async function BranchManagerDashboard({
         <div className="flex items-center gap-2">
           <Link
             href="/branch/team"
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold rounded border border-neutral-300 shadow-xs transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F1F3F5] text-[#374151] text-xs font-semibold rounded-lg border border-[#E5E7EB] shadow-xs transition-colors"
           >
-            <Users className="w-3.5 h-3.5 text-neutral-500" />
+            <Users className="w-3.5 h-3.5 text-[#6B7280]" />
             <span>Team Directory</span>
           </Link>
         </div>
@@ -284,16 +284,16 @@ export async function BranchManagerDashboard({
 
       {/* 3. Pending Approvals Queue Banner (If items pending) */}
       {totalPendingApprovals > 0 ? (
-        <div className="bg-amber-50 border border-amber-200 rounded-md p-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded bg-amber-100 flex items-center justify-center text-amber-800 shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#FFF1B8] flex items-center justify-center text-[#7A5C00] shrink-0">
               <Clock className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-xs font-bold text-amber-900 uppercase tracking-wide font-sans">
+              <h3 className="text-xs font-bold text-[#7A5C00] uppercase tracking-wide">
                 Pending Approvals ({totalPendingApprovals} Requests Awaiting Review)
               </h3>
-              <p className="text-xs text-amber-800 mt-0.5 font-sans">
+              <p className="text-xs text-[#B45309] mt-0.5">
                 {pendingLeaves.length} Leave Request{pendingLeaves.length === 1 ? "" : "s"} &bull;{" "}
                 {pendingODs.length} Outdoor Duty Request{pendingODs.length === 1 ? "" : "s"}
               </p>
@@ -304,7 +304,7 @@ export async function BranchManagerDashboard({
             {pendingLeaves.length > 0 && (
               <Link
                 href="/leaves/approvals"
-                className="px-3 py-1.5 bg-white hover:bg-amber-100 text-amber-900 text-xs font-semibold rounded border border-amber-300 shadow-2xs transition-colors"
+                className="px-3 py-1.5 bg-white hover:bg-amber-50 text-[#7A5C00] text-xs font-semibold rounded-lg border border-[#FDE68A] shadow-2xs transition-colors"
               >
                 Review Leaves ({pendingLeaves.length})
               </Link>
@@ -312,7 +312,7 @@ export async function BranchManagerDashboard({
             {pendingODs.length > 0 && (
               <Link
                 href="/on-duty/approvals"
-                className="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold rounded shadow-2xs transition-colors"
+                className="px-3 py-1.5 bg-[#006837] hover:bg-[#004D29] text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors focus:ring-2 focus:ring-[#FFD200]"
               >
                 Review Outdoor Duty ({pendingODs.length})
               </Link>
@@ -320,12 +320,12 @@ export async function BranchManagerDashboard({
           </div>
         </div>
       ) : (
-        <div className="bg-white border border-neutral-200 rounded-md px-4 py-2.5 shadow-xs flex items-center justify-between text-xs text-neutral-600 font-sans">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl px-4 py-3 shadow-xs flex items-center justify-between text-xs text-[#6B7280]">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <CheckCircle2 className="w-4 h-4 text-[#006837]" />
             <span>All staff leaves and outdoor duty requests are up to date.</span>
           </div>
-          <span className="text-xs px-2 py-0.5 rounded bg-neutral-100 text-neutral-500 font-medium">
+          <span className="text-xs px-2 py-0.5 rounded-full bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC] font-medium">
             0 Pending
           </span>
         </div>
@@ -334,67 +334,67 @@ export async function BranchManagerDashboard({
       {/* 1. Daily Operational Headcount Ribbon (5 metric tiles) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {/* Total Strength */}
-        <div className="bg-white border border-neutral-200 rounded-md p-3.5 shadow-xs">
-          <span className="text-xs font-semibold uppercase text-neutral-500 block">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-3.5 shadow-xs">
+          <span className="text-xs font-semibold uppercase text-[#6B7280] block">
             Total Team
           </span>
           <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl font-bold font-mono tracking-tight text-neutral-900">
+            <span className="text-xl font-bold tracking-tight text-[#111827] tabular-nums">
               {totalStrength}
             </span>
-            <span className="text-xs text-neutral-400">members</span>
+            <span className="text-xs text-[#6B7280]">members</span>
           </div>
         </div>
 
         {/* Clocked In Office */}
-        <div className="bg-white border border-emerald-200/80 rounded-md p-3.5 shadow-xs">
-          <span className="text-xs font-semibold uppercase text-emerald-700 block">
+        <div className="bg-white border border-[#A9D8BC] rounded-xl p-3.5 shadow-xs bg-[#E8F4ED]/20">
+          <span className="text-xs font-semibold uppercase text-[#006837] block">
             In Office
           </span>
           <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl font-bold font-mono tracking-tight text-emerald-800">
+            <span className="text-xl font-bold tracking-tight text-[#006837] tabular-nums">
               {inOfficeCount}
             </span>
-            <span className="text-xs text-emerald-600">at branch</span>
+            <span className="text-xs text-[#006837]/80">at branch</span>
           </div>
         </div>
 
         {/* Outside on Field */}
-        <div className="bg-white border border-blue-200/80 rounded-md p-3.5 shadow-xs">
-          <span className="text-xs font-semibold uppercase text-blue-700 block">
+        <div className="bg-white border border-[#BFDBFE] rounded-xl p-3.5 shadow-xs bg-[#EFF6FF]/20">
+          <span className="text-xs font-semibold uppercase text-[#2563EB] block">
             Outdoor Duty
           </span>
           <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl font-bold font-mono tracking-tight text-blue-800">
+            <span className="text-xl font-bold tracking-tight text-[#2563EB] tabular-nums">
               {outOnDutyCount}
             </span>
-            <span className="text-xs text-blue-600">in field</span>
+            <span className="text-xs text-[#2563EB]/80">in field</span>
           </div>
         </div>
 
         {/* On Leave */}
-        <div className="bg-white border border-amber-200/80 rounded-md p-3.5 shadow-xs">
-          <span className="text-xs font-semibold uppercase text-amber-700 block">
+        <div className="bg-white border border-[#FDE68A] rounded-xl p-3.5 shadow-xs bg-[#FFFBEB]/30">
+          <span className="text-xs font-semibold uppercase text-[#B45309] block">
             On Leave
           </span>
           <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl font-bold font-mono tracking-tight text-amber-800">
+            <span className="text-xl font-bold tracking-tight text-[#B45309] tabular-nums">
               {onLeaveCount}
             </span>
-            <span className="text-xs text-amber-600">approved</span>
+            <span className="text-xs text-[#B45309]/80">approved</span>
           </div>
         </div>
 
         {/* Not Clocked In (Absent) */}
-        <div className="bg-white border border-rose-200/80 rounded-md p-3.5 shadow-xs col-span-2 sm:col-span-1">
-          <span className="text-xs font-semibold uppercase text-rose-700 block">
+        <div className="bg-white border border-[#FECACA] rounded-xl p-3.5 shadow-xs bg-[#FEF2F2]/30 col-span-2 sm:col-span-1">
+          <span className="text-xs font-semibold uppercase text-[#DC2626] block">
             Not Checked In
           </span>
           <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl font-bold font-mono tracking-tight text-rose-800">
+            <span className="text-xl font-bold tracking-tight text-[#DC2626] tabular-nums">
               {absentCount}
             </span>
-            <span className="text-xs text-rose-600">absent today</span>
+            <span className="text-xs text-[#DC2626]/80">absent today</span>
           </div>
         </div>
       </div>

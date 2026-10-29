@@ -17,11 +17,6 @@ export default async function AttendancePage() {
     redirect("/login");
   }
 
-  // Super Admin is an executive role exempt from daily attendance
-  if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
-    redirect("/dashboard");
-  }
-
   // Fetch full user record with assigned branch
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
@@ -85,6 +80,7 @@ export default async function AttendancePage() {
           email: user.email,
           employeeId: user.employeeId,
           designationTitle: user.designation.title,
+          roleLevel: session.user.roleLevel,
         }}
         branch={branchData}
         todayAttendance={todayRecord as AttendanceRecordItem | null}

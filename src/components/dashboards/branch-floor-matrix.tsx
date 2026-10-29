@@ -10,6 +10,7 @@ import {
   MapPin,
   User,
   Phone,
+  Building2,
 } from "lucide-react";
 
 interface BranchFloorMatrixProps {
@@ -39,27 +40,30 @@ export function BranchFloorMatrix({
   const totalMembers = inOffice.length + outOnDuty.length + onLeave.length + absent.length;
 
   return (
-    <div className="bg-white border border-neutral-200 rounded-md shadow-xs overflow-hidden">
+    <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
       {/* Header & Filter Tabs */}
-      <div className="px-5 py-3.5 border-b border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="px-5 py-4 border-b border-[#E5E7EB] bg-[#F7F8FA] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xs font-bold font-sans text-neutral-900 uppercase tracking-wider">
-            Today&apos;s Team Attendance
-          </h2>
-          <p className="text-xs text-neutral-500 font-sans mt-0.5">
+          <div className="flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-[#006837]" />
+            <h2 className="text-xs font-bold text-[#111827] uppercase tracking-wider">
+              Today&apos;s Team Attendance
+            </h2>
+          </div>
+          <p className="text-xs text-[#6B7280] mt-0.5">
             Live overview of employee presence and outdoor duty assignments
           </p>
         </div>
 
         {/* Tab Controls for responsive views */}
-        <div className="flex items-center gap-1 bg-neutral-200/60 p-0.5 rounded text-xs font-sans">
+        <div className="flex items-center gap-1 bg-[#F1F3F5] p-1 rounded-lg text-xs">
           <button
             type="button"
             onClick={() => setActiveTab("all")}
-            className={`px-2.5 py-1 rounded transition-colors ${
+            className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "all"
-                ? "bg-white font-bold text-neutral-900 shadow-2xs"
-                : "text-neutral-600 hover:text-neutral-900"
+                ? "bg-white font-bold text-[#111827] shadow-xs"
+                : "text-[#6B7280] hover:text-[#111827]"
             }`}
           >
             All Team ({totalMembers})
@@ -67,10 +71,10 @@ export function BranchFloorMatrix({
           <button
             type="button"
             onClick={() => setActiveTab("office")}
-            className={`px-2 py-1 rounded transition-colors ${
+            className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "office"
-                ? "bg-white font-bold text-emerald-800 shadow-2xs"
-                : "text-neutral-600 hover:text-neutral-900"
+                ? "bg-[#E8F4ED] font-bold text-[#006837] border border-[#A9D8BC] shadow-xs"
+                : "text-[#6B7280] hover:text-[#006837]"
             }`}
           >
             Office ({inOffice.length})
@@ -78,10 +82,10 @@ export function BranchFloorMatrix({
           <button
             type="button"
             onClick={() => setActiveTab("od")}
-            className={`px-2 py-1 rounded transition-colors ${
+            className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "od"
-                ? "bg-white font-bold text-blue-800 shadow-2xs"
-                : "text-neutral-600 hover:text-neutral-900"
+                ? "bg-[#EFF6FF] font-bold text-[#2563EB] border border-[#BFDBFE] shadow-xs"
+                : "text-[#6B7280] hover:text-[#2563EB]"
             }`}
           >
             Outdoor ({outOnDuty.length})
@@ -89,10 +93,10 @@ export function BranchFloorMatrix({
           <button
             type="button"
             onClick={() => setActiveTab("leave")}
-            className={`px-2 py-1 rounded transition-colors ${
+            className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "leave"
-                ? "bg-white font-bold text-amber-800 shadow-2xs"
-                : "text-neutral-600 hover:text-neutral-900"
+                ? "bg-[#FFFBEB] font-bold text-[#B45309] border border-[#FDE68A] shadow-xs"
+                : "text-[#6B7280] hover:text-[#B45309]"
             }`}
           >
             Leave ({onLeave.length})
@@ -100,10 +104,10 @@ export function BranchFloorMatrix({
           <button
             type="button"
             onClick={() => setActiveTab("absent")}
-            className={`px-2 py-1 rounded transition-colors ${
+            className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "absent"
-                ? "bg-white font-bold text-rose-800 shadow-2xs"
-                : "text-neutral-600 hover:text-neutral-900"
+                ? "bg-[#FEF2F2] font-bold text-[#DC2626] border border-[#FECACA] shadow-xs"
+                : "text-[#6B7280] hover:text-[#DC2626]"
             }`}
           >
             Absent ({absent.length})
@@ -112,30 +116,30 @@ export function BranchFloorMatrix({
       </div>
 
       {/* 4-Column Grid View */}
-      <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-neutral-50/40">
+      <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-[#F7F8FA]/40">
         {/* Column 1: In Office */}
         {(activeTab === "all" || activeTab === "office") && (
           <div className="flex flex-col space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-emerald-200">
-              <div className="flex items-center gap-1.5 text-xs font-bold font-sans text-emerald-800 uppercase">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <div className="flex items-center justify-between pb-2 border-b border-[#A9D8BC]">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#006837] uppercase">
+                <span className="w-2 h-2 rounded-full bg-[#006837] animate-pulse" />
                 <span>In Office ({inOffice.length})</span>
               </div>
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-medium">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E8F4ED] text-[#006837] font-semibold border border-[#A9D8BC]">
                 At Branch
               </span>
             </div>
 
             <div className="space-y-2">
               {inOffice.length === 0 ? (
-                <div className="p-4 rounded border border-dashed border-neutral-200 text-center text-xs text-neutral-400">
+                <div className="p-4 rounded-lg border border-dashed border-[#E5E7EB] text-center text-xs text-[#6B7280]">
                   No staff checked in at branch yet.
                 </div>
               ) : (
                 inOffice.map((item) => (
                   <div
                     key={item.user.id}
-                    className="p-2.5 rounded border border-neutral-200 bg-white shadow-2xs hover:border-emerald-300 transition-colors"
+                    className="p-3 rounded-lg border border-[#E5E7EB] bg-white shadow-2xs hover:border-[#006837]/40 transition-colors"
                   >
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-md bg-neutral-100 border border-neutral-200 overflow-hidden shrink-0 flex items-center justify-center text-xs font-bold text-neutral-600">

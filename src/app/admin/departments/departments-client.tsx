@@ -220,14 +220,14 @@ export function DepartmentsClient({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-200 pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-[#087443]/10 text-[#087443] rounded-lg">
+            <div className="p-2 bg-[#E8F4ED] text-[#006837] rounded-lg">
               <Building2 className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-neutral-900 tracking-tight">
+              <h1 className="text-xl font-bold text-[#111827] tracking-tight">
                 Head Office & Corporate Departments
               </h1>
-              <p className="text-xs text-neutral-500 mt-0.5">
+              <p className="text-xs text-[#6B7280] mt-0.5">
                 Organize Head Office (HQ-001) internal business units, department leadership, and corporate staffing.
               </p>
             </div>
@@ -237,7 +237,7 @@ export function DepartmentsClient({
         {canManageDepartments && (
           <button
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#087443] hover:bg-[#065f37] text-white text-xs font-semibold rounded-lg shadow-sm transition-all active:scale-95 shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#006837] hover:bg-[#004D29] text-white text-xs font-semibold rounded-lg shadow-xs transition-all active:scale-95 shrink-0 focus:ring-2 focus:ring-[#FFD200]"
           >
             <Plus className="w-4 h-4" />
             Add Department
@@ -245,20 +245,7 @@ export function DepartmentsClient({
         )}
       </div>
 
-      {/* Super Admin Executive Read-Only Notice */}
-      {isSuperAdmin && (
-        <div className="p-2.5 bg-neutral-100 border border-neutral-200 rounded-md text-xs text-neutral-700 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-neutral-600" />
-            <span>
-              <strong>Executive Read-Only View</strong>: Viewing all Corporate Head Office departments. Department setup, unit codes, and leadership assignments are managed by Corporate HR.
-            </span>
-          </div>
-          <span className="font-mono text-[10px] uppercase font-bold text-neutral-600 bg-white px-2 py-0.5 rounded border border-neutral-200">
-            Read Only
-          </span>
-        </div>
-      )}
+
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -319,20 +306,20 @@ export function DepartmentsClient({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search departments or heads..."
-            className="w-full pl-9 pr-3 py-2 text-xs border border-neutral-200 rounded-lg focus:outline-hidden focus:border-[#087443] focus:ring-1 focus:ring-[#087443] transition-colors"
+            className="w-full pl-9 pr-3 py-2 text-xs border border-[#E5E7EB] rounded-lg focus:outline-hidden focus:border-[#006837] focus:ring-1 focus:ring-[#006837] transition-colors"
           />
         </div>
-        <div className="text-xs text-neutral-500 self-end sm:self-auto font-mono">
+        <div className="text-xs text-[#6B7280] self-end sm:self-auto font-mono">
           Showing {filteredDepartments.length} of {departments.length} departments
         </div>
       </div>
 
       {/* Departments Table */}
-      <div className="bg-white border border-neutral-200 rounded-xl shadow-xs overflow-hidden">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-neutral-50 border-b border-neutral-200 text-[11px] font-semibold text-neutral-600 uppercase tracking-wider">
+              <tr className="bg-[#F1F3F5] border-b border-[#E5E7EB] text-[11px] font-semibold text-[#374151] uppercase tracking-wider">
                 <th className="py-3.5 px-4">Department</th>
                 <th className="py-3.5 px-4">Code</th>
                 <th className="py-3.5 px-4">Department Head</th>
@@ -342,15 +329,15 @@ export function DepartmentsClient({
                 {canManageDepartments && <th className="py-3.5 px-4 text-right">Actions</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200 text-xs">
+            <tbody className="divide-y divide-[#E5E7EB] text-xs">
               {filteredDepartments.map((dept) => (
                 <tr
                   key={dept.id}
-                  className="hover:bg-neutral-50/80 transition-colors"
+                  className="hover:bg-[#E8F4ED]/20 transition-colors"
                 >
-                  <td className="py-4 px-4 font-semibold text-neutral-900">
+                  <td className="py-4 px-4 font-semibold text-[#111827]">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-[#087443]/10 text-[#087443] flex items-center justify-center font-bold text-xs shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-[#E8F4ED] text-[#006837] flex items-center justify-center font-bold text-xs shrink-0">
                         {dept.code.slice(0, 2)}
                       </div>
                       <div>
@@ -429,7 +416,7 @@ export function DepartmentsClient({
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => openEditModal(dept)}
-                          className="p-1.5 text-neutral-600 hover:text-[#087443] hover:bg-[#087443]/10 rounded-md transition-colors"
+                          className="p-1.5 text-neutral-600 hover:text-[#006837] hover:bg-[#E8F4ED] rounded-md transition-colors"
                           title="Edit Department"
                         >
                           <Edit2 className="w-4 h-4" />
@@ -490,7 +477,7 @@ export function DepartmentsClient({
                   setFormData((prev) => ({ ...prev, name: e.target.value }))
                 }
                 placeholder="e.g. Human Resources"
-                className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#087443] focus:ring-1 focus:ring-[#087443]"
+                className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#006837] focus:ring-1 focus:ring-[#006837]"
               />
               {fieldErrors.name && (
                 <p className="text-[11px] text-rose-600 mt-1">{fieldErrors.name}</p>
@@ -513,7 +500,7 @@ export function DepartmentsClient({
                 }
                 placeholder="e.g. HR"
                 maxLength={15}
-                className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#087443] focus:ring-1 focus:ring-[#087443] uppercase font-mono"
+                className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#006837] focus:ring-1 focus:ring-[#006837] uppercase font-mono"
               />
               {fieldErrors.code && (
                 <p className="text-[11px] text-rose-600 mt-1">{fieldErrors.code}</p>
@@ -533,7 +520,7 @@ export function DepartmentsClient({
                   departmentHeadId: e.target.value,
                 }))
               }
-              className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#087443] focus:ring-1 focus:ring-[#087443]"
+              className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#006837] focus:ring-1 focus:ring-[#006837]"
             >
               <option value="">-- No Department Head Assigned --</option>
               {availableHeads.map((user) => {
@@ -612,12 +599,12 @@ export function DepartmentsClient({
                   }
                 }}
                 placeholder="e.g. HR Recruiter, Talent Specialist..."
-                className="flex-1 px-3 py-1.5 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#087443] focus:ring-1 focus:ring-[#087443] bg-white"
+                className="flex-1 px-3 py-1.5 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#006837] focus:ring-1 focus:ring-[#006837] bg-white"
               />
               <button
                 type="button"
                 onClick={handleAddDesignation}
-                className="px-3 py-1.5 text-xs font-semibold bg-neutral-900 text-white hover:bg-neutral-800 rounded-lg transition-colors flex items-center gap-1 shrink-0"
+                className="px-3 py-1.5 text-xs font-semibold bg-[#006837] text-white hover:bg-[#004D29] rounded-lg transition-colors flex items-center gap-1 shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Role
@@ -639,7 +626,7 @@ export function DepartmentsClient({
                 setFormData((prev) => ({ ...prev, description: e.target.value }))
               }
               placeholder="Operational scope of this department..."
-              className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#087443] focus:ring-1 focus:ring-[#087443]"
+              className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#006837] focus:ring-1 focus:ring-[#006837]"
             />
           </div>
 
@@ -654,7 +641,7 @@ export function DepartmentsClient({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-[#087443] hover:bg-[#065f37] rounded-lg shadow-sm transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-[#006837] hover:bg-[#004D29] rounded-lg shadow-sm transition-all focus:ring-2 focus:ring-[#FFD200] disabled:opacity-50"
             >
               {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {editingDept ? "Save Changes" : "Create Department"}

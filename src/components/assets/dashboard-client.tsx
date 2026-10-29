@@ -172,9 +172,9 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
       value: summary.totalAssets,
       subtext: "Individually tracked hardware",
       icon: Laptop,
-      color: "text-[#087443]",
-      bg: "bg-[#EDF7F0]",
-      border: "border-[#A6F4C5]",
+      color: "text-[#006837]",
+      bg: "bg-[#E8F4ED]",
+      border: "border-[#A9D8BC]",
       href: "/assets/register?tab=register",
     },
     {
@@ -182,9 +182,9 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
       value: summary.availableAssets,
       subtext: "Ready for employee assignment",
       icon: CheckCircle2,
-      color: "text-[#075B36]",
-      bg: "bg-[#EDF7F0]",
-      border: "border-[#A6F4C5]",
+      color: "text-[#004D29]",
+      bg: "bg-[#E8F4ED]",
+      border: "border-[#A9D8BC]",
       href: "/assets/register?tab=register&status=AVAILABLE",
     },
     {
@@ -192,9 +192,9 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
       value: summary.assignedAssets,
       subtext: `${summary.totalAssets > 0 ? Math.round((summary.assignedAssets / summary.totalAssets) * 100) : 0}% fleet in active use`,
       icon: User,
-      color: "text-[#087443]",
-      bg: "bg-[#EDF7F0]",
-      border: "border-[#A6F4C5]",
+      color: "text-[#006837]",
+      bg: "bg-[#E8F4ED]",
+      border: "border-[#A9D8BC]",
       href: "/assets/register?tab=assignments",
     },
     {
@@ -202,9 +202,9 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
       value: summary.maintenanceAssets,
       subtext: "Excluded from active pool",
       icon: Wrench,
-      color: "text-[#B54708]",
-      bg: "bg-[#FFF4ED]",
-      border: "border-[#FECDCA]",
+      color: "text-[#B45309]",
+      bg: "bg-[#FFFBEB]",
+      border: "border-[#FECACA]",
       href: "/assets/register?tab=maintenance",
     },
     {
@@ -212,9 +212,9 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
       value: summary.totalStockItems,
       subtext: "Consumables & bulk catalog",
       icon: Boxes,
-      color: "text-[#087443]",
-      bg: "bg-[#EDF7F0]",
-      border: "border-[#A6F4C5]",
+      color: "text-[#006837]",
+      bg: "bg-[#E8F4ED]",
+      border: "border-[#A9D8BC]",
       href: "/assets/inventory?tab=stock",
     },
     {
@@ -222,9 +222,9 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
       value: summary.totalStockUnits,
       subtext: "On-hand inventory balance",
       icon: Package,
-      color: "text-[#075B36]",
-      bg: "bg-[#EDF7F0]",
-      border: "border-[#A6F4C5]",
+      color: "text-[#004D29]",
+      bg: "bg-[#E8F4ED]",
+      border: "border-[#A9D8BC]",
       href: "/assets/inventory?tab=stock",
     },
     {
@@ -232,9 +232,9 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
       value: summary.lowStockItemsCount,
       subtext: "At or below reorder threshold",
       icon: TrendingDown,
-      color: summary.lowStockItemsCount > 0 ? "text-[#D92D20]" : "text-[#087443]",
-      bg: summary.lowStockItemsCount > 0 ? "bg-[#FEF3F2]" : "bg-[#EDF7F0]",
-      border: summary.lowStockItemsCount > 0 ? "border-[#FECDCA]" : "border-[#A6F4C5]",
+      color: summary.lowStockItemsCount > 0 ? "text-[#DC2626]" : "text-[#006837]",
+      bg: summary.lowStockItemsCount > 0 ? "bg-[#FEF2F2]" : "bg-[#E8F4ED]",
+      border: summary.lowStockItemsCount > 0 ? "border-[#FECACA]" : "border-[#A9D8BC]",
       href: "/assets/inventory?tab=stock&filter=low",
     },
     {
@@ -242,9 +242,9 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
       value: summary.pendingReceipts,
       subtext: "Draft inward vouchers to confirm",
       icon: PackageCheck,
-      color: summary.pendingReceipts > 0 ? "text-[#B54708]" : "text-[#66736A]",
-      bg: summary.pendingReceipts > 0 ? "bg-[#FFF4ED]" : "bg-[#F7F9F8]",
-      border: summary.pendingReceipts > 0 ? "border-[#FECDCA]" : "border-[#E4EAE5]",
+      color: summary.pendingReceipts > 0 ? "text-[#B45309]" : "text-[#6B7280]",
+      bg: summary.pendingReceipts > 0 ? "bg-[#FFFBEB]" : "bg-[#F7F8FA]",
+      border: summary.pendingReceipts > 0 ? "border-[#FECACA]" : "border-[#E5E7EB]",
       href: "/assets/inventory?tab=receipts&status=DRAFT",
     },
     {
@@ -252,15 +252,15 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
       value: (summary.overdueMaintenance || 0) + (summary.outstandingReturns || 0),
       subtext: `${summary.overdueMaintenance || 0} overdue mnt • ${summary.outstandingReturns || 0} overdue ret`,
       icon: AlertTriangle,
-      color: (summary.overdueMaintenance || 0) + (summary.outstandingReturns || 0) > 0 ? "text-[#D92D20]" : "text-[#66736A]",
-      bg: (summary.overdueMaintenance || 0) + (summary.outstandingReturns || 0) > 0 ? "bg-[#FEF3F2]" : "bg-[#F7F9F8]",
-      border: (summary.overdueMaintenance || 0) + (summary.outstandingReturns || 0) > 0 ? "border-[#FECDCA]" : "border-[#E4EAE5]",
+      color: (summary.overdueMaintenance || 0) + (summary.outstandingReturns || 0) > 0 ? "text-[#DC2626]" : "text-[#6B7280]",
+      bg: (summary.overdueMaintenance || 0) + (summary.outstandingReturns || 0) > 0 ? "bg-[#FEF2F2]" : "bg-[#F7F8FA]",
+      border: (summary.overdueMaintenance || 0) + (summary.outstandingReturns || 0) > 0 ? "border-[#FECACA]" : "border-[#E5E7EB]",
       href: "/assets/register?tab=maintenance",
     },
   ];
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F9F8]">
+    <div className="flex flex-col min-h-screen bg-[#F7F8FA]">
       {/* 4 Main Pages Navigation Bar */}
       <AssetNavTabs
         alertsCount={data.activeAlertsCount}
@@ -270,18 +270,18 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
       {/* Main Content Area */}
       <main className="flex-1 p-4 md:p-6 space-y-6 max-w-7xl mx-auto w-full">
         {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E4EAE5] shadow-xs">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5]">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
                 Page 1 of 4: Dashboard
               </span>
-              <span className="text-xs text-[#66736A]">Real-time Database Overview</span>
+              <span className="text-xs text-[#6B7280]">Real-time Database Overview</span>
             </div>
-            <h1 className="text-xl md:text-2xl font-bold text-[#17231C] mt-1.5">
+            <h1 className="text-xl md:text-2xl font-bold text-[#111827] mt-1.5">
               IT Asset & Inventory Command Center
             </h1>
-            <p className="text-xs text-[#66736A] mt-0.5">
+            <p className="text-xs text-[#6B7280] mt-0.5">
               Automated end-to-end workflows: Enter data once; statuses, stock balances, movements, and alerts update instantly.
             </p>
           </div>
@@ -290,27 +290,27 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E4EAE5] bg-white text-xs font-semibold text-[#17231C] hover:bg-[#F7F9F8] transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E5E7EB] bg-white text-xs font-semibold text-[#111827] hover:bg-[#F7F8FA] transition-colors"
               title="Refresh Dashboard"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-[#087443]" : "text-[#66736A]"}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-[#006837]" : "text-[#6B7280]"}`} />
               <span>Refresh</span>
             </button>
 
             <button
               onClick={handleScanAlerts}
               disabled={isScanning}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#A6F4C5] bg-[#EDF7F0] text-xs font-semibold text-[#087443] hover:bg-[#A6F4C5]/40 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#A9D8BC] bg-[#E8F4ED] text-xs font-semibold text-[#006837] hover:bg-[#A9D8BC]/40 transition-colors"
               title="Trigger background threshold audit"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#087443]" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#006837]" />
               <span>{isScanning ? "Evaluating..." : "Evaluate Alerts"}</span>
             </button>
 
             {canManageITAssets(user as any) && (
               <Link
                 href="/assets/register?tab=register&action=add"
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#087443] text-xs font-semibold text-white hover:bg-[#075B36] transition-colors shadow-xs"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#006837] text-xs font-semibold text-white hover:bg-[#004D29] transition-colors shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New Asset</span>
@@ -320,7 +320,7 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
             {canManageStockInwarding(user as any) && (
               <Link
                 href="/assets/inventory?tab=receipts"
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#075B36] text-xs font-semibold text-white hover:bg-[#064a2c] transition-colors shadow-xs"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#004D29] text-xs font-semibold text-white hover:bg-[#004D29] transition-colors shadow-xs"
               >
                 <PackageCheck className="w-3.5 h-3.5" />
                 <span>Receive Stock</span>
@@ -330,7 +330,7 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
             {canAllocateITAssets(user as any) && (
               <Link
                 href="/assets/register?tab=assignments"
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#087443] bg-white text-[#087443] text-xs font-semibold hover:bg-[#EDF7F0] transition-colors shadow-xs"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#006837] bg-white text-[#006837] text-xs font-semibold hover:bg-[#E8F4ED] transition-colors shadow-xs"
               >
                 <User className="w-3.5 h-3.5" />
                 <span>Assign Asset</span>
@@ -341,9 +341,9 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
 
         {/* Notification Banner if any */}
         {notification && (
-          <div className="p-3.5 rounded-lg bg-[#EDF7F0] border border-[#A6F4C5] text-[#087443] text-xs font-medium flex items-center justify-between">
+          <div className="p-3.5 rounded-lg bg-[#E8F4ED] border border-[#A9D8BC] text-[#006837] text-xs font-medium flex items-center justify-between">
             <span>{notification}</span>
-            <button onClick={() => setNotification(null)} className="text-[#087443] font-bold hover:underline">
+            <button onClick={() => setNotification(null)} className="text-[#006837] font-bold hover:underline">
               Dismiss
             </button>
           </div>
@@ -357,11 +357,11 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
               <Link
                 key={idx}
                 href={kpi.href}
-                className="bg-white p-3.5 rounded-xl border border-[#E4EAE5] hover:border-[#087443] hover:shadow-xs transition-all group relative overflow-hidden flex flex-col justify-between"
+                className="bg-white p-3.5 rounded-xl border border-[#E5E7EB] hover:border-[#006837] hover:shadow-xs transition-all group relative overflow-hidden flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[11px] font-semibold text-[#66736A] truncate">
+                    <span className="text-[11px] font-semibold text-[#6B7280] truncate">
                       {kpi.title}
                     </span>
                     <div className={`p-1.5 rounded-lg ${kpi.bg} ${kpi.color} border ${kpi.border}`}>
@@ -369,16 +369,16 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
                     </div>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-xl font-bold text-[#17231C]">
+                    <span className="text-xl font-bold text-[#111827]">
                       {kpi.value.toLocaleString()}
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#F0F3F1]">
-                  <span className="text-[10px] text-[#66736A] truncate">
+                <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#F1F3F5]">
+                  <span className="text-[10px] text-[#6B7280] truncate">
                     {kpi.subtext}
                   </span>
-                  <ChevronRight className="w-3 h-3 text-[#A0AFA4] group-hover:text-[#087443] group-hover:translate-x-0.5 transition-all shrink-0" />
+                  <ChevronRight className="w-3 h-3 text-[#9CA3AF] group-hover:text-[#006837] group-hover:translate-x-0.5 transition-all shrink-0" />
                 </div>
               </Link>
             );
@@ -387,20 +387,20 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
 
         {/* Integrated Real-Time Alerts & Action Center */}
         {data.activeAlerts && data.activeAlerts.length > 0 && (
-          <div className="bg-white rounded-xl border border-[#E4EAE5] shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-[#E4EAE5] flex items-center justify-between bg-[#FCFCFD]">
+          <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F9FAFB]">
               <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-[#FEF3F2] text-[#D92D20] border border-[#FECDCA]">
+                <div className="p-1.5 rounded-lg bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
                   <AlertTriangle className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#17231C] flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-[#111827] flex items-center gap-2">
                     <span>Active Alerts & Action Center</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF3F2] text-[#D92D20] border border-[#FECDCA]">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
                       {data.activeAlerts.length} Active
                     </span>
                   </h3>
-                  <p className="text-[11px] text-[#66736A]">
+                  <p className="text-[11px] text-[#6B7280]">
                     Automated background triggers: Low stock thresholds, overdue maintenance, and expiring warranties.
                   </p>
                 </div>
@@ -408,40 +408,40 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
               <button
                 onClick={handleScanAlerts}
                 disabled={isScanning}
-                className="text-xs text-[#087443] hover:underline font-semibold"
+                className="text-xs text-[#006837] hover:underline font-semibold"
               >
                 Re-evaluate
               </button>
             </div>
 
-            <div className="divide-y divide-[#E4EAE5] max-h-72 overflow-y-auto">
+            <div className="divide-y divide-[#E5E7EB] max-h-72 overflow-y-auto">
               {data.activeAlerts.map((alert) => {
                 const isCritical = alert.severity === "CRITICAL";
                 const isWarning = alert.severity === "WARNING";
                 const badgeColor = isCritical
-                  ? "bg-[#FEF3F2] text-[#D92D20] border-[#FECDCA]"
+                  ? "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]"
                   : isWarning
-                  ? "bg-[#FFF4ED] text-[#B54708] border-[#FECDCA]"
-                  : "bg-[#EDF7F0] text-[#087443] border-[#A6F4C5]";
+                  ? "bg-[#FFFBEB] text-[#B45309] border-[#FECACA]"
+                  : "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]";
 
                 return (
                   <div
                     key={alert.id}
-                    className="p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-[#F7F9F8]/60 transition-colors"
+                    className="p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-[#F7F8FA]/60 transition-colors"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${badgeColor}`}>
                           {alert.type.replace(/_/g, " ")}
                         </span>
-                        <span className="text-xs font-bold text-[#17231C]">
+                        <span className="text-xs font-bold text-[#111827]">
                           {alert.title}
                         </span>
-                        <span className="text-[10px] text-[#66736A]">
+                        <span className="text-[10px] text-[#6B7280]">
                           {new Date(alert.createdAt).toLocaleDateString()}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#66736A] mt-1">
+                      <p className="text-[11px] text-[#6B7280] mt-1">
                         {alert.message}
                       </p>
                     </div>
@@ -450,7 +450,7 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
                       {alert.stockItemId && (
                         <Link
                           href={`/assets/inventory?tab=receipts&itemId=${alert.stockItemId}`}
-                          className="px-2.5 py-1 rounded bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5] font-bold text-[11px] hover:bg-[#A6F4C5]/40 transition-colors"
+                          className="px-2.5 py-1 rounded bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC] font-bold text-[11px] hover:bg-[#A9D8BC]/40 transition-colors"
                         >
                           Receive Stock
                         </Link>
@@ -458,7 +458,7 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
                       {alert.assetId && (
                         <Link
                           href="/assets/register?tab=maintenance"
-                          className="px-2.5 py-1 rounded bg-[#FFF4ED] text-[#B54708] border border-[#FECDCA] font-bold text-[11px] hover:bg-[#FECDCA]/40 transition-colors"
+                          className="px-2.5 py-1 rounded bg-[#FFFBEB] text-[#B45309] border border-[#FECACA] font-bold text-[11px] hover:bg-[#FECACA]/40 transition-colors"
                         >
                           View Ticket
                         </Link>
@@ -466,9 +466,9 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
                       <button
                         onClick={() => handleResolveAlert(alert.id)}
                         disabled={resolvingAlertId === alert.id}
-                        className="px-2.5 py-1 rounded border border-[#E4EAE5] bg-white text-[#17231C] text-[11px] font-semibold hover:bg-[#F7F9F8] transition-colors flex items-center gap-1"
+                        className="px-2.5 py-1 rounded border border-[#E5E7EB] bg-white text-[#111827] text-[11px] font-semibold hover:bg-[#F7F8FA] transition-colors flex items-center gap-1"
                       >
-                        <Check className="w-3 h-3 text-[#087443]" />
+                        <Check className="w-3 h-3 text-[#006837]" />
                         <span>{resolvingAlertId === alert.id ? "Resolving..." : "Resolve"}</span>
                       </button>
                     </div>
@@ -482,20 +482,20 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
         {/* Visualizations & Distributions Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* 1. Asset Distribution by Category */}
-          <div className="bg-white p-5 rounded-xl border border-[#E4EAE5] shadow-xs flex flex-col justify-between">
+          <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-bold text-[#17231C] flex items-center gap-2">
-                  <Laptop className="w-4 h-4 text-[#087443]" />
+                <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+                  <Laptop className="w-4 h-4 text-[#006837]" />
                   <span>Assets by Category</span>
                 </h2>
-                <Link href="/assets/register?tab=register" className="text-xs text-[#087443] hover:underline font-semibold">
+                <Link href="/assets/register?tab=register" className="text-xs text-[#006837] hover:underline font-semibold">
                   Register
                 </Link>
               </div>
 
               {data.categoryDistribution.length === 0 ? (
-                <p className="text-xs text-[#66736A] py-6 text-center">No assets registered yet.</p>
+                <p className="text-xs text-[#6B7280] py-6 text-center">No assets registered yet.</p>
               ) : (
                 <div className="space-y-3">
                   {data.categoryDistribution.map((item, idx) => {
@@ -503,14 +503,14 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
                     return (
                       <div key={idx} className="space-y-1">
                         <div className="flex items-center justify-between text-xs font-medium">
-                          <span className="text-[#17231C]">{item.category}</span>
-                          <span className="text-[#66736A] font-bold">
+                          <span className="text-[#111827]">{item.category}</span>
+                          <span className="text-[#6B7280] font-bold">
                             {item.count} ({percentage}%)
                           </span>
                         </div>
-                        <div className="w-full bg-[#F0F3F1] h-2 rounded-full overflow-hidden">
+                        <div className="w-full bg-[#F1F3F5] h-2 rounded-full overflow-hidden">
                           <div
-                            className="bg-[#087443] h-full rounded-full transition-all duration-500"
+                            className="bg-[#006837] h-full rounded-full transition-all duration-500"
                             style={{ width: `${Math.max(percentage, 5)}%` }}
                           />
                         </div>
@@ -521,27 +521,27 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
               )}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-[#F0F3F1] flex items-center justify-between text-[11px] text-[#66736A]">
+            <div className="mt-4 pt-3 border-t border-[#F1F3F5] flex items-center justify-between text-[11px] text-[#6B7280]">
               <span>Hardware Asset Register</span>
-              <span className="font-bold text-[#087443]">{summary.totalAssets} total</span>
+              <span className="font-bold text-[#006837]">{summary.totalAssets} total</span>
             </div>
           </div>
 
           {/* 2. Asset Status Distribution */}
-          <div className="bg-white p-5 rounded-xl border border-[#E4EAE5] shadow-xs flex flex-col justify-between">
+          <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-bold text-[#17231C] flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#075B36]" />
+                <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#004D29]" />
                   <span>Asset Lifecycle Status</span>
                 </h2>
-                <Link href="/assets/register?tab=register" className="text-xs text-[#087443] hover:underline font-semibold">
+                <Link href="/assets/register?tab=register" className="text-xs text-[#006837] hover:underline font-semibold">
                   View Assets
                 </Link>
               </div>
 
               {data.statusDistribution.length === 0 ? (
-                <p className="text-xs text-[#66736A] py-6 text-center">No lifecycle data yet.</p>
+                <p className="text-xs text-[#6B7280] py-6 text-center">No lifecycle data yet.</p>
               ) : (
                 <div className="space-y-3">
                   {data.statusDistribution.map((item, idx) => {
@@ -551,22 +551,22 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
                     const isMaintenance = item.status === "UNDER_MAINTENANCE";
 
                     const barColor = isAvailable
-                      ? "bg-[#087443]"
+                      ? "bg-[#006837]"
                       : isAssigned
-                      ? "bg-[#075B36]"
+                      ? "bg-[#004D29]"
                       : isMaintenance
-                      ? "bg-[#F79009]"
-                      : "bg-[#D92D20]";
+                      ? "bg-[#F59E0B]"
+                      : "bg-[#DC2626]";
 
                     return (
                       <div key={idx} className="space-y-1">
                         <div className="flex items-center justify-between text-xs font-medium">
-                          <span className="text-[#17231C]">{item.status}</span>
-                          <span className="text-[#66736A] font-bold">
+                          <span className="text-[#111827]">{item.status}</span>
+                          <span className="text-[#6B7280] font-bold">
                             {item.count} ({percentage}%)
                           </span>
                         </div>
-                        <div className="w-full bg-[#F0F3F1] h-2 rounded-full overflow-hidden">
+                        <div className="w-full bg-[#F1F3F5] h-2 rounded-full overflow-hidden">
                           <div
                             className={`${barColor} h-full rounded-full transition-all duration-500`}
                             style={{ width: `${Math.max(percentage, 5)}%` }}
@@ -579,27 +579,27 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
               )}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-[#F0F3F1] flex items-center justify-between text-[11px] text-[#66736A]">
+            <div className="mt-4 pt-3 border-t border-[#F1F3F5] flex items-center justify-between text-[11px] text-[#6B7280]">
               <span>Controlled status transitions</span>
-              <span className="font-bold text-[#087443]">Active Lifecycle</span>
+              <span className="font-bold text-[#006837]">Active Lifecycle</span>
             </div>
           </div>
 
           {/* 3. Assets by Department */}
-          <div className="bg-white p-5 rounded-xl border border-[#E4EAE5] shadow-xs flex flex-col justify-between">
+          <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-bold text-[#17231C] flex items-center gap-2">
-                  <Building className="w-4 h-4 text-[#087443]" />
+                <h2 className="text-sm font-bold text-[#111827] flex items-center gap-2">
+                  <Building className="w-4 h-4 text-[#006837]" />
                   <span>Assets by Department</span>
                 </h2>
-                <Link href="/assets/reports" className="text-xs text-[#087443] hover:underline font-semibold">
+                <Link href="/assets/reports" className="text-xs text-[#006837] hover:underline font-semibold">
                   Reports
                 </Link>
               </div>
 
               {data.departmentDistribution.length === 0 ? (
-                <p className="text-xs text-[#66736A] py-6 text-center">No departmental allocations yet.</p>
+                <p className="text-xs text-[#6B7280] py-6 text-center">No departmental allocations yet.</p>
               ) : (
                 <div className="space-y-3">
                   {data.departmentDistribution.map((item, idx) => {
@@ -607,14 +607,14 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
                     return (
                       <div key={idx} className="space-y-1">
                         <div className="flex items-center justify-between text-xs font-medium">
-                          <span className="text-[#17231C] truncate">{item.department}</span>
-                          <span className="text-[#66736A] font-bold shrink-0">
+                          <span className="text-[#111827] truncate">{item.department}</span>
+                          <span className="text-[#6B7280] font-bold shrink-0">
                             {item.count} items
                           </span>
                         </div>
-                        <div className="w-full bg-[#F0F3F1] h-2 rounded-full overflow-hidden">
+                        <div className="w-full bg-[#F1F3F5] h-2 rounded-full overflow-hidden">
                           <div
-                            className="bg-[#075B36] h-full rounded-full transition-all duration-500"
+                            className="bg-[#004D29] h-full rounded-full transition-all duration-500"
                             style={{ width: `${Math.max(percentage, 6)}%` }}
                           />
                         </div>
@@ -625,25 +625,25 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
               )}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-[#F0F3F1] flex items-center justify-between text-[11px] text-[#66736A]">
+            <div className="mt-4 pt-3 border-t border-[#F1F3F5] flex items-center justify-between text-[11px] text-[#6B7280]">
               <span>Synced with HRMS directory</span>
-              <span className="font-bold text-[#087443]">Active</span>
+              <span className="font-bold text-[#006837]">Active</span>
             </div>
           </div>
         </div>
 
         {/* Low-Stock Consumables Table */}
-        <div className="bg-white rounded-xl border border-[#E4EAE5] shadow-xs overflow-hidden">
-          <div className="p-4 border-b border-[#E4EAE5] flex items-center justify-between bg-white">
+        <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-[#E5E7EB] flex items-center justify-between bg-white">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-[#FEF3F2] text-[#D92D20] border border-[#FECDCA]">
+              <div className="p-1.5 rounded-lg bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
                 <TrendingDown className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-[#17231C]">
+                <h3 className="text-sm font-bold text-[#111827]">
                   Consumables Reorder & Low-Stock Alerts
                 </h3>
-                <p className="text-[11px] text-[#66736A]">
+                <p className="text-[11px] text-[#6B7280]">
                   Items currently below minimum threshold or reorder level
                 </p>
               </div>
@@ -651,7 +651,7 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
 
             <Link
               href="/assets/inventory?tab=stock&filter=low"
-              className="text-xs text-[#087443] hover:underline font-semibold flex items-center gap-1"
+              className="text-xs text-[#006837] hover:underline font-semibold flex items-center gap-1"
             >
               <span>Manage Inventory</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -659,16 +659,16 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
           </div>
 
           {data.lowStockList.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#66736A]">
-              <CheckCircle2 className="w-8 h-8 text-[#087443] mx-auto mb-2 opacity-80" />
-              <p className="font-bold text-[#17231C]">All stock items are well stocked</p>
+            <div className="p-8 text-center text-xs text-[#6B7280]">
+              <CheckCircle2 className="w-8 h-8 text-[#006837] mx-auto mb-2 opacity-80" />
+              <p className="font-bold text-[#111827]">All stock items are well stocked</p>
               <p className="mt-0.5">No consumable items are currently below minimum thresholds.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F7F9F8] border-b border-[#E4EAE5] text-[#66736A] font-bold">
+                  <tr className="bg-[#F7F8FA] border-b border-[#E5E7EB] text-[#6B7280] font-bold">
                     <th className="p-3 pl-4">Item Name</th>
                     <th className="p-3">SKU</th>
                     <th className="p-3">Category</th>
@@ -679,40 +679,40 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
                     <th className="p-3 pr-4 text-right">Quick Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4EAE5]">
+                <tbody className="divide-y divide-[#E5E7EB]">
                   {data.lowStockList.map((item) => {
                     const deficit = Math.max(0, item.minimumStock - item.currentStock);
                     return (
-                      <tr key={item.id} className="hover:bg-[#F7F9F8]/60 transition-colors">
-                        <td className="p-3 pl-4 font-bold text-[#17231C]">
+                      <tr key={item.id} className="hover:bg-[#F7F8FA]/60 transition-colors">
+                        <td className="p-3 pl-4 font-bold text-[#111827]">
                           {item.name}
                         </td>
-                        <td className="p-3 font-mono text-[#66736A]">
+                        <td className="p-3 font-mono text-[#6B7280]">
                           {item.sku}
                         </td>
                         <td className="p-3">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#F7F9F8] text-[#66736A] border border-[#E4EAE5]">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#F7F8FA] text-[#6B7280] border border-[#E5E7EB]">
                             {item.category}
                           </span>
                         </td>
-                        <td className="p-3 text-center font-bold text-[#D92D20]">
+                        <td className="p-3 text-center font-bold text-[#DC2626]">
                           {item.currentStock} {item.uom}
                         </td>
-                        <td className="p-3 text-center text-[#66736A]">
+                        <td className="p-3 text-center text-[#6B7280]">
                           {item.minimumStock} {item.uom}
                         </td>
-                        <td className="p-3 text-center text-[#66736A]">
+                        <td className="p-3 text-center text-[#6B7280]">
                           {item.reorderLevel} {item.uom}
                         </td>
                         <td className="p-3 text-center">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF3F2] text-[#D92D20] border border-[#FECDCA]">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
                             -{deficit} {item.uom}
                           </span>
                         </td>
                         <td className="p-3 pr-4 text-right">
                           <Link
                             href={`/assets/inventory?tab=receipts&itemId=${item.id}`}
-                            className="px-2.5 py-1 rounded bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5] font-bold text-[11px] hover:bg-[#A6F4C5]/40 transition-colors"
+                            className="px-2.5 py-1 rounded bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC] font-bold text-[11px] hover:bg-[#A9D8BC]/40 transition-colors"
                           >
                             + Receive Stock
                           </Link>
@@ -729,43 +729,43 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
         {/* Operational Feeds: Assignments, Movements & Maintenance */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Recent Asset Assignments */}
-          <div className="bg-white rounded-xl border border-[#E4EAE5] shadow-xs overflow-hidden flex flex-col justify-between">
+          <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden flex flex-col justify-between">
             <div>
-              <div className="p-4 border-b border-[#E4EAE5] flex items-center justify-between">
+              <div className="p-4 border-b border-[#E5E7EB] flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <User className="w-4 h-4 text-[#087443]" />
-                  <h3 className="text-sm font-bold text-[#17231C]">
+                  <User className="w-4 h-4 text-[#006837]" />
+                  <h3 className="text-sm font-bold text-[#111827]">
                     Recent Assignments
                   </h3>
                 </div>
-                <Link href="/assets/register?tab=assignments" className="text-xs text-[#087443] hover:underline font-semibold">
+                <Link href="/assets/register?tab=assignments" className="text-xs text-[#006837] hover:underline font-semibold">
                   Manage
                 </Link>
               </div>
 
               {data.recentAssignments.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#66736A]">
+                <div className="p-6 text-center text-xs text-[#6B7280]">
                   No recent asset assignments.
                 </div>
               ) : (
-                <div className="divide-y divide-[#E4EAE5]">
+                <div className="divide-y divide-[#E5E7EB]">
                   {data.recentAssignments.map((a) => (
-                    <div key={a.id} className="p-3 flex items-center justify-between hover:bg-[#F7F9F8]/60 transition-colors">
+                    <div key={a.id} className="p-3 flex items-center justify-between hover:bg-[#F7F8FA]/60 transition-colors">
                       <div className="min-w-0 flex-1 pr-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-[#17231C] truncate">
+                          <span className="text-xs font-bold text-[#111827] truncate">
                             {a.assetName}
                           </span>
-                          <span className="text-[10px] font-mono px-1 rounded bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5]">
+                          <span className="text-[10px] font-mono px-1 rounded bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
                             {a.assetCode}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#66736A] mt-0.5 truncate">
+                        <p className="text-[11px] text-[#6B7280] mt-0.5 truncate">
                           {a.employeeName} • {new Date(a.allocatedAt).toLocaleDateString()}
                         </p>
                       </div>
 
-                      <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5] shrink-0">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC] shrink-0">
                         Active
                       </span>
                     </div>
@@ -774,48 +774,48 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
               )}
             </div>
 
-            <div className="p-3 bg-[#F7F9F8] border-t border-[#E4EAE5] text-right">
-              <Link href="/assets/register?tab=assignments" className="text-xs font-bold text-[#087443] hover:underline">
+            <div className="p-3 bg-[#F7F8FA] border-t border-[#E5E7EB] text-right">
+              <Link href="/assets/register?tab=assignments" className="text-xs font-bold text-[#006837] hover:underline">
                 View All Allocations →
               </Link>
             </div>
           </div>
 
           {/* Recent Stock Movements / Transactions */}
-          <div className="bg-white rounded-xl border border-[#E4EAE5] shadow-xs overflow-hidden flex flex-col justify-between">
+          <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden flex flex-col justify-between">
             <div>
-              <div className="p-4 border-b border-[#E4EAE5] flex items-center justify-between">
+              <div className="p-4 border-b border-[#E5E7EB] flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <ArrowLeftRight className="w-4 h-4 text-[#075B36]" />
-                  <h3 className="text-sm font-bold text-[#17231C]">
+                  <ArrowLeftRight className="w-4 h-4 text-[#004D29]" />
+                  <h3 className="text-sm font-bold text-[#111827]">
                     Recent Stock Transactions
                   </h3>
                 </div>
-                <Link href="/assets/inventory?tab=movements" className="text-xs text-[#087443] hover:underline font-semibold">
+                <Link href="/assets/inventory?tab=movements" className="text-xs text-[#006837] hover:underline font-semibold">
                   Ledger
                 </Link>
               </div>
 
               {(!data.recentStockMovements || data.recentStockMovements.length === 0) ? (
-                <div className="p-6 text-center text-xs text-[#66736A]">
+                <div className="p-6 text-center text-xs text-[#6B7280]">
                   No stock transactions recorded yet.
                 </div>
               ) : (
-                <div className="divide-y divide-[#E4EAE5]">
+                <div className="divide-y divide-[#E5E7EB]">
                   {data.recentStockMovements.map((sm) => {
                     const isPositive = sm.quantity > 0;
                     return (
-                      <div key={sm.id} className="p-3 flex items-center justify-between hover:bg-[#F7F9F8]/60 transition-colors">
+                      <div key={sm.id} className="p-3 flex items-center justify-between hover:bg-[#F7F8FA]/60 transition-colors">
                         <div className="min-w-0 flex-1 pr-2">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-[#17231C] truncate">
+                            <span className="text-xs font-bold text-[#111827] truncate">
                               {sm.itemName}
                             </span>
-                            <span className="text-[10px] font-mono text-[#66736A]">
+                            <span className="text-[10px] font-mono text-[#6B7280]">
                               {sm.sku}
                             </span>
                           </div>
-                          <p className="text-[11px] text-[#66736A] mt-0.5 truncate">
+                          <p className="text-[11px] text-[#6B7280] mt-0.5 truncate">
                             {sm.reason || sm.type} • {new Date(sm.createdAt).toLocaleDateString()}
                           </p>
                         </div>
@@ -823,8 +823,8 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
                         <span
                           className={`text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
                             isPositive
-                              ? "bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5]"
-                              : "bg-[#FEF3F2] text-[#D92D20] border border-[#FECDCA]"
+                              ? "bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]"
+                              : "bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]"
                           }`}
                         >
                           {isPositive ? `+${sm.quantity}` : sm.quantity}
@@ -836,51 +836,51 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
               )}
             </div>
 
-            <div className="p-3 bg-[#F7F9F8] border-t border-[#E4EAE5] text-right">
-              <Link href="/assets/inventory?tab=movements" className="text-xs font-bold text-[#087443] hover:underline">
+            <div className="p-3 bg-[#F7F8FA] border-t border-[#E5E7EB] text-right">
+              <Link href="/assets/inventory?tab=movements" className="text-xs font-bold text-[#006837] hover:underline">
                 View Movement Ledger →
               </Link>
             </div>
           </div>
 
           {/* Maintenance & Repair Activities */}
-          <div className="bg-white rounded-xl border border-[#E4EAE5] shadow-xs overflow-hidden flex flex-col justify-between">
+          <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden flex flex-col justify-between">
             <div>
-              <div className="p-4 border-b border-[#E4EAE5] flex items-center justify-between">
+              <div className="p-4 border-b border-[#E5E7EB] flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Wrench className="w-4 h-4 text-[#B54708]" />
-                  <h3 className="text-sm font-bold text-[#17231C]">
+                  <Wrench className="w-4 h-4 text-[#B45309]" />
+                  <h3 className="text-sm font-bold text-[#111827]">
                     Maintenance & Service
                   </h3>
                 </div>
-                <Link href="/assets/register?tab=maintenance" className="text-xs text-[#087443] hover:underline font-semibold">
+                <Link href="/assets/register?tab=maintenance" className="text-xs text-[#006837] hover:underline font-semibold">
                   All Tickets
                 </Link>
               </div>
 
               {data.maintenanceActivities.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#66736A]">
+                <div className="p-6 text-center text-xs text-[#6B7280]">
                   No active maintenance tickets in progress.
                 </div>
               ) : (
-                <div className="divide-y divide-[#E4EAE5]">
+                <div className="divide-y divide-[#E5E7EB]">
                   {data.maintenanceActivities.map((m) => (
-                    <div key={m.id} className="p-3 flex items-center justify-between hover:bg-[#F7F9F8]/60 transition-colors">
+                    <div key={m.id} className="p-3 flex items-center justify-between hover:bg-[#F7F8FA]/60 transition-colors">
                       <div className="min-w-0 flex-1 pr-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-[#17231C] truncate">
+                          <span className="text-xs font-bold text-[#111827] truncate">
                             {m.assetName}
                           </span>
-                          <span className="text-[10px] font-mono text-[#66736A]">
+                          <span className="text-[10px] font-mono text-[#6B7280]">
                             {m.maintenanceCode}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#66736A] mt-0.5 truncate">
+                        <p className="text-[11px] text-[#6B7280] mt-0.5 truncate">
                           {m.problemDescription}
                         </p>
                       </div>
 
-                      <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-[#FFF4ED] text-[#B54708] border border-[#FECDCA] shrink-0">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-[#FFFBEB] text-[#B45309] border border-[#FECACA] shrink-0">
                         {m.status}
                       </span>
                     </div>
@@ -889,8 +889,8 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
               )}
             </div>
 
-            <div className="p-3 bg-[#F7F9F8] border-t border-[#E4EAE5] text-right">
-              <Link href="/assets/register?tab=maintenance" className="text-xs font-bold text-[#087443] hover:underline">
+            <div className="p-3 bg-[#F7F8FA] border-t border-[#E5E7EB] text-right">
+              <Link href="/assets/register?tab=maintenance" className="text-xs font-bold text-[#006837] hover:underline">
                 View Maintenance Register →
               </Link>
             </div>

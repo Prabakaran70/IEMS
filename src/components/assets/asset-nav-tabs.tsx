@@ -39,7 +39,7 @@ export function AssetNavTabs({ alertsCount, lowStockCount }: AssetNavTabsProps) 
       href: "/assets",
       icon: LayoutDashboard,
       badge: alertsCount && alertsCount > 0 ? `${alertsCount} Alert${alertsCount > 1 ? "s" : ""}` : null,
-      badgeColor: "bg-[#FEF3F2] text-[#D92D20] border-[#FECDCA]",
+      badgeColor: "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]",
       match: (p: string) => p === "/assets",
       visible: true,
     },
@@ -59,7 +59,7 @@ export function AssetNavTabs({ alertsCount, lowStockCount }: AssetNavTabsProps) 
       href: "/assets/inventory",
       icon: Boxes,
       badge: lowStockCount && lowStockCount > 0 ? `${lowStockCount} Low` : null,
-      badgeColor: "bg-[#FEF3F2] text-[#D92D20] border-[#FECDCA]",
+      badgeColor: "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]",
       match: (p: string) =>
         p.startsWith("/assets/inventory") ||
         p.startsWith("/assets/stock") ||
@@ -80,7 +80,7 @@ export function AssetNavTabs({ alertsCount, lowStockCount }: AssetNavTabsProps) 
   const visibleTabs = tabs.filter((t) => t.visible);
 
   return (
-    <div className="bg-white border-b border-[#E4EAE5] px-4 md:px-6 sticky top-0 z-20 shadow-2xs">
+    <div className="bg-white border-b border-[#E5E7EB] px-4 md:px-6 sticky top-0 z-20 shadow-2xs">
       <div className="flex items-center gap-1 overflow-x-auto py-2.5 scrollbar-none">
         {visibleTabs.map((tab) => {
           const isActive = tab.match(pathname);
@@ -92,20 +92,20 @@ export function AssetNavTabs({ alertsCount, lowStockCount }: AssetNavTabsProps) 
               href={tab.href}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shrink-0 ${
                 isActive
-                  ? "bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5] shadow-xs"
-                  : "text-[#66736A] hover:text-[#17231C] hover:bg-[#F7F9F8] border border-transparent"
+                  ? "bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC] shadow-xs"
+                  : "text-[#6B7280] hover:text-[#111827] hover:bg-[#F7F8FA] border border-transparent"
               }`}
             >
               <Icon
                 className={`w-3.5 h-3.5 ${
-                  isActive ? "text-[#087443]" : "text-[#66736A]"
+                  isActive ? "text-[#006837]" : "text-[#6B7280]"
                 }`}
               />
               <span>{tab.name}</span>
               {tab.badge && (
                 <span
                   className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold border ${
-                    tab.badgeColor || "bg-[#EDF7F0] text-[#087443] border-[#A6F4C5]"
+                    tab.badgeColor || "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]"
                   }`}
                 >
                   {tab.badge}

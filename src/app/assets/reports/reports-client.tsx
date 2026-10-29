@@ -158,23 +158,23 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
   });
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F9F8]">
+    <div className="flex flex-col min-h-screen bg-[#F7F8FA]">
       <AssetNavTabs />
 
       <main className="flex-1 p-4 md:p-6 space-y-6 max-w-7xl mx-auto w-full">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E4EAE5] shadow-xs">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5]">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
                 Authorized Reporting & Governance
               </span>
-              <span className="text-xs text-[#66736A]">16 Standard Reports</span>
+              <span className="text-xs text-[#6B7280]">16 Standard Reports</span>
             </div>
-            <h1 className="text-xl md:text-2xl font-bold text-[#17231C] mt-1.5">
+            <h1 className="text-xl md:text-2xl font-bold text-[#111827] mt-1.5">
               Reports & Audit History
             </h1>
-            <p className="text-xs text-[#66736A] mt-0.5">
+            <p className="text-xs text-[#6B7280] mt-0.5">
               Comprehensive equipment registers, inventory movement logs, valuation summaries, and tamper-proof audit trails.
             </p>
           </div>
@@ -184,7 +184,7 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
               <button
                 onClick={handleExportCSV}
                 disabled={rows.length === 0}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#087443] text-xs font-semibold text-white hover:bg-[#075B36] transition-colors shadow-xs disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#006837] text-xs font-semibold text-white hover:bg-[#004D29] transition-colors shadow-xs disabled:opacity-50"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export Report to CSV</span>
@@ -194,13 +194,13 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
         </div>
 
         {/* Tab Toggle: Reports vs Audit Trail */}
-        <div className="flex items-center gap-2 border-b border-[#E4EAE5] pb-2">
+        <div className="flex items-center gap-2 border-b border-[#E5E7EB] pb-2">
           <button
             onClick={() => handleTabChange("REPORTS")}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
               activeTab === "REPORTS"
-                ? "bg-white text-[#087443] border border-[#A6F4C5] shadow-xs"
-                : "text-[#66736A] hover:bg-white"
+                ? "bg-white text-[#006837] border border-[#A9D8BC] shadow-xs"
+                : "text-[#6B7280] hover:bg-white"
             }`}
           >
             <BarChart3 className="w-4 h-4" />
@@ -211,8 +211,8 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
             onClick={() => handleTabChange("AUDIT")}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
               activeTab === "AUDIT"
-                ? "bg-white text-[#087443] border border-[#A6F4C5] shadow-xs"
-                : "text-[#66736A] hover:bg-white"
+                ? "bg-white text-[#006837] border border-[#A9D8BC] shadow-xs"
+                : "text-[#6B7280] hover:bg-white"
             }`}
           >
             <History className="w-4 h-4" />
@@ -224,17 +224,17 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
         {activeTab === "REPORTS" && (
           <div className="space-y-4">
             {/* Report Selector & Filters */}
-            <form onSubmit={handleApplyFilter} className="bg-white p-4 rounded-xl border border-[#E4EAE5] shadow-xs space-y-3">
+            <form onSubmit={handleApplyFilter} className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
                 {/* 1. Report Type Dropdown */}
                 <div className="md:col-span-2">
-                  <label className="font-bold text-[#17231C] block mb-1">
+                  <label className="font-bold text-[#111827] block mb-1">
                     Select Report
                   </label>
                   <select
                     value={selectedReport}
                     onChange={(e) => setSelectedReport(e.target.value)}
-                    className="w-full p-2.5 rounded-lg border border-[#E4EAE5] text-[#17231C] focus:border-[#087443] outline-none bg-white font-bold"
+                    className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none bg-white font-bold"
                   >
                     {REPORT_DEFINITIONS.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -246,13 +246,13 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
 
                 {/* 2. Department Filter */}
                 <div>
-                  <label className="font-bold text-[#17231C] block mb-1">
+                  <label className="font-bold text-[#111827] block mb-1">
                     Department
                   </label>
                   <select
                     value={departmentId}
                     onChange={(e) => setDepartmentId(e.target.value)}
-                    className="w-full p-2.5 rounded-lg border border-[#E4EAE5] text-[#17231C] focus:border-[#087443] outline-none bg-white font-medium"
+                    className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none bg-white font-medium"
                   >
                     <option value="ALL">All Departments</option>
                     {departments.map((d) => (
@@ -266,36 +266,36 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
                 {/* 3. Date Range */}
                 <div className="flex items-center gap-2">
                   <div className="flex-1">
-                    <label className="font-bold text-[#17231C] block mb-1">From</label>
+                    <label className="font-bold text-[#111827] block mb-1">From</label>
                     <input
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full p-2 rounded-lg border border-[#E4EAE5] text-[#17231C] focus:border-[#087443] outline-none"
+                      className="w-full p-2 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
                     />
                   </div>
                   <div className="flex-1">
-                    <label className="font-bold text-[#17231C] block mb-1">To</label>
+                    <label className="font-bold text-[#111827] block mb-1">To</label>
                     <input
                       type="date"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
-                      className="w-full p-2 rounded-lg border border-[#E4EAE5] text-[#17231C] focus:border-[#087443] outline-none"
+                      className="w-full p-2 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-[#F0F3F1]">
-                <span className="text-xs text-[#66736A]">
-                  Showing <strong className="text-[#17231C]">{rows.length}</strong> matching records from database.
+              <div className="flex items-center justify-between pt-2 border-t border-[#F1F3F5]">
+                <span className="text-xs text-[#6B7280]">
+                  Showing <strong className="text-[#111827]">{rows.length}</strong> matching records from database.
                 </span>
 
                 <div className="flex items-center gap-2">
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="px-4 py-1.5 rounded-lg bg-[#087443] text-white text-xs font-bold hover:bg-[#075B36] transition-colors flex items-center gap-1.5"
+                    className="px-4 py-1.5 rounded-lg bg-[#006837] text-white text-xs font-bold hover:bg-[#004D29] transition-colors flex items-center gap-1.5"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
                     <span>Run Report</span>
@@ -305,24 +305,24 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
             </form>
 
             {/* Report Data Table */}
-            <div className="bg-white rounded-xl border border-[#E4EAE5] shadow-xs overflow-hidden">
+            <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden">
               {isLoading ? (
-                <div className="p-16 text-center text-xs text-[#66736A]">
-                  <RefreshCw className="w-8 h-8 text-[#087443] animate-spin mx-auto mb-2" />
-                  <p className="font-bold text-[#17231C]">Generating Report...</p>
+                <div className="p-16 text-center text-xs text-[#6B7280]">
+                  <RefreshCw className="w-8 h-8 text-[#006837] animate-spin mx-auto mb-2" />
+                  <p className="font-bold text-[#111827]">Generating Report...</p>
                   <p className="mt-0.5">Fetching records and calculating metrics.</p>
                 </div>
               ) : rows.length === 0 ? (
-                <div className="p-12 text-center text-xs text-[#66736A]">
-                  <BarChart3 className="w-10 h-10 text-[#A0AFA4] mx-auto mb-2 opacity-60" />
-                  <p className="font-bold text-[#17231C] text-sm">No records match the report criteria</p>
+                <div className="p-12 text-center text-xs text-[#6B7280]">
+                  <BarChart3 className="w-10 h-10 text-[#9CA3AF] mx-auto mb-2 opacity-60" />
+                  <p className="font-bold text-[#111827] text-sm">No records match the report criteria</p>
                   <p className="mt-1">Try broadening the date range or filters above.</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#F7F9F8] border-b border-[#E4EAE5] text-[#66736A] font-bold">
+                      <tr className="bg-[#F7F8FA] border-b border-[#E5E7EB] text-[#6B7280] font-bold">
                         {headers.map((h, i) => (
                           <th key={i} className="p-3 first:pl-4 last:pr-4 whitespace-nowrap">
                             {h}
@@ -330,13 +330,13 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E4EAE5]">
+                    <tbody className="divide-y divide-[#E5E7EB]">
                       {rows.map((row, rIdx) => (
-                        <tr key={rIdx} className="hover:bg-[#F7F9F8]/60 transition-colors">
+                        <tr key={rIdx} className="hover:bg-[#F7F8FA]/60 transition-colors">
                           {row.map((cell, cIdx) => (
                             <td
                               key={cIdx}
-                              className="p-3 first:pl-4 last:pr-4 text-[#17231C] font-medium whitespace-nowrap"
+                              className="p-3 first:pl-4 last:pr-4 text-[#111827] font-medium whitespace-nowrap"
                             >
                               {String(cell)}
                             </td>
@@ -354,10 +354,10 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
         {/* Tab 2: Audit History */}
         {activeTab === "AUDIT" && (
           <div className="space-y-4">
-            <div className="bg-white p-4 rounded-xl border border-[#E4EAE5] shadow-xs flex items-center justify-between">
+            <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-[#17231C]">Immutable Audit Trail</h3>
-                <p className="text-xs text-[#66736A]">
+                <h3 className="text-sm font-bold text-[#111827]">Immutable Audit Trail</h3>
+                <p className="text-xs text-[#6B7280]">
                   System records of all asset registrations, procurement confirmations, issues, returns, and adjustments.
                 </p>
               </div>
@@ -365,7 +365,7 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
               <select
                 value={auditEntityTypeFilter}
                 onChange={(e) => setAuditEntityTypeFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-[#E4EAE5] text-xs text-[#17231C] focus:outline-none focus:border-[#087443] bg-white font-medium"
+                className="px-3 py-1.5 rounded-lg border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#006837] bg-white font-medium"
               >
                 <option value="ALL">All Entity Types</option>
                 <option value="ASSET">ASSET</option>
@@ -376,17 +376,17 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
               </select>
             </div>
 
-            <div className="bg-white rounded-xl border border-[#E4EAE5] shadow-xs overflow-hidden">
+            <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden">
               {filteredAuditLogs.length === 0 ? (
-                <div className="p-12 text-center text-xs text-[#66736A]">
-                  <History className="w-10 h-10 text-[#A0AFA4] mx-auto mb-2 opacity-60" />
-                  <p className="font-bold text-[#17231C] text-sm">No audit logs recorded</p>
+                <div className="p-12 text-center text-xs text-[#6B7280]">
+                  <History className="w-10 h-10 text-[#9CA3AF] mx-auto mb-2 opacity-60" />
+                  <p className="font-bold text-[#111827] text-sm">No audit logs recorded</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#F7F9F8] border-b border-[#E4EAE5] text-[#66736A] font-bold">
+                      <tr className="bg-[#F7F8FA] border-b border-[#E5E7EB] text-[#6B7280] font-bold">
                         <th className="p-3 pl-4">Timestamp</th>
                         <th className="p-3">Actor / Performed By</th>
                         <th className="p-3">Entity Type</th>
@@ -394,31 +394,31 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
                         <th className="p-3 pr-4">Details</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E4EAE5]">
+                    <tbody className="divide-y divide-[#E5E7EB]">
                       {filteredAuditLogs.map((log) => (
-                        <tr key={log.id} className="hover:bg-[#F7F9F8]/60 transition-colors">
-                          <td className="p-3 pl-4 text-[#66736A] font-mono text-[11px] whitespace-nowrap">
+                        <tr key={log.id} className="hover:bg-[#F7F8FA]/60 transition-colors">
+                          <td className="p-3 pl-4 text-[#6B7280] font-mono text-[11px] whitespace-nowrap">
                             {new Date(log.createdAt).toLocaleDateString()} {new Date(log.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                           </td>
 
                           <td className="p-3">
-                            <span className="font-bold text-[#17231C] block">{log.performedBy.name}</span>
-                            <span className="text-[10px] text-[#66736A] font-mono">{log.performedBy.employeeId}</span>
+                            <span className="font-bold text-[#111827] block">{log.performedBy.name}</span>
+                            <span className="text-[10px] text-[#6B7280] font-mono">{log.performedBy.employeeId}</span>
                           </td>
 
                           <td className="p-3">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#F7F9F8] text-[#66736A] border border-[#E4EAE5]">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#F7F8FA] text-[#6B7280] border border-[#E5E7EB]">
                               {log.entityType}
                             </span>
                           </td>
 
                           <td className="p-3">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5]">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
                               {log.action}
                             </span>
                           </td>
 
-                          <td className="p-3 pr-4 text-[#66736A]">
+                          <td className="p-3 pr-4 text-[#6B7280]">
                             {log.details || "-"}
                           </td>
                         </tr>

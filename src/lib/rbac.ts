@@ -62,13 +62,20 @@ export function getUserRole(user?: SessionUserInfo | null): UserRoleType {
   const appRole = (user.appRoleName || "").toLowerCase().trim();
   const roleLevel = user.roleLevel;
 
-  // 1. Administration Manager
+  // 1. Super Admin has full master privileges across all modules
+  const isSuper =
+    designation.includes("super admin") ||
+    appRole.includes("super admin") ||
+    roleLevel === RoleLevel.SUPER_ADMIN;
+  if (isSuper) return "SUPER_ADMIN";
+
+  // 2. Administration Manager
   const isAdmin =
     (designation.includes("admin") && designation.includes("manager") && !designation.includes("super")) ||
     (appRole.includes("admin") && appRole.includes("manager") && !appRole.includes("super"));
   if (isAdmin) return "ADMIN_MANAGER";
 
-  // 2. IT Manager
+  // 3. IT Manager
   const isIT =
     designation.includes("it manager") ||
     designation.includes("information technology manager") ||
@@ -76,7 +83,7 @@ export function getUserRole(user?: SessionUserInfo | null): UserRoleType {
     appRole.includes("information technology manager");
   if (isIT) return "IT_MANAGER";
 
-  // 3. Operations Manager
+  // 4. Operations Manager
   const isOps =
     designation.includes("operation manager") ||
     designation.includes("operations manager") ||
@@ -84,20 +91,13 @@ export function getUserRole(user?: SessionUserInfo | null): UserRoleType {
     appRole.includes("operations manager");
   if (isOps) return "OPERATIONS_MANAGER";
 
-  // 4. HR Manager
+  // 5. HR Manager
   const isHR =
     designation.includes("hr manager") ||
     designation.includes("human resources manager") ||
     appRole.includes("hr manager") ||
     appRole.includes("human resources manager");
   if (isHR) return "HR_MANAGER";
-
-  // 5. Super Admin
-  const isSuper =
-    designation.includes("super admin") ||
-    appRole.includes("super admin") ||
-    roleLevel === RoleLevel.SUPER_ADMIN;
-  if (isSuper) return "SUPER_ADMIN";
 
   // 6. Cluster Manager
   if (roleLevel === RoleLevel.CLUSTER_MANAGER || designation.includes("cluster manager")) {
@@ -318,6 +318,11 @@ export function isRouteAllowed(user?: SessionUserInfo | null, pathname?: string 
   if (!pathname) return true;
   const role = getUserRole(user);
 
+  // Super Admin has unrestricted access to all modules and routes
+  if (user?.roleLevel === RoleLevel.SUPER_ADMIN || role === "SUPER_ADMIN") {
+    return true;
+  }
+
   const cleanPath = pathname.split("?")[0].replace(/\/+$/, "") || "/";
   if (cleanPath === "/dashboard" || cleanPath === "" || cleanPath === "/") {
     return true;
@@ -366,7 +371,7 @@ export function isRouteAllowed(user?: SessionUserInfo | null, pathname?: string 
     return false;
   }
 
-  if (role === "HR_MANAGER" || role === "SUPER_ADMIN") {
+  if (role === "HR_MANAGER") {
     return true;
   }
 
@@ -403,8 +408,8 @@ export function isRouteAllowed(user?: SessionUserInfo | null, pathname?: string 
  */
 export function canRaiseOfficeRequest(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  // Super Admin has executive read-only audit access and does not raise requisitions
-  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return false;
+  // Super Admin has full write access to initiate requisitions
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   if (
     user.roleLevel === RoleLevel.CLUSTER_MANAGER ||
     user.roleLevel === RoleLevel.BRANCH_MANAGER
@@ -427,8 +432,8 @@ export function canRaiseOfficeRequest(user?: SessionUserInfo | null): boolean {
  */
 export function isAdminManager(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  // Super Admin is an executive observer and does not perform operational sourcing/receipts
-  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return false;
+  // Super Admin has full operational authority to perform sourcing/proposals
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   const designation = (user.designationTitle || "").toLowerCase();
   const appRole = (user.appRoleName || "").toLowerCase();
   return (
@@ -446,8 +451,8 @@ export function isAdminManager(user?: SessionUserInfo | null): boolean {
  */
 export function isAccountsAdmin(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  // Super Admin is an executive observer and does not perform operational budget sanction/stock audit
-  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return false;
+  // Super Admin has full authority to sanction budgets and verify stock
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   const designation = (user.designationTitle || "").toLowerCase();
   const appRole = (user.appRoleName || "").toLowerCase();
   const dept = (user.departmentName || "").toLowerCase();
@@ -466,6 +471,7 @@ export function isAccountsAdmin(user?: SessionUserInfo | null): boolean {
  */
 export function canManageOfficeRequests(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   return (
     canRaiseOfficeRequest(user) ||
     isAdminManager(user) ||
@@ -496,10 +502,10 @@ export function isHRTeam(user?: SessionUserInfo | null): boolean {
 
 /**
  * Checks whether user has permission to create, edit, or delete HR masters and employee records.
- * Per company policy: Super Admin has executive view-only visibility; HR team manages data.
+ * Super Admin has full master administrative access across the entire application (read/write).
  */
 export function canManageHRMasters(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return false;
+  if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   return isHRTeam(user);
 }

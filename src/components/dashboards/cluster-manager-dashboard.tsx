@@ -222,12 +222,12 @@ export async function ClusterManagerDashboard({
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Cluster Manager Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-neutral-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E5E7EB]">
         <div>
-          <h1 className="text-lg font-bold tracking-tight text-neutral-900 font-sans">
+          <h1 className="text-xl font-bold tracking-tight text-[#111827]">
             Region Overview &bull; {cluster.name}
           </h1>
-          <p className="text-xs text-neutral-500 font-sans mt-0.5">
+          <p className="text-xs text-[#6B7280] mt-0.5">
             {cluster.branches.length} branches &bull; {totalClusterStaff} team members &bull; {overallClusterRate}% attendance today
           </p>
         </div>
@@ -235,10 +235,10 @@ export async function ClusterManagerDashboard({
         <div className="flex items-center gap-2">
           <Link
             href="/cluster/compliance"
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold rounded border border-neutral-300 shadow-xs transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F1F3F5] text-[#374151] text-xs font-semibold rounded-lg border border-[#E5E7EB] shadow-xs transition-colors"
           >
             <span>Branch Compliance</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-neutral-400" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#6B7280]" />
           </Link>
         </div>
       </div>
@@ -253,11 +253,11 @@ export async function ClusterManagerDashboard({
       {/* 1. Branch Comparison Cards Grid */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase text-neutral-800 font-sans">
-            <Building className="w-4 h-4 text-neutral-600" />
+          <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#111827]">
+            <Building className="w-4 h-4 text-[#006837]" />
             <span>Branches in Your Region ({branchStats.length})</span>
           </div>
-          <span className="text-xs text-neutral-500 font-sans">
+          <span className="text-xs text-[#6B7280]">
             Alert shown when branch attendance is below 80%
           </span>
         </div>
@@ -266,27 +266,27 @@ export async function ClusterManagerDashboard({
           {branchStats.map((branch) => (
             <div
               key={branch.id}
-              className={`rounded-md p-4 border transition-shadow shadow-xs flex flex-col justify-between ${
+              className={`rounded-xl p-4 border transition-shadow shadow-xs flex flex-col justify-between ${
                 branch.isLowAttendance
-                  ? "border-rose-300 bg-rose-50/20"
-                  : "border-neutral-200 bg-white"
+                  ? "border-amber-300 bg-amber-50/20"
+                  : "border-[#E5E7EB] bg-white"
               }`}
             >
               <div>
                 {/* Branch Header */}
-                <div className="flex items-start justify-between gap-2 pb-2 border-b border-neutral-100">
+                <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E5E7EB]">
                   <div>
-                    <h3 className="text-sm font-bold text-neutral-900 font-sans">
+                    <h3 className="text-sm font-bold text-[#111827]">
                       {branch.name}
                     </h3>
-                    <p className="text-xs text-neutral-500 mt-0.5">
-                      Manager: <strong className="text-neutral-800">{branch.bmName}</strong> &bull; {branch.code}
+                    <p className="text-xs text-[#6B7280] mt-0.5">
+                      Manager: <strong className="text-[#374151]">{branch.bmName}</strong> &bull; {branch.code}
                     </p>
                   </div>
                   {branch.isLowAttendance && (
-                    <span className="flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 shrink-0">
-                      <AlertTriangle className="w-3 h-3 text-rose-600" />
-                      Low Attendance (&lt;80%)
+                    <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] shrink-0">
+                      <AlertTriangle className="w-3 h-3 text-[#F59E0B]" />
+                      &lt;80% Rate
                     </span>
                   )}
                 </div>
@@ -294,15 +294,15 @@ export async function ClusterManagerDashboard({
                 {/* Headcount Progress Bar */}
                 <div className="mt-3">
                   <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="text-neutral-600 font-medium">Attendance Rate</span>
-                    <span className="font-bold text-neutral-900">
+                    <span className="text-[#6B7280] font-medium">Attendance Rate</span>
+                    <span className="font-bold text-[#111827] tabular-nums">
                       {branch.presentTotal} / {branch.totalStaff} Present ({branch.attendanceRate}%)
                     </span>
                   </div>
-                  <div className="w-full bg-neutral-100 rounded-full h-2 overflow-hidden">
+                  <div className="w-full bg-[#E5E7EB] rounded-full h-1.5 overflow-hidden">
                     <div
-                      className={`h-2 rounded-full ${
-                        branch.isLowAttendance ? "bg-rose-600" : "bg-emerald-600"
+                      className={`h-1.5 rounded-full ${
+                        branch.isLowAttendance ? "bg-[#F59E0B]" : "bg-[#006837]"
                       }`}
                       style={{ width: `${Math.min(100, Math.max(0, branch.attendanceRate))}%` }}
                     />
@@ -311,31 +311,31 @@ export async function ClusterManagerDashboard({
 
                 {/* Mini Distribution Badges */}
                 <div className="mt-4 grid grid-cols-4 gap-1.5 text-center">
-                  <div className="p-1.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
-                    <span className="block font-bold text-xs">{branch.inOffice}</span>
+                  <div className="p-1.5 rounded-lg bg-[#E8F4ED] border border-[#A9D8BC] text-[#006837]">
+                    <span className="block font-bold text-xs tabular-nums">{branch.inOffice}</span>
                     <span className="block text-[10px] font-medium">In Office</span>
                   </div>
-                  <div className="p-1.5 rounded bg-blue-50 border border-blue-200 text-blue-800">
-                    <span className="block font-bold text-xs">{branch.fieldOD}</span>
+                  <div className="p-1.5 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB]">
+                    <span className="block font-bold text-xs tabular-nums">{branch.fieldOD}</span>
                     <span className="block text-[10px] font-medium">Outdoor</span>
                   </div>
-                  <div className="p-1.5 rounded bg-amber-50 border border-amber-200 text-amber-800">
-                    <span className="block font-bold text-xs">{branch.onLeave}</span>
+                  <div className="p-1.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309]">
+                    <span className="block font-bold text-xs tabular-nums">{branch.onLeave}</span>
                     <span className="block text-[10px] font-medium">On Leave</span>
                   </div>
-                  <div className="p-1.5 rounded bg-rose-50 border border-rose-200 text-rose-800">
-                    <span className="block font-bold text-xs">{branch.absent}</span>
+                  <div className="p-1.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626]">
+                    <span className="block font-bold text-xs tabular-nums">{branch.absent}</span>
                     <span className="block text-[10px] font-medium">Absent</span>
                   </div>
                 </div>
               </div>
 
               {/* Card Footer Link */}
-              <div className="mt-4 pt-2.5 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-500">
+              <div className="mt-4 pt-2.5 border-t border-[#E5E7EB] flex items-center justify-between text-xs text-[#6B7280]">
                 <span>Team: {branch.totalStaff} Members</span>
                 <Link
                   href={`/admin/branches`}
-                  className="text-neutral-800 hover:text-neutral-950 font-semibold flex items-center gap-0.5"
+                  className="text-[#006837] hover:text-[#004D29] font-semibold flex items-center gap-0.5"
                 >
                   <span>Branch Details</span>
                   <ArrowUpRight className="w-3 h-3" />
@@ -347,41 +347,41 @@ export async function ClusterManagerDashboard({
       </div>
 
       {/* 3. Product Health Check across Cluster */}
-      <div className="bg-white border border-neutral-200 rounded-md p-5 shadow-xs">
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-neutral-100">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-xs">
+        <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E5E7EB]">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-neutral-700" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-900 font-sans">
+            <TrendingUp className="w-4 h-4 text-[#006837]" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
               Attendance by Product Team
             </h3>
           </div>
-          <span className="text-xs text-neutral-500 font-sans">
+          <span className="text-xs text-[#6B7280]">
             Staff presence across financial products
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {productStats.map((prod) => (
-            <div key={prod.id} className="p-3 rounded border border-neutral-200 bg-neutral-50/50">
+            <div key={prod.id} className="p-3 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA]/60">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-neutral-900 font-sans">
+                <span className="text-xs font-semibold text-[#111827]">
                   {prod.name}
                 </span>
                 <span
-                  className={`text-xs font-mono font-bold ${
-                    prod.rate >= 80 ? "text-emerald-700" : "text-amber-700"
+                  className={`text-xs font-bold tabular-nums ${
+                    prod.rate >= 80 ? "text-[#006837]" : "text-[#B45309]"
                   }`}
                 >
                   {prod.rate}%
                 </span>
               </div>
-              <p className="text-[10px] text-neutral-500 font-mono mb-2">
+              <p className="text-[10px] text-[#6B7280] mb-2">
                 {prod.presentStaff} of {prod.totalStaff} officers deployed
               </p>
-              <div className="w-full bg-neutral-200 rounded-full h-1.5 overflow-hidden">
+              <div className="w-full bg-[#E5E7EB] rounded-full h-1.5 overflow-hidden">
                 <div
                   className={`h-1.5 rounded-full ${
-                    prod.rate >= 80 ? "bg-emerald-600" : "bg-amber-600"
+                    prod.rate >= 80 ? "bg-[#006837]" : "bg-[#F59E0B]"
                   }`}
                   style={{ width: `${Math.min(100, Math.max(0, prod.rate))}%` }}
                 />

@@ -135,7 +135,7 @@ export const STATUS_CONFIG: Record<
   [OfficeRequestStatus.STOCK_RECEIVED]: {
     label: "Stock Received (Closed)",
     stage: "Stage 5 / 5",
-    badge: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    badge: "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]",
     icon: CheckCircle2,
   },
   [OfficeRequestStatus.REJECTED]: {
@@ -730,17 +730,17 @@ export function OfficeRequestsClient({
   return (
     <div className="space-y-5">
       {/* 1. CLEAN HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E4EAE5]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E5E7EB]">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-[#17231C]">
+            <h1 className="text-xl font-bold tracking-tight text-[#111827]">
               Office Requisitions & Procurement
             </h1>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider uppercase bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5]">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
               Corporate HQ
             </span>
           </div>
-          <p className="text-xs text-[#66736A] mt-1">
+          <p className="text-xs text-[#6B7280] mt-1">
             Department requisitions, vendor proposals, budget verifications, and delivery receipts.
           </p>
         </div>
@@ -750,12 +750,12 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={() => setIsNotificationsOpen(true)}
-            className="relative p-2 rounded-lg border border-[#E4EAE5] bg-white hover:bg-[#F7F9F8] text-[#66736A] hover:text-[#17231C] transition-colors cursor-pointer"
+            className="relative p-2 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F3F5] text-[#6B7280] hover:text-[#111827] transition-colors cursor-pointer"
             title="Procurement Notifications"
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#D92D20] text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#DC2626] text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
                 {unreadCount}
               </span>
             )}
@@ -765,19 +765,14 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#E4EAE5] bg-white hover:bg-[#F7F9F8] text-[#17231C] transition-colors cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F3F5] text-[#111827] transition-colors cursor-pointer shadow-2xs"
           >
-            <Download className="w-3.5 h-3.5 text-[#66736A]" />
+            <Download className="w-3.5 h-3.5 text-[#6B7280]" />
             Export CSV
           </button>
 
-          {/* Executive Read-Only Badge for Super Admin / New Requisition Button */}
-          {currentUser.roleLevel === RoleLevel.SUPER_ADMIN ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5] shadow-2xs">
-              <Eye className="w-3.5 h-3.5" />
-              Executive Read-Only View
-            </span>
-          ) : canRaise ? (
+          {/* New Requisition Button */}
+          {(canRaise || currentUser.roleLevel === RoleLevel.SUPER_ADMIN) && (
             <button
               type="button"
               onClick={() => {
@@ -799,12 +794,12 @@ export function OfficeRequestsClient({
                 setItWarning(null);
                 setIsNewModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg bg-[#087443] hover:bg-[#065b35] text-white shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg bg-[#006837] hover:bg-[#004D29] text-white shadow-2xs transition-colors cursor-pointer focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 text-[#FFD200]" />
               New Requisition
             </button>
-          ) : null}
+          )}
         </div>
       </div>
 
@@ -814,20 +809,20 @@ export function OfficeRequestsClient({
           type="button"
           onClick={() => setActiveTab("admin_proposals")}
           className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${
-            activeTab === "admin_proposals" ? "border-amber-400 ring-2 ring-amber-100 bg-amber-50/20" : "border-[#E4EAE5]"
+            activeTab === "admin_proposals" ? "border-[#F59E0B] ring-2 ring-[#FEF3C7] bg-[#FFFBEB]/30" : "border-[#E5E7EB]"
           }`}
         >
-          <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-amber-700 uppercase">
+          <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#B45309] uppercase">
             <span>Stage 1</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
           </div>
-          <div className="text-2xl font-bold text-[#17231C] mt-1.5">
+          <div className="text-2xl font-bold text-[#111827] mt-1.5">
             {counters.admin_proposals}
           </div>
-          <div className="text-xs font-semibold text-[#17231C] mt-0.5 truncate">
+          <div className="text-xs font-semibold text-[#111827] mt-0.5 truncate">
             Awaiting Proposal
           </div>
-          <div className="text-[10px] text-[#66736A] mt-0.5">
+          <div className="text-[10px] text-[#6B7280] mt-0.5">
             Admin Manager
           </div>
         </button>
@@ -836,20 +831,20 @@ export function OfficeRequestsClient({
           type="button"
           onClick={() => setActiveTab("accounts_budget")}
           className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${
-            activeTab === "accounts_budget" ? "border-blue-400 ring-2 ring-blue-100 bg-blue-50/20" : "border-[#E4EAE5]"
+            activeTab === "accounts_budget" ? "border-[#2563EB] ring-2 ring-[#DBEAFE] bg-[#EFF6FF]/30" : "border-[#E5E7EB]"
           }`}
         >
-          <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-blue-700 uppercase">
+          <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#1D4ED8] uppercase">
             <span>Stage 2</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
           </div>
-          <div className="text-2xl font-bold text-[#17231C] mt-1.5">
+          <div className="text-2xl font-bold text-[#111827] mt-1.5">
             {counters.accounts_budget}
           </div>
-          <div className="text-xs font-semibold text-[#17231C] mt-0.5 truncate">
+          <div className="text-xs font-semibold text-[#111827] mt-0.5 truncate">
             Budget Approval
           </div>
-          <div className="text-[10px] text-[#66736A] mt-0.5">
+          <div className="text-[10px] text-[#6B7280] mt-0.5">
             Accounts Admin
           </div>
         </button>
@@ -858,20 +853,20 @@ export function OfficeRequestsClient({
           type="button"
           onClick={() => setActiveTab("admin_purchases")}
           className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${
-            activeTab === "admin_purchases" ? "border-indigo-400 ring-2 ring-indigo-100 bg-indigo-50/20" : "border-[#E4EAE5]"
+            activeTab === "admin_purchases" ? "border-[#4F46E5] ring-2 ring-[#E0E7FF] bg-[#EEF2FF]/30" : "border-[#E5E7EB]"
           }`}
         >
-          <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-indigo-700 uppercase">
+          <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#4338CA] uppercase">
             <span>Stage 3</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5]" />
           </div>
-          <div className="text-2xl font-bold text-[#17231C] mt-1.5">
+          <div className="text-2xl font-bold text-[#111827] mt-1.5">
             {counters.admin_purchases}
           </div>
-          <div className="text-xs font-semibold text-[#17231C] mt-0.5 truncate">
+          <div className="text-xs font-semibold text-[#111827] mt-0.5 truncate">
             Authorized Purchase
           </div>
-          <div className="text-[10px] text-[#66736A] mt-0.5">
+          <div className="text-[10px] text-[#6B7280] mt-0.5">
             Admin Manager
           </div>
         </button>
@@ -880,20 +875,20 @@ export function OfficeRequestsClient({
           type="button"
           onClick={() => setActiveTab("accounts_stock")}
           className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${
-            activeTab === "accounts_stock" ? "border-purple-400 ring-2 ring-purple-100 bg-purple-50/20" : "border-[#E4EAE5]"
+            activeTab === "accounts_stock" ? "border-[#7C3AED] ring-2 ring-[#EDE9FE] bg-[#F5F3FF]/30" : "border-[#E5E7EB]"
           }`}
         >
-          <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-purple-700 uppercase">
+          <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#6D28D9] uppercase">
             <span>Stage 4</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />
           </div>
-          <div className="text-2xl font-bold text-[#17231C] mt-1.5">
+          <div className="text-2xl font-bold text-[#111827] mt-1.5">
             {counters.accounts_stock}
           </div>
-          <div className="text-xs font-semibold text-[#17231C] mt-0.5 truncate">
+          <div className="text-xs font-semibold text-[#111827] mt-0.5 truncate">
             Stock Audit
           </div>
-          <div className="text-[10px] text-[#66736A] mt-0.5">
+          <div className="text-[10px] text-[#6B7280] mt-0.5">
             Accounts & Requester
           </div>
         </button>
@@ -902,20 +897,20 @@ export function OfficeRequestsClient({
           type="button"
           onClick={() => setActiveTab("completed")}
           className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${
-            activeTab === "completed" ? "border-emerald-400 ring-2 ring-emerald-100 bg-emerald-50/20" : "border-[#E4EAE5]"
+            activeTab === "completed" ? "border-[#006837] ring-2 ring-[#E8F4ED] bg-[#E8F4ED]/30" : "border-[#E5E7EB]"
           }`}
         >
-          <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-emerald-700 uppercase">
+          <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#006837] uppercase">
             <span>Closed</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#006837]" />
           </div>
-          <div className="text-2xl font-bold text-[#087443] mt-1.5">
+          <div className="text-2xl font-bold text-[#006837] mt-1.5">
             {counters.completed}
           </div>
-          <div className="text-xs font-semibold text-[#17231C] mt-0.5 truncate">
+          <div className="text-xs font-semibold text-[#111827] mt-0.5 truncate">
             Fully Received
           </div>
-          <div className="text-[10px] text-[#66736A] mt-0.5">
+          <div className="text-[10px] text-[#6B7280] mt-0.5">
             Completed Cycle
           </div>
         </button>
@@ -923,9 +918,9 @@ export function OfficeRequestsClient({
 
       {/* 3. ACTIONABLE DESK BANNERS (Shown ONLY when there is actual pending work) */}
       {isAdminManager && (counters.admin_proposals > 0 || counters.admin_purchases > 0) && (
-        <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl flex items-center justify-between text-xs text-amber-900 shadow-2xs">
+        <div className="p-3 bg-[#FFFBEB] border border-[#FDE68A] rounded-xl flex items-center justify-between text-xs text-[#92400E] shadow-2xs">
           <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 rounded-full bg-amber-100 flex items-center justify-center shrink-0 text-amber-800">
+            <div className="w-6 h-6 rounded-full bg-[#FEF3C7] flex items-center justify-center shrink-0 text-[#B45309]">
               <Building2 className="w-3.5 h-3.5" />
             </div>
             <span>
@@ -937,7 +932,7 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={() => setActiveTab(counters.admin_proposals > 0 ? "admin_proposals" : "admin_purchases")}
-            className="px-2.5 py-1 text-xs font-semibold rounded-md bg-amber-600 text-white hover:bg-amber-700 transition-colors shrink-0 cursor-pointer"
+            className="px-2.5 py-1 text-xs font-semibold rounded-md bg-[#D97706] text-white hover:bg-[#B45309] transition-colors shrink-0 cursor-pointer"
           >
             Review Now
           </button>
@@ -945,9 +940,9 @@ export function OfficeRequestsClient({
       )}
 
       {isAccountsAdmin && (counters.accounts_budget > 0 || counters.accounts_stock > 0) && (
-        <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl flex items-center justify-between text-xs text-blue-900 shadow-2xs">
+        <div className="p-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl flex items-center justify-between text-xs text-[#1E40AF] shadow-2xs">
           <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center shrink-0 text-blue-800">
+            <div className="w-6 h-6 rounded-full bg-[#DBEAFE] flex items-center justify-center shrink-0 text-[#1D4ED8]">
               <DollarSign className="w-3.5 h-3.5" />
             </div>
             <span>
@@ -959,7 +954,7 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={() => setActiveTab(counters.accounts_budget > 0 ? "accounts_budget" : "accounts_stock")}
-            className="px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors shrink-0 cursor-pointer"
+            className="px-2.5 py-1 text-xs font-semibold rounded-md bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shrink-0 cursor-pointer"
           >
             Review Now
           </button>
@@ -967,20 +962,20 @@ export function OfficeRequestsClient({
       )}
 
       {/* 4. WORKFLOW TABS (Strict chronological order: 1 -> 2 -> 3 -> 4 -> Completed) */}
-      <div className="border-b border-[#E4EAE5] flex items-center gap-1 overflow-x-auto text-xs font-semibold pb-px scrollbar-none">
+      <div className="border-b border-[#E5E7EB] flex items-center gap-1 overflow-x-auto text-xs font-semibold pb-px scrollbar-none">
         {(isManager || currentUser.roleLevel === RoleLevel.SUPER_ADMIN) && (
           <button
             type="button"
             onClick={() => setActiveTab("all")}
             className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
               activeTab === "all"
-                ? "border-[#087443] text-[#087443] font-bold"
-                : "border-transparent text-[#66736A] hover:text-[#17231C]"
+                ? "border-[#006837] text-[#006837] font-bold"
+                : "border-transparent text-[#6B7280] hover:text-[#111827]"
             }`}
           >
             <span>All Requests</span>
             <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-              activeTab === "all" ? "bg-[#EDF7F0] text-[#087443]" : "bg-neutral-100 text-[#66736A]"
+              activeTab === "all" ? "bg-[#E8F4ED] text-[#006837]" : "bg-neutral-100 text-[#6B7280]"
             }`}>
               {counters.all}
             </span>
@@ -993,13 +988,13 @@ export function OfficeRequestsClient({
             onClick={() => setActiveTab("my_department")}
             className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
               activeTab === "my_department"
-                ? "border-[#087443] text-[#087443] font-bold"
-                : "border-transparent text-[#66736A] hover:text-[#17231C]"
+                ? "border-[#006837] text-[#006837] font-bold"
+                : "border-transparent text-[#6B7280] hover:text-[#111827]"
             }`}
           >
             <span>My Department</span>
             <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-              activeTab === "my_department" ? "bg-[#EDF7F0] text-[#087443]" : "bg-neutral-100 text-[#66736A]"
+              activeTab === "my_department" ? "bg-[#E8F4ED] text-[#006837]" : "bg-neutral-100 text-[#6B7280]"
             }`}>
               {counters.my_department}
             </span>
@@ -1013,13 +1008,13 @@ export function OfficeRequestsClient({
             onClick={() => setActiveTab("admin_proposals")}
             className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
               activeTab === "admin_proposals"
-                ? "border-amber-600 text-amber-900 font-bold"
-                : "border-transparent text-[#66736A] hover:text-[#17231C]"
+                ? "border-[#F59E0B] text-[#92400E] font-bold"
+                : "border-transparent text-[#6B7280] hover:text-[#111827]"
             }`}
           >
             <span>1. Awaiting Proposal</span>
             {counters.admin_proposals > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+              <span className="px-1.5 py-0.2 rounded-full bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold">
                 {counters.admin_proposals}
               </span>
             )}
@@ -1033,13 +1028,13 @@ export function OfficeRequestsClient({
             onClick={() => setActiveTab("accounts_budget")}
             className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
               activeTab === "accounts_budget"
-                ? "border-blue-600 text-blue-900 font-bold"
-                : "border-transparent text-[#66736A] hover:text-[#17231C]"
+                ? "border-[#2563EB] text-[#1E40AF] font-bold"
+                : "border-transparent text-[#6B7280] hover:text-[#111827]"
             }`}
           >
             <span>2. Budget Approvals</span>
             {counters.accounts_budget > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold">
+              <span className="px-1.5 py-0.2 rounded-full bg-[#DBEAFE] text-[#1E40AF] text-[10px] font-bold">
                 {counters.accounts_budget}
               </span>
             )}
@@ -1053,13 +1048,13 @@ export function OfficeRequestsClient({
             onClick={() => setActiveTab("admin_purchases")}
             className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
               activeTab === "admin_purchases"
-                ? "border-indigo-600 text-indigo-900 font-bold"
-                : "border-transparent text-[#66736A] hover:text-[#17231C]"
+                ? "border-[#4F46E5] text-[#3730A3] font-bold"
+                : "border-transparent text-[#6B7280] hover:text-[#111827]"
             }`}
           >
             <span>3. Purchase & Bill</span>
             {counters.admin_purchases > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">
+              <span className="px-1.5 py-0.2 rounded-full bg-[#E0E7FF] text-[#3730A3] text-[10px] font-bold">
                 {counters.admin_purchases}
               </span>
             )}
@@ -1073,13 +1068,13 @@ export function OfficeRequestsClient({
             onClick={() => setActiveTab("accounts_stock")}
             className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
               activeTab === "accounts_stock"
-                ? "border-purple-600 text-purple-900 font-bold"
-                : "border-transparent text-[#66736A] hover:text-[#17231C]"
+                ? "border-[#7C3AED] text-[#5B21B6] font-bold"
+                : "border-transparent text-[#6B7280] hover:text-[#111827]"
             }`}
           >
             <span>4. Stock Verification</span>
             {counters.accounts_stock > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold">
+              <span className="px-1.5 py-0.2 rounded-full bg-[#EDE9FE] text-[#5B21B6] text-[10px] font-bold">
                 {counters.accounts_stock}
               </span>
             )}
@@ -1091,13 +1086,13 @@ export function OfficeRequestsClient({
           onClick={() => setActiveTab("completed")}
           className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
             activeTab === "completed"
-              ? "border-[#087443] text-[#087443] font-bold"
-              : "border-transparent text-[#66736A] hover:text-[#17231C]"
+              ? "border-[#006837] text-[#006837] font-bold"
+              : "border-transparent text-[#6B7280] hover:text-[#111827]"
           }`}
         >
           <span>Completed</span>
           <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-            activeTab === "completed" ? "bg-[#EDF7F0] text-[#087443]" : "bg-neutral-100 text-[#66736A]"
+            activeTab === "completed" ? "bg-[#E8F4ED] text-[#006837]" : "bg-neutral-100 text-[#6B7280]"
           }`}>
             {counters.completed}
           </span>
@@ -1105,15 +1100,15 @@ export function OfficeRequestsClient({
       </div>
 
       {/* 5. SEARCH & FILTERS BAR */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3 rounded-xl border border-[#E4EAE5] shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-[#E5E7EB] shadow-2xs">
         <div className="relative w-full sm:w-80">
-          <Search className="w-3.5 h-3.5 text-[#66736A] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by ticket #, title, vendor, department..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-[#E4EAE5] bg-[#F7F9F8]/40 focus:bg-white focus:outline-none focus:border-[#087443] focus:ring-1 focus:ring-[#087443]/20 transition-all text-[#17231C]"
+            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white focus:outline-none focus:border-[#006837] focus:ring-1 focus:ring-[#006837] transition-all text-[#111827]"
           />
         </div>
 
@@ -1121,7 +1116,7 @@ export function OfficeRequestsClient({
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-lg border border-[#E4EAE5] bg-white text-[#17231C] font-medium focus:outline-none focus:border-[#087443]"
+            className="px-3 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white text-[#111827] font-medium focus:outline-none focus:border-[#006837]"
           >
             <option value="ALL">All Categories</option>
             {Object.entries(CATEGORY_LABELS).map(([cat, label]) => (
@@ -1134,7 +1129,7 @@ export function OfficeRequestsClient({
           <select
             value={departmentFilter}
             onChange={(e) => setDepartmentFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-lg border border-[#E4EAE5] bg-white text-[#17231C] font-medium focus:outline-none focus:border-[#087443]"
+            className="px-3 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white text-[#111827] font-medium focus:outline-none focus:border-[#006837]"
           >
             <option value="ALL">All Departments</option>
             {departments.map((d) => (
@@ -1147,11 +1142,11 @@ export function OfficeRequestsClient({
       </div>
 
       {/* 6. REQUESTS TABLE */}
-      <div className="bg-white border border-[#E4EAE5] rounded-xl overflow-hidden shadow-2xs">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#E4EAE5] bg-[#F7F9F8] text-[10px] font-bold uppercase tracking-wider text-[#66736A] h-10">
+              <tr className="border-b border-[#E5E7EB] bg-[#F1F3F5] text-[10px] font-bold uppercase tracking-wider text-[#6B7280] h-10">
                 <th className="px-4 py-2.5 font-bold">Ticket & Requisition</th>
                 <th className="px-4 py-2.5 font-bold">Department</th>
                 <th className="px-4 py-2.5 font-bold">Category & Qty</th>
@@ -1160,15 +1155,15 @@ export function OfficeRequestsClient({
                 <th className="px-4 py-2.5 font-bold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4EAE5]">
+            <tbody className="divide-y divide-[#E5E7EB]">
               {filteredRequests.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-16 text-center text-[#66736A]">
-                    <div className="w-12 h-12 rounded-full bg-[#F7F9F8] border border-[#E4EAE5] flex items-center justify-center mx-auto mb-2.5 text-[#66736A]">
-                      <Package className="w-5 h-5 text-[#66736A]" />
+                  <td colSpan={6} className="px-4 py-16 text-center text-[#6B7280]">
+                    <div className="w-12 h-12 rounded-full bg-[#F1F3F5] border border-[#E5E7EB] flex items-center justify-center mx-auto mb-2.5 text-[#6B7280]">
+                      <Package className="w-5 h-5 text-[#6B7280]" />
                     </div>
-                    <p className="font-bold text-sm text-[#17231C]">No requisitions in this stage</p>
-                    <p className="text-xs text-[#66736A] mt-0.5">
+                    <p className="font-bold text-sm text-[#111827]">No requisitions in this stage</p>
+                    <p className="text-xs text-[#6B7280] mt-0.5">
                       {searchQuery
                         ? "Try refining your search keyword or filters."
                         : "There are currently no items requiring attention in this tab."}
@@ -2176,7 +2171,7 @@ export function OfficeRequestsClient({
                       setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
                       await markAllOfficeNotificationsReadAction();
                     }}
-                    className="text-xs font-semibold text-[#087443] hover:text-[#065b35] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#006837] hover:text-[#004D29] hover:underline cursor-pointer"
                   >
                     Mark all read
                   </button>
@@ -2187,7 +2182,7 @@ export function OfficeRequestsClient({
                     setNotifications([]);
                     await clearAllOfficeNotificationsAction();
                   }}
-                  className="text-xs font-semibold text-red-600 hover:text-red-700 hover:underline cursor-pointer flex items-center gap-1"
+                  className="text-xs font-semibold text-[#DC2626] hover:text-[#B91C1C] hover:underline cursor-pointer flex items-center gap-1"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Clear all
@@ -2197,12 +2192,12 @@ export function OfficeRequestsClient({
           )}
 
           {notifications.length === 0 ? (
-            <div className="text-center text-xs text-neutral-500 py-12">
-              <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-2 text-neutral-400">
+            <div className="text-center text-xs text-[#6B7280] py-12">
+              <div className="w-10 h-10 rounded-full bg-[#F1F3F5] flex items-center justify-center mx-auto mb-2 text-[#9CA3AF]">
                 <Bell className="w-5 h-5" />
               </div>
-              <p className="font-semibold text-neutral-700">No notifications</p>
-              <p className="text-[11px] text-neutral-400 mt-0.5">All procurement alerts have been cleared.</p>
+              <p className="font-semibold text-[#374151]">No notifications</p>
+              <p className="text-[11px] text-[#9CA3AF] mt-0.5">All procurement alerts have been cleared.</p>
             </div>
           ) : (
             notifications.map((n) => (
@@ -2218,8 +2213,8 @@ export function OfficeRequestsClient({
                 }}
                 className={`p-3 rounded-lg border text-xs cursor-pointer transition-all hover:shadow-xs relative group ${
                   n.isRead
-                    ? "bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300"
-                    : "bg-[#F7FBF9] border-[#A6F4C5] text-neutral-900 font-medium hover:border-[#087443]"
+                    ? "bg-white border-[#E5E7EB] text-[#6B7280] hover:border-[#D1D5DB]"
+                    : "bg-[#E8F4ED]/40 border-[#A9D8BC] text-[#111827] font-medium hover:border-[#006837]"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">

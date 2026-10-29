@@ -139,18 +139,18 @@ export function LeaveApprovalsClient({
   return (
     <div className="space-y-4 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-neutral-200 gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E5E7EB] gap-3">
         <div>
-          <h1 className="text-base font-bold text-neutral-900 font-sans tracking-tight">
+          <h1 className="text-base font-bold text-[#111827] font-sans tracking-tight">
             Leave Requests Authorization Queue
           </h1>
-          <p className="text-xs text-neutral-500 font-mono mt-0.5">
-            Role: <strong className="text-neutral-900">{userRole}</strong> &bull; Multi-tier dynamic approval routing with product capacity safeguards
+          <p className="text-xs text-[#6B7280] font-mono mt-0.5">
+            Role: <strong className="text-[#111827]">{userRole}</strong> &bull; Multi-tier dynamic approval routing with product capacity safeguards
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-bold">
+          <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] font-bold">
             {pendingLeaves.length} Pending Requests
           </span>
         </div>
@@ -159,12 +159,14 @@ export function LeaveApprovalsClient({
       {/* PENDING APPROVALS QUEUE */}
       <div className="space-y-3">
         {pendingLeaves.length === 0 ? (
-          <div className="bg-white border border-neutral-200 rounded-md p-10 text-center text-xs font-mono space-y-2">
-            <ShieldCheck className="w-8 h-8 mx-auto text-emerald-600" />
-            <p className="font-semibold text-neutral-800 text-sm">
+          <div className="bg-white border border-[#E5E7EB] rounded-xl p-10 text-center text-xs font-mono space-y-2 shadow-2xs">
+            <div className="w-12 h-12 rounded-xl bg-[#E8F4ED] flex items-center justify-center mx-auto text-[#006837]">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <p className="font-semibold text-[#111827] text-sm">
               All Leave Approvals Up to Date
             </p>
-            <p className="text-neutral-500">
+            <p className="text-[#6B7280]">
               There are no pending leave applications awaiting your review.
             </p>
           </div>
@@ -174,25 +176,25 @@ export function LeaveApprovalsClient({
             return (
               <div
                 key={leave.id}
-                className="bg-white border border-neutral-200 rounded-md p-4 space-y-3 shadow-2xs hover:border-neutral-300 transition-colors"
+                className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-3 shadow-2xs hover:border-[#D1D5DB] transition-colors"
               >
                 {/* Card Top Strip */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-neutral-100 gap-2 text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2.5 border-b border-[#F1F3F5] gap-2 text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-neutral-900 text-sm">
+                    <span className="font-bold text-[#111827] text-sm">
                       {leave.user.name}
                     </span>
-                    <span className="text-[11px] font-mono text-neutral-500">
+                    <span className="text-[11px] font-mono text-[#6B7280]">
                       ({leave.user.employeeId})
                     </span>
-                    <span className="text-neutral-300">&bull;</span>
-                    <span className="text-neutral-700">
+                    <span className="text-[#D1D5DB]">&bull;</span>
+                    <span className="text-[#374151]">
                       {leave.user.designation.title}
                     </span>
                     {leave.user.branch && (
                       <>
-                        <span className="text-neutral-300">&bull;</span>
-                        <span className="text-neutral-600 font-mono text-[11px]">
+                        <span className="text-[#D1D5DB]">&bull;</span>
+                        <span className="text-[#6B7280] font-mono text-[11px]">
                           {leave.user.branch.code} - {leave.user.branch.name}
                         </span>
                       </>
@@ -201,7 +203,7 @@ export function LeaveApprovalsClient({
 
                   <div className="flex items-center gap-2">
                     {leave.user.product && (
-                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold border bg-neutral-100 text-neutral-800 border-neutral-200 font-mono">
+                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold border bg-[#F1F3F5] text-[#374151] border-[#E5E7EB] font-mono">
                         {leave.user.product.name}
                       </span>
                     )}
@@ -217,8 +219,8 @@ export function LeaveApprovalsClient({
 
                 {/* CAPACITY WARNING ALERT BANNER */}
                 {leave.capacityAlert?.hasRisk && (
-                  <div className="p-2.5 rounded-md border text-xs font-mono flex items-start gap-2 bg-amber-50 text-amber-800 border-amber-200">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-lg border text-xs font-mono flex items-start gap-2 bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]">
+                    <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
                     <div className="flex-1 font-medium">
                       {leave.capacityAlert.warningMessage ||
                         "[CAPACITY WARNING] Approving may cause critical understaffing for this product line."}
@@ -227,24 +229,24 @@ export function LeaveApprovalsClient({
                 )}
 
                 {/* Leave Date Range & Reason Details */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-neutral-50/70 p-3 rounded border border-neutral-100 font-mono">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-[#F7F8FA] p-3.5 rounded-lg border border-[#E5E7EB] font-mono">
                   <div>
-                    <span className="text-neutral-500 text-[10px] block uppercase">
+                    <span className="text-[#6B7280] text-[10px] block uppercase font-semibold">
                       Leave Duration
                     </span>
-                    <span className="font-bold text-neutral-900">
+                    <span className="font-bold text-[#111827]">
                       {formatDate(leave.startDate)} &ndash; {formatDate(leave.endDate)}
                     </span>
-                    <span className="text-neutral-500 text-[11px] ml-1">
+                    <span className="text-[#6B7280] text-[11px] ml-1">
                       ({daysCount} {daysCount === 1 ? "day" : "days"})
                     </span>
                   </div>
 
                   <div className="md:col-span-2">
-                    <span className="text-neutral-500 text-[10px] block uppercase">
+                    <span className="text-[#6B7280] text-[10px] block uppercase font-semibold">
                       Employee Statement / Reason
                     </span>
-                    <span className="text-neutral-900 font-sans italic">
+                    <span className="text-[#374151] font-sans italic">
                       &ldquo;{leave.reason}&rdquo;
                     </span>
                   </div>
@@ -256,7 +258,7 @@ export function LeaveApprovalsClient({
                     type="button"
                     onClick={() => handleOpenReject(leave)}
                     disabled={isPending}
-                    className="px-3.5 py-1.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold font-mono transition-colors disabled:opacity-50"
+                    className="px-3.5 py-1.5 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEE2E2] text-xs font-semibold font-mono transition-colors disabled:opacity-50"
                   >
                     Reject
                   </button>
@@ -265,12 +267,12 @@ export function LeaveApprovalsClient({
                     type="button"
                     onClick={() => handleApprove(leave)}
                     disabled={isPending}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-emerald-700 text-white hover:bg-emerald-800 text-xs font-semibold font-mono shadow-xs transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold font-mono shadow-2xs transition-colors disabled:opacity-50 focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
                   >
                     {isPending ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#FFD200]" />
                     )}
                     Approve Leave
                   </button>
@@ -294,36 +296,36 @@ export function LeaveApprovalsClient({
       >
         <form onSubmit={handleConfirmReject} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Rejection Reason <span className="text-red-500">*</span>
+            <label className="block text-xs font-semibold text-[#374151] mb-1">
+              Rejection Reason <span className="text-[#DC2626]">*</span>
             </label>
             <textarea
               rows={3}
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
               placeholder="e.g. Critical customer audit scheduled; insufficient product line staffing on selected dates."
-              className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              className="w-full px-3 py-2 text-xs border border-[#E5E7EB] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#006837] text-[#111827]"
               required
             />
             {rejectionError && (
-              <p className="text-[11px] text-red-600 mt-1 font-mono">
+              <p className="text-[11px] text-[#DC2626] mt-1 font-mono">
                 {rejectionError}
               </p>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-200">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E5E7EB]">
             <button
               type="button"
               onClick={() => setRejectingLeave(null)}
-              className="px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-medium"
+              className="px-3.5 py-1.5 rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F1F3F5] text-xs font-medium transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="px-4 py-1.5 rounded-md bg-rose-700 text-white hover:bg-rose-800 text-xs font-semibold shadow-xs disabled:opacity-50"
+              className="px-4 py-1.5 rounded-lg bg-[#DC2626] text-white hover:bg-[#B91C1C] text-xs font-semibold shadow-xs disabled:opacity-50 transition-colors"
             >
               Confirm Rejection
             </button>

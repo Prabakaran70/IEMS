@@ -252,7 +252,7 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
             <h1 className="text-base font-bold text-neutral-900 font-sans tracking-tight">
               System Governance & Leave Settings
             </h1>
-            <span className="px-2 py-0.5 rounded-full bg-[#087443]/10 text-[#087443] text-[10px] font-mono font-semibold">
+            <span className="px-2 py-0.5 rounded-full bg-[#E8F4ED] text-[#006837] text-[10px] font-mono font-semibold">
               Live Quota Sync
             </span>
           </div>
@@ -276,7 +276,7 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#087443] text-white hover:bg-[#075B36] text-xs font-semibold shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Leave Type</span>
@@ -327,8 +327,8 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
           <span className="text-[10px] font-mono uppercase text-neutral-500 font-bold block">
             Policy Enforcement
           </span>
-          <div className="flex items-center gap-1.5 text-sm font-bold font-mono text-[#087443] mt-1">
-            <ShieldCheck className="w-4 h-4 text-[#087443]" />
+          <div className="flex items-center gap-1.5 text-sm font-bold font-mono text-[#006837] mt-1">
+            <ShieldCheck className="w-4 h-4 text-[#006837]" />
             <span>Active Sync</span>
           </div>
           <p className="text-[10px] text-neutral-400 font-mono">
@@ -429,7 +429,7 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
                             [item.id]: isNaN(val) ? 0 : Math.max(0, Math.min(365, val)),
                           }));
                         }}
-                        className="w-16 h-7 text-center font-mono font-bold text-sm border border-neutral-300 rounded bg-white text-neutral-900 focus:outline-none focus:ring-1 focus:ring-[#087443]"
+                        className="w-16 h-7 text-center font-mono font-bold text-sm border border-neutral-300 rounded bg-white text-neutral-900 focus:outline-none focus:ring-1 focus:ring-[#006837]"
                       />
 
                       <button
@@ -446,7 +446,7 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
                           type="button"
                           onClick={() => handleQuickSave(item)}
                           disabled={isPending}
-                          className="ml-2 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#087443] hover:bg-[#075B36] text-white text-xs font-semibold font-mono shadow-xs animate-pulse transition-colors"
+                          className="ml-2 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#006837] hover:bg-[#004D29] text-white text-xs font-semibold font-mono shadow-xs animate-pulse transition-colors"
                           title="Save new quota"
                         >
                           {isPending ? (
@@ -660,7 +660,7 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
                     onChange={(e) =>
                       setEditingItem({ ...editingItem, isActive: e.target.checked })
                     }
-                    className="w-4 h-4 rounded text-[#087443] focus:ring-[#087443]"
+                    className="w-4 h-4 rounded text-[#006837] focus:ring-[#006837]"
                   />
                   <label
                     htmlFor="isActiveCheck"
@@ -683,7 +683,7 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#087443] text-white hover:bg-[#075B36] text-xs font-semibold shadow-xs disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs disabled:opacity-50"
               >
                 {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Save Policy
@@ -837,7 +837,7 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
                   onChange={(e) =>
                     setCreateForm({ ...createForm, isActive: e.target.checked })
                   }
-                  className="w-4 h-4 rounded text-[#087443] focus:ring-[#087443]"
+                  className="w-4 h-4 rounded text-[#006837] focus:ring-[#006837]"
                 />
                 <label
                   htmlFor="createActiveCheck"
@@ -860,7 +860,7 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#087443] text-white hover:bg-[#075B36] text-xs font-semibold shadow-xs disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs disabled:opacity-50"
             >
               {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Create Leave Policy

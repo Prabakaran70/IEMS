@@ -171,32 +171,32 @@ function ToastCard({
   const getIcon = () => {
     switch (item.type) {
       case "success":
-        return <CheckCircle2 className="w-4 h-4 text-[#087443] shrink-0 mt-0.5" />;
+        return <CheckCircle2 className="w-4 h-4 text-[#006837] shrink-0 mt-0.5" />;
       case "error":
-        return <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />;
+        return <AlertCircle className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />;
       case "warning":
-        return <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />;
+        return <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />;
       default:
-        return <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />;
+        return <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />;
     }
   };
 
   const getBorderColor = () => {
     switch (item.type) {
       case "success":
-        return "border-emerald-200/90 shadow-emerald-900/5";
+        return "border-[#A9D8BC] bg-[#E8F4ED]/50";
       case "error":
-        return "border-rose-200/90 shadow-rose-900/5";
+        return "border-red-200 bg-red-50/50";
       case "warning":
-        return "border-amber-200/90 shadow-amber-900/5";
+        return "border-amber-200 bg-amber-50/50";
       default:
-        return "border-neutral-200/90 shadow-neutral-900/5";
+        return "border-[#E5E7EB] bg-white";
     }
   };
 
   return (
     <div
-      className={`pointer-events-auto w-full bg-white/95 backdrop-blur-md border ${getBorderColor()} rounded-xl p-3 shadow-lg transition-all duration-200 ease-out flex items-start gap-2.5 ${
+      className={`pointer-events-auto w-full bg-white border ${getBorderColor()} rounded-xl p-3 shadow-md transition-all duration-200 ease-out flex items-start gap-2.5 ${
         isLeaving
           ? "opacity-0 translate-y-2 scale-95"
           : "opacity-100 translate-y-0 scale-100 animate-in fade-in slide-in-from-bottom-2"
@@ -205,16 +205,16 @@ function ToastCard({
       <div className="shrink-0">{getIcon()}</div>
 
       <div className="flex-1 min-w-0 pr-1">
-        <p className="text-xs font-semibold text-neutral-900 leading-snug">{item.title}</p>
+        <p className="text-xs font-semibold text-[#111827] leading-snug">{item.title}</p>
         {item.description && (
-          <p className="text-[11px] text-neutral-500 mt-0.5 leading-relaxed">{item.description}</p>
+          <p className="text-[11px] text-[#6B7280] mt-0.5 leading-relaxed">{item.description}</p>
         )}
       </div>
 
       <button
         type="button"
         onClick={handleClose}
-        className="shrink-0 text-neutral-400 hover:text-neutral-700 p-0.5 rounded-md hover:bg-neutral-100 transition-colors"
+        className="shrink-0 text-[#6B7280] hover:text-[#111827] p-1 rounded-md hover:bg-[#F1F3F5] transition-colors cursor-pointer"
         aria-label="Dismiss notification"
       >
         <X className="w-3.5 h-3.5" />

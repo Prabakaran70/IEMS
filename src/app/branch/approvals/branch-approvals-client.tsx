@@ -40,16 +40,16 @@ export function BranchApprovalsHubClient({
   return (
     <div className="space-y-6">
       {/* Header Hub Card */}
-      <div className="bg-white border border-[#E4EAE5] rounded-xl p-5 shadow-xs">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="p-2 rounded-lg bg-[#EDF7F0] text-[#087443]">
+              <span className="p-2 rounded-lg bg-[#E8F4ED] text-[#006837]">
                 <CheckSquare className="w-5 h-5" />
               </span>
               <div>
-                <h1 className="text-xl font-bold text-[#17231C]">Branch Approvals Hub</h1>
-                <p className="text-xs text-[#66736A]">
+                <h1 className="text-xl font-bold text-[#111827]">Branch Approvals Hub</h1>
+                <p className="text-xs text-[#6B7280]">
                   Operational command center for {branchName} • Review staff movements and leave requests
                 </p>
               </div>
@@ -61,8 +61,8 @@ export function BranchApprovalsHubClient({
             <span
               className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 ${
                 totalPending > 0
-                  ? "bg-[#FEF6EE] text-[#B54708] border-[#F9DBAF]"
-                  : "bg-[#EDF7F0] text-[#087443] border-[#A6F4C5]"
+                  ? "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]"
+                  : "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]"
               }`}
             >
               <span className="w-2 h-2 rounded-full bg-current" />
@@ -72,13 +72,13 @@ export function BranchApprovalsHubClient({
         </div>
 
         {/* Tab Selection */}
-        <div className="flex items-center gap-2 border-b border-[#E4EAE5] mt-6 -mb-5 pt-2">
+        <div className="flex items-center gap-2 border-b border-[#E5E7EB] mt-6 -mb-5 pt-2">
           <button
             onClick={() => setActiveTab("leaves")}
             className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer ${
               activeTab === "leaves"
-                ? "border-[#087443] text-[#087443]"
-                : "border-transparent text-[#66736A] hover:text-[#17231C]"
+                ? "border-[#006837] text-[#006837]"
+                : "border-transparent text-[#6B7280] hover:text-[#111827]"
             }`}
           >
             <CalendarCheck className="w-4 h-4" />
@@ -86,8 +86,8 @@ export function BranchApprovalsHubClient({
             <span
               className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                 pendingLeavesCount > 0
-                  ? "bg-[#FEF6EE] text-[#B54708] border border-[#F9DBAF]"
-                  : "bg-[#F0F2F1] text-[#66736A]"
+                  ? "bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]"
+                  : "bg-[#F1F3F5] text-[#6B7280]"
               }`}
             >
               {pendingLeavesCount}
@@ -98,8 +98,8 @@ export function BranchApprovalsHubClient({
             onClick={() => setActiveTab("on-duty")}
             className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer ${
               activeTab === "on-duty"
-                ? "border-[#087443] text-[#087443]"
-                : "border-transparent text-[#66736A] hover:text-[#17231C]"
+                ? "border-[#006837] text-[#006837]"
+                : "border-transparent text-[#6B7280] hover:text-[#111827]"
             }`}
           >
             <Briefcase className="w-4 h-4" />
@@ -107,8 +107,8 @@ export function BranchApprovalsHubClient({
             <span
               className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                 pendingODCount > 0
-                  ? "bg-[#FEF6EE] text-[#B54708] border border-[#F9DBAF]"
-                  : "bg-[#F0F2F1] text-[#66736A]"
+                  ? "bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]"
+                  : "bg-[#F1F3F5] text-[#6B7280]"
               }`}
             >
               {pendingODCount}

@@ -48,9 +48,11 @@ export default async function AdminEmployeesPage() {
     redirect("/dashboard");
   }
 
-  const canManageEmployees = userRecord?.appRole
-    ? Boolean(userRecord.appRole.canCreateEmployees || userRecord.appRole.canEditEmployees)
-    : userIsHR && !isSuperAdmin;
+  const canManageEmployees =
+    isSuperAdmin ||
+    (userRecord?.appRole
+      ? Boolean(userRecord.appRole.canCreateEmployees || userRecord.appRole.canEditEmployees)
+      : userIsHR);
 
   // Build Prisma filter for role-scoping
   // Cluster Manager sees employees in their cluster (either via branch.clusterId or managedCluster)

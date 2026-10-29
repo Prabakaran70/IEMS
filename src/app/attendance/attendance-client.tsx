@@ -40,6 +40,7 @@ interface AttendanceClientProps {
     email?: string | null;
     employeeId: string;
     designationTitle: string;
+    roleLevel?: string;
   };
   branch: AssignedBranchData | null;
   todayAttendance: AttendanceRecordItem | null;
@@ -170,8 +171,12 @@ export function AttendanceClient({
       return;
     }
 
-    // Geofence check
-    if (!isInsideGeofence && currentDistanceMeters !== null) {
+    // Geofence check (Super Admin has global punch access)
+    const isSuperAdmin =
+      user.roleLevel === "SUPER_ADMIN" ||
+      user.designationTitle?.toLowerCase().includes("super admin");
+
+    if (!isSuperAdmin && !isInsideGeofence && currentDistanceMeters !== null) {
       toast.error(
         `Geofence check failed: You are ${currentDistanceMeters}m away from ${targetBranch.name} (allowed limit: ${targetBranch.geofenceRadiusMeters}m). Punch is disabled outside branch perimeter.`
       );
@@ -262,44 +267,44 @@ export function AttendanceClient({
   return (
     <div className="space-y-4 max-w-5xl mx-auto">
       {/* 1. LIVE STATUS HEADER */}
-      <div className="bg-white border border-neutral-200 rounded-md p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-500">
+            <span className="w-2 h-2 rounded-full bg-[#1E9A5A] animate-pulse" />
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#6B7280]">
               OFFICE TIME
             </span>
           </div>
-          <div className="text-2xl font-mono font-bold text-neutral-900 tracking-tight mt-0.5">
+          <div className="text-2xl font-mono font-bold text-[#111827] tracking-tight mt-0.5">
             {currentTime || "00:00:00 --"}
           </div>
-          <p className="text-xs text-neutral-500 font-mono mt-0.5">
+          <p className="text-xs text-[#6B7280] font-mono mt-0.5">
             {currentDateFormatted || "Loading date..."}
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="p-2.5 rounded bg-neutral-50 border border-neutral-200 text-xs font-mono">
-            <span className="text-neutral-500 block text-[10px] uppercase">Employee</span>
-            <span className="font-bold text-neutral-900">{user.name}</span>
-            <span className="text-neutral-500 text-[11px] ml-1">({user.employeeId})</span>
+          <div className="p-2.5 rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] text-xs font-mono">
+            <span className="text-[#6B7280] block text-[10px] uppercase font-semibold">Employee</span>
+            <span className="font-bold text-[#111827]">{user.name}</span>
+            <span className="text-[#6B7280] text-[11px] ml-1">({user.employeeId})</span>
           </div>
 
-          <div className="p-2.5 rounded bg-neutral-50 border border-neutral-200 text-xs font-mono">
-            <span className="text-neutral-500 block text-[10px] uppercase">Daily Attendance</span>
+          <div className="p-2.5 rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] text-xs font-mono">
+            <span className="text-[#6B7280] block text-[10px] uppercase font-semibold">Daily Attendance</span>
             {isShiftComplete ? (
-              <span className="text-neutral-700 font-bold flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-neutral-900" />
+              <span className="text-[#374151] font-bold flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#006837]" />
                 Shift Completed
               </span>
             ) : hasPunchedIn ? (
-              <span className="text-emerald-700 font-bold flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-emerald-600" />
+              <span className="text-[#006837] font-bold flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-[#1E9A5A]" />
                 Active on Duty ({formatTimeString(todayRecord?.punchInTime)})
               </span>
             ) : (
-              <span className="text-amber-700 font-bold flex items-center gap-1">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+              <span className="text-[#B45309] font-bold flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B]" />
                 Pending Check-In
               </span>
             )}
@@ -310,37 +315,37 @@ export function AttendanceClient({
       {/* 2 & 3. DUAL STATUS CARDS: ASSIGNED BRANCH & REAL-TIME PROXIMITY */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Assigned Branch Card */}
-        <div className="bg-white border border-neutral-200 rounded-md p-4 space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-[#F1F3F5]">
             <div className="flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-neutral-600" />
-              <h3 className="text-xs font-bold text-neutral-900 uppercase tracking-tight">
+              <Building2 className="w-4 h-4 text-[#006837]" />
+              <h3 className="text-xs font-bold text-[#111827] uppercase tracking-tight">
                 Assigned Branch
               </h3>
             </div>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-neutral-100 border border-neutral-200 text-neutral-700 font-bold">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F1F3F5] border border-[#E5E7EB] text-[#374151] font-bold">
               {targetBranch.code}
             </span>
           </div>
 
           <div className="space-y-2 text-xs font-mono">
             <div>
-              <span className="text-neutral-500 text-[11px] block">Branch Name:</span>
-              <span className="font-semibold text-neutral-900 text-sm">
+              <span className="text-[#6B7280] text-[11px] block">Branch Name:</span>
+              <span className="font-semibold text-[#111827] text-sm">
                 {targetBranch.name}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-neutral-100">
+            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#F1F3F5]">
               <div>
-                <span className="text-neutral-500 text-[11px] block">Coordinates:</span>
-                <span className="text-neutral-800">
+                <span className="text-[#6B7280] text-[11px] block">Coordinates:</span>
+                <span className="text-[#374151]">
                   {targetBranch.latitude.toFixed(4)}, {targetBranch.longitude.toFixed(4)}
                 </span>
               </div>
               <div>
-                <span className="text-neutral-500 text-[11px] block">Allowed Range:</span>
-                <span className="font-bold text-neutral-900">
+                <span className="text-[#6B7280] text-[11px] block">Allowed Range:</span>
+                <span className="font-bold text-[#111827]">
                   {targetBranch.geofenceRadiusMeters} meters
                 </span>
               </div>
@@ -349,11 +354,11 @@ export function AttendanceClient({
         </div>
 
         {/* Location & Proximity Card */}
-        <div className="bg-white border border-neutral-200 rounded-md p-4 space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-[#F1F3F5]">
             <div className="flex items-center gap-2">
-              <Compass className="w-4 h-4 text-neutral-600" />
-              <h3 className="text-xs font-bold text-neutral-900 uppercase tracking-tight">
+              <Compass className="w-4 h-4 text-[#006837]" />
+              <h3 className="text-xs font-bold text-[#111827] uppercase tracking-tight">
                 Current Location
               </h3>
             </div>
@@ -361,7 +366,7 @@ export function AttendanceClient({
               type="button"
               onClick={fetchCurrentPosition}
               disabled={isAcquiringGps}
-              className="inline-flex items-center gap-1 text-[11px] font-mono text-neutral-600 hover:text-neutral-900 transition-colors"
+              className="inline-flex items-center gap-1 text-[11px] font-mono text-[#374151] hover:text-[#006837] transition-colors"
               title="Refresh GPS Coordinates"
             >
               <Navigation className={`w-3 h-3 ${isAcquiringGps ? "animate-spin" : ""}`} />
@@ -371,19 +376,19 @@ export function AttendanceClient({
 
           <div className="space-y-2 text-xs font-mono">
             {gpsError ? (
-              <p className="text-[11px] text-rose-600 font-mono bg-rose-50 p-2 rounded border border-rose-200">
+              <p className="text-[11px] text-[#DC2626] font-mono bg-[#FEF2F2] p-2.5 rounded-lg border border-[#FCA5A5]">
                 {gpsError}
               </p>
             ) : isAcquiringGps ? (
-              <div className="flex items-center gap-2 text-neutral-500 py-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
+              <div className="flex items-center gap-2 text-[#6B7280] py-2">
+                <Loader2 className="w-4 h-4 animate-spin text-[#006837]" />
                 <span>Detecting your location...</span>
               </div>
             ) : deviceCoords ? (
               <>
                 <div className="flex items-center justify-between">
-                  <span className="text-neutral-500 text-[11px]">Current Location:</span>
-                  <span className="text-neutral-900 font-semibold">
+                  <span className="text-[#6B7280] text-[11px]">Current Location:</span>
+                  <span className="text-[#111827] font-semibold">
                     {deviceCoords.latitude.toFixed(6)}, {deviceCoords.longitude.toFixed(6)}
                     {deviceCoords.accuracy && ` (±${deviceCoords.accuracy}m)`}
                   </span>
@@ -392,17 +397,17 @@ export function AttendanceClient({
                 {/* Proximity Status Badge */}
                 <div className="pt-1">
                   {isInsideGeofence ? (
-                    <div className="p-2.5 rounded-md border text-xs font-mono font-medium flex items-center justify-between text-emerald-700 bg-emerald-50 border-emerald-200">
+                    <div className="p-2.5 rounded-lg border text-xs font-mono font-medium flex items-center justify-between text-[#006837] bg-[#E8F4ED] border-[#A9D8BC]">
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[#006837] shrink-0" />
                         <span>You are at the branch</span>
                       </div>
                       <span className="font-bold">{currentDistanceMeters}m away</span>
                     </div>
                   ) : (
-                    <div className="p-2.5 rounded-md border text-xs font-mono font-medium flex items-center justify-between text-rose-700 bg-rose-50 border-rose-200">
+                    <div className="p-2.5 rounded-lg border text-xs font-mono font-medium flex items-center justify-between text-[#DC2626] bg-[#FEF2F2] border-[#FCA5A5]">
                       <div className="flex items-center gap-2">
-                        <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                        <XCircle className="w-4 h-4 text-[#DC2626] shrink-0" />
                         <span>Outside branch location</span>
                       </div>
                       <span className="font-bold">{currentDistanceMeters}m away</span>
@@ -413,23 +418,23 @@ export function AttendanceClient({
             ) : null}
 
             {/* Test Simulation Strip */}
-            <div className="pt-2 border-t border-neutral-100 flex items-center justify-between text-[10px]">
-              <span className="text-neutral-400 flex items-center gap-1 font-mono">
-                <SlidersHorizontal className="w-3 h-3" />
+            <div className="pt-2 border-t border-[#F1F3F5] flex items-center justify-between text-[10px]">
+              <span className="text-[#6B7280] flex items-center gap-1 font-mono">
+                <SlidersHorizontal className="w-3 h-3 text-[#006837]" />
                 Test Simulation:
               </span>
               <div className="flex items-center gap-1.5 font-mono">
                 <button
                   type="button"
                   onClick={handleSimulateAtBranch}
-                  className="px-2 py-0.5 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border border-neutral-200"
+                  className="px-2 py-0.5 rounded bg-[#F1F3F5] hover:bg-[#E8F4ED] text-[#374151] hover:text-[#006837] border border-[#E5E7EB] transition-colors"
                 >
                   Inside (15m)
                 </button>
                 <button
                   type="button"
                   onClick={handleSimulateOutsideGeofence}
-                  className="px-2 py-0.5 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-700 border border-neutral-200"
+                  className="px-2 py-0.5 rounded bg-[#F1F3F5] hover:bg-[#FEE2E2] text-[#374151] hover:text-[#DC2626] border border-[#E5E7EB] transition-colors"
                 >
                   Outside (450m)
                 </button>
@@ -437,7 +442,7 @@ export function AttendanceClient({
                   <button
                     type="button"
                     onClick={handleResetToRealGps}
-                    className="px-2 py-0.5 rounded bg-neutral-800 text-white"
+                    className="px-2 py-0.5 rounded bg-[#004D29] hover:bg-[#006837] text-white font-medium transition-colors"
                   >
                     Reset GPS
                   </button>
@@ -488,8 +493,8 @@ export function AttendanceClient({
                 </div>
 
                 {hasPunchedIn ? (
-                  <div className="py-2.5 px-3 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono font-bold flex items-center justify-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <div className="py-2.5 px-3 rounded-lg bg-[#E8F4ED] border border-[#A9D8BC] text-[#006837] text-xs font-mono font-bold flex items-center justify-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#006837]" />
                     Checked In at {formatTimeString(todayRecord?.punchInTime)}
                   </div>
                 ) : (
@@ -497,24 +502,24 @@ export function AttendanceClient({
                     type="button"
                     onClick={() => handleOpenPunchModal("PUNCH_IN")}
                     disabled={isPending || !isInsideGeofence}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#087443] text-white hover:bg-[#075B36] text-xs font-bold font-mono tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs focus:ring-2 focus:ring-[#F5D000]"
+                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-bold font-mono tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
                   >
-                    <LogIn className="w-4 h-4 text-[#F5D000]" />
+                    <LogIn className="w-4 h-4 text-[#FFD200]" />
                     CHECK IN
                   </button>
                 )}
               </div>
 
               {/* Punch Out Button Card */}
-              <div className="p-4 rounded-md border border-neutral-200 bg-neutral-50 flex flex-col justify-between space-y-3">
+              <div className="p-4 rounded-xl border border-[#E5E7EB] bg-white shadow-2xs flex flex-col justify-between space-y-3">
                 <div className="text-left font-mono">
-                  <span className="text-[11px] text-neutral-500 block uppercase">
+                  <span className="text-[11px] text-[#6B7280] block uppercase">
                     Step 2 &bull; Evening
                   </span>
-                  <span className="font-bold text-neutral-900 text-sm">
+                  <span className="font-bold text-[#111827] text-sm">
                     Check Out
                   </span>
-                  <p className="text-[11px] text-neutral-500 mt-0.5">
+                  <p className="text-[11px] text-[#6B7280] mt-0.5">
                     Requires prior check-in & photo at branch
                   </p>
                 </div>
@@ -523,14 +528,14 @@ export function AttendanceClient({
                   <button
                     type="button"
                     disabled
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-md bg-neutral-200 text-neutral-400 text-xs font-bold font-mono cursor-not-allowed"
+                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#F1F3F5] text-[#9CA3AF] text-xs font-bold font-mono cursor-not-allowed border border-[#E5E7EB]"
                   >
                     <LogOut className="w-4 h-4" />
                     CHECK IN FIRST
                   </button>
                 ) : hasPunchedOut ? (
-                  <div className="py-2.5 px-3 rounded bg-neutral-100 border border-neutral-300 text-neutral-800 text-xs font-mono font-bold flex items-center justify-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4" />
+                  <div className="py-2.5 px-3 rounded-lg bg-[#F1F3F5] border border-[#E5E7EB] text-[#374151] text-xs font-mono font-bold flex items-center justify-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#006837]" />
                     Checked Out at {formatTimeString(todayRecord?.punchOutTime)}
                   </div>
                 ) : (
@@ -538,9 +543,9 @@ export function AttendanceClient({
                     type="button"
                     onClick={() => handleOpenPunchModal("PUNCH_OUT")}
                     disabled={isPending || !isInsideGeofence}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#087443] text-white hover:bg-[#075B36] text-xs font-bold font-mono tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs focus:ring-2 focus:ring-[#F5D000]"
+                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-bold font-mono tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
                   >
-                    <LogOut className="w-4 h-4 text-[#F5D000]" />
+                    <LogOut className="w-4 h-4 text-[#FFD200]" />
                     CHECK OUT
                   </button>
                 )}

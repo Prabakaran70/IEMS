@@ -53,35 +53,35 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#F7F9F8] flex flex-col justify-center items-center p-4 antialiased">
-      {/* RupeeApex Brand Header & Authentic Logo */}
+    <div className="min-h-screen w-full bg-[#F7F8FA] flex flex-col justify-center items-center p-4 antialiased">
+      {/* Rupeeapex Brand Header & Authentic Logo */}
       <div className="mb-6 text-center max-w-sm">
         <div className="flex justify-center mb-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/rupeeapex-logo.png"
-            alt="RupeeApex - Groups Of Companies"
-            className="h-16 sm:h-18 w-auto object-contain drop-shadow-2xs"
+            alt="Rupeeapex - Groups Of Companies"
+            className="h-16 sm:h-18 w-auto object-contain"
             loading="eager"
           />
         </div>
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EDF7F0] border border-[#A6F4C5] text-[#087443] text-xs font-semibold shadow-2xs mb-1">
-          <Building2 className="w-3.5 h-3.5 text-[#087443]" />
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8F4ED] border border-[#A9D8BC] text-[#006837] text-xs font-semibold shadow-2xs mb-1">
+          <Building2 className="w-3.5 h-3.5 text-[#006837]" />
           <span>Staff & Management Portal</span>
         </div>
-        <p className="text-xs text-[#66736A] font-sans">
+        <p className="text-xs text-[#6B7280]">
           Sign in to access your attendance, leaves, and workspace
         </p>
       </div>
 
       {/* Main Authentication Card */}
-      <div className="w-full max-w-[420px] bg-white border border-[#E4EAE5] rounded-xl shadow-xs overflow-hidden">
+      <div className="w-full max-w-[420px] bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
         {/* Card Header */}
-        <div className="p-5 border-b border-[#E4EAE5] bg-[#F7F9F8]/80">
-          <h1 className="text-base font-bold tracking-tight text-[#17231C]">
+        <div className="p-5 border-b border-[#E5E7EB] bg-[#F7F8FA]">
+          <h1 className="text-base font-bold tracking-tight text-[#111827]">
             Sign In
           </h1>
-          <p className="text-xs text-[#66736A] mt-0.5">
+          <p className="text-xs text-[#6B7280] mt-0.5">
             Enter your official email or employee ID to continue
           </p>
         </div>
@@ -89,8 +89,8 @@ export default function LoginPage() {
         {/* Card Body / Form */}
         <div className="p-5">
           {errorMessage && (
-            <div className="mb-4 p-3 rounded-lg bg-[#FEF3F2] border border-[#FECDCA] text-[#D92D20] text-xs flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#D92D20] mt-0.5" />
+            <div className="mb-4 p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#DC2626] mt-0.5" />
               <div className="leading-tight">{errorMessage}</div>
             </div>
           )}
@@ -99,7 +99,7 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="identifier"
-                className="block text-xs font-semibold text-[#17231C] mb-1"
+                className="block text-xs font-semibold text-[#111827] mb-1"
               >
                 Email or Employee ID
               </label>
@@ -109,12 +109,12 @@ export default function LoginPage() {
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="e.g. name@company.com or EMP-001"
+                  placeholder="e.g. superadmin@company.com or EMP-001"
                   required
                   disabled={isLoading}
-                  className="w-full px-3 py-2 pl-9 bg-white border border-[#E4EAE5] rounded-lg text-xs text-[#17231C] placeholder-[#66736A]/60 focus:outline-hidden focus:ring-2 focus:ring-[#087443]/20 focus:border-[#087443] transition-all"
+                  className="w-full h-10 px-3 pl-9 bg-white border border-[#E5E7EB] rounded-lg text-xs text-[#111827] placeholder-[#6B7280]/60 focus:outline-hidden focus:ring-2 focus:ring-[#006837]/20 focus:border-[#006837] transition-all"
                 />
-                <User className="w-4 h-4 text-[#66736A] absolute left-2.5 top-2.5" />
+                <User className="w-4 h-4 text-[#6B7280] absolute left-3 top-3" />
               </div>
             </div>
 
@@ -122,7 +122,7 @@ export default function LoginPage() {
               <div className="flex items-center justify-between mb-1">
                 <label
                   htmlFor="password"
-                  className="block text-xs font-semibold text-[#17231C]"
+                  className="block text-xs font-semibold text-[#111827]"
                 >
                   Password
                 </label>
@@ -138,15 +138,15 @@ export default function LoginPage() {
                   placeholder="Enter your password"
                   required
                   disabled={isLoading}
-                  className="w-full px-3 py-2 pl-9 pr-10 bg-white border border-[#E4EAE5] rounded-lg text-xs text-[#17231C] placeholder-[#66736A]/60 focus:outline-hidden focus:ring-2 focus:ring-[#087443]/20 focus:border-[#087443] transition-all font-mono"
+                  className="w-full h-10 px-3 pl-9 pr-10 bg-white border border-[#E5E7EB] rounded-lg text-xs text-[#111827] placeholder-[#6B7280]/60 focus:outline-hidden focus:ring-2 focus:ring-[#006837]/20 focus:border-[#006837] transition-all font-mono"
                 />
-                <Lock className="w-4 h-4 text-[#66736A] absolute left-2.5 top-2.5" />
+                <Lock className="w-4 h-4 text-[#6B7280] absolute left-3 top-3" />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   title={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-2.5 top-2.5 text-[#66736A] hover:text-[#17231C] transition-colors p-0.5 rounded focus:outline-hidden focus:ring-1 focus:ring-[#087443]"
+                  className="absolute right-3 top-3 text-[#6B7280] hover:text-[#111827] transition-colors p-0.5 rounded focus:outline-hidden focus:ring-1 focus:ring-[#006837] cursor-pointer"
                   tabIndex={-1}
                 >
                   {showPassword ? (
@@ -166,7 +166,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-10 bg-[#087443] hover:bg-[#075B36] active:bg-[#064e2e] text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 shadow-xs focus:ring-2 focus:ring-[#F5D000]"
+              className="w-full h-10 bg-[#006837] hover:bg-[#004D29] active:bg-[#003B1F] text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 shadow-xs focus:ring-2 focus:ring-[#FFD200]"
             >
               {isLoading ? (
                 <>
@@ -176,7 +176,7 @@ export default function LoginPage() {
               ) : (
                 <>
                   <span>Sign In</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#F5D000]" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#FFD200]" />
                 </>
               )}
             </button>
@@ -185,8 +185,8 @@ export default function LoginPage() {
       </div>
 
       {/* Footer Info */}
-      <div className="mt-5 text-center text-xs text-[#66736A]">
-        RupeeApex (Groups Of Companies) &bull; Enterprise HR Portal
+      <div className="mt-5 text-center text-xs text-[#6B7280]">
+        Rupeeapex (Groups Of Companies) &bull; Enterprise HR Portal
       </div>
     </div>
   );

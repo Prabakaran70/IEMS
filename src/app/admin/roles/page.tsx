@@ -8,7 +8,8 @@ import { AppShell } from "@/components/layout/app-shell";
 import { RolesClient } from "./roles-client";
 
 export const metadata = {
-  title: "Roles & Permissions | RupeeApex HRMS",
+  title: "Roles & Access Control | RupeeApex HRMS",
+  description: "Define application roles and control what users can access and manage.",
 };
 
 export default async function AdminRolesPage() {
@@ -37,16 +38,18 @@ export default async function AdminRolesPage() {
   const userIsHR = isHRTeam(sessionUserInfo);
   const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
 
-  const canManageRoles = userRecord?.appRole
-    ? Boolean(userRecord.appRole.canManageRoles)
-    : userIsHR && !isSuperAdmin;
+  const canManageRoles =
+    isSuperAdmin ||
+    (userRecord?.appRole
+      ? Boolean(userRecord.appRole.canManageRoles)
+      : userIsHR);
 
   // Authorization check: Super Admin (view-only), or user with canManageRoles
   if (!isSuperAdmin && !canManageRoles) {
     redirect("/dashboard");
   }
 
-  const [roles, designations, departments] = await Promise.all([
+  const [roles, designations, departments, branches] = await Promise.all([
     prisma.appRole.findMany({
       include: {
         _count: {
@@ -71,6 +74,10 @@ export default async function AdminRolesPage() {
       select: { id: true, name: true, code: true },
       orderBy: { name: "asc" },
     }),
+    prisma.branch.findMany({
+      select: { id: true, name: true, code: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
   return (
@@ -79,6 +86,7 @@ export default async function AdminRolesPage() {
         roles={roles}
         designations={designations}
         departments={departments}
+        branches={branches}
         isSuperAdmin={isSuperAdmin}
         canManageRoles={canManageRoles}
       />

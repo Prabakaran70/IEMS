@@ -1,53 +1,104 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-dm-sans), 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-heading: var(--font-manrope), 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  --color-brand-primary: #087443;
-  --color-brand-dark: #075B36;
-  --color-brand-yellow: #F5D000;
-  --color-brand-soft-green: #EDF7F0;
-  --color-brand-soft-yellow: #FFF9D9;
-  --color-brand-bg: #F7F9F8;
+  /* Rupeeapex Brand Tokens */
+  --color-primary-900: #004D29;
+  --color-primary-700: #006837;
+  --color-primary-500: #1E9A5A;
+  --color-primary-200: #A9D8BC;
+  --color-primary-50: #E8F4ED;
+
+  --color-accent-800: #7A5C00;
+  --color-accent-500: #FFD200;
+  --color-accent-100: #FFF1B8;
+
+  --color-gray-900: #111827;
+  --color-gray-700: #374151;
+  --color-gray-500: #6B7280;
+  --color-gray-200: #E5E7EB;
+  --color-gray-100: #F1F3F5;
+
+  --color-page-bg: #F7F8FA;
+  --color-surface: #FFFFFF;
+
+  --color-semantic-success: #1E9A5A;
+  --color-semantic-warning: #F59E0B;
+  --color-semantic-danger: #DC2626;
+  --color-semantic-info: #2563EB;
+
+  /* Legacy brand aliases for backward compatibility */
+  --color-brand-primary: #006837;
+  --color-brand-dark: #004D29;
+  --color-brand-yellow: #FFD200;
+  --color-brand-soft-green: #E8F4ED;
+  --color-brand-soft-yellow: #FFF1B8;
+  --color-brand-bg: #F7F8FA;
   --color-brand-surface: #FFFFFF;
-  --color-brand-text: #17231C;
-  --color-brand-muted: #66736A;
-  --color-brand-border: #E4EAE5;
-  --color-brand-error: #D92D20;
-  --color-brand-success: #087443;
+  --color-brand-text: #111827;
+  --color-brand-muted: #6B7280;
+  --color-brand-border: #E5E7EB;
+  --color-brand-error: #DC2626;
+  --color-brand-success: #1E9A5A;
 }
 
 @layer base {
   :root {
-    --primary-green: #087443;
-    --dark-green: #075B36;
-    --brand-yellow: #F5D000;
-    --soft-green: #EDF7F0;
-    --soft-yellow: #FFF9D9;
-    --main-bg: #F7F9F8;
+    /* Brand Tokens */
+    --primary-900: #004D29;
+    --primary-700: #006837;
+    --primary-500: #1E9A5A;
+    --primary-200: #A9D8BC;
+    --primary-50: #E8F4ED;
+
+    --accent-800: #7A5C00;
+    --accent-500: #FFD200;
+    --accent-100: #FFF1B8;
+
+    --gray-900: #111827;
+    --gray-700: #374151;
+    --gray-500: #6B7280;
+    --gray-200: #E5E7EB;
+    --gray-100: #F1F3F5;
+
+    --page-bg: #F7F8FA;
     --surface: #FFFFFF;
-    --main-text: #17231C;
-    --secondary-text: #66736A;
-    --border: #E4EAE5;
+
+    --success: #1E9A5A;
+    --warning: #F59E0B;
+    --danger: #DC2626;
+    --information: #2563EB;
+
+    /* Legacy fallbacks */
+    --primary-green: #006837;
+    --dark-green: #004D29;
+    --brand-yellow: #FFD200;
+    --soft-green: #E8F4ED;
+    --soft-yellow: #FFF1B8;
+    --main-bg: #F7F8FA;
+    --main-text: #111827;
+    --secondary-text: #6B7280;
+    --border: #E5E7EB;
   }
 
   * {
-    border-color: #E4EAE5;
+    border-color: #E5E7EB;
   }
 
   body {
-    background-color: #F7F9F8;
-    color: #17231C;
-    font-family: var(--font-dm-sans), 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #F7F8FA;
+    color: #111827;
+    font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     letter-spacing: -0.011em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-manrope), 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-    color: #17231C;
+    font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #111827;
     letter-spacing: -0.015em;
   }
 }
@@ -57,7 +108,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Clean, crisp enterprise scrollbar */
+/* Professional enterprise scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -66,9 +117,97 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #E5E7EB;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #087443;
+  background: #006837;
+}
+
+/* Enterprise Interactive Component Utilities */
+.btn-primary {
+  background-color: #006837;
+  color: #FFFFFF;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.btn-primary:hover {
+  background-color: #004D29;
+}
+.btn-primary:focus-visible {
+  outline: 2px solid #FFD200;
+  outline-offset: 2px;
+}
+
+.btn-secondary {
+  background-color: #FFFFFF;
+  color: #374151;
+  border: 1px solid #E5E7EB;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.btn-secondary:hover {
+  background-color: #F1F3F5;
+  color: #111827;
+}
+
+.btn-destructive {
+  background-color: #DC2626;
+  color: #FFFFFF;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.btn-destructive:hover {
+  background-color: #B91C1C;
+}
+
+.badge-approved, .badge-success {
+  background-color: #E8F4ED;
+  color: #006837;
+  border: 1px solid #A9D8BC;
+}
+
+.badge-pending, .badge-warning {
+  background-color: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #FDE68A;
+}
+
+.badge-rejected, .badge-danger {
+  background-color: #FEF2F2;
+  color: #DC2626;
+  border: 1px solid #FECACA;
+}
+
+.badge-info {
+  background-color: #EFF6FF;
+  color: #2563EB;
+  border: 1px solid #BFDBFE;
+}
+
+.badge-neutral {
+  background-color: #F1F3F5;
+  color: #374151;
+  border: 1px solid #E5E7EB;
+}
+
+.badge-accent {
+  background-color: #FFF1B8;
+  color: #7A5C00;
+  border: 1px solid rgba(255, 210, 0, 0.5);
 }

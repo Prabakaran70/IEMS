@@ -4,14 +4,18 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("--> Starting enterprise seed data deployment...");
+  console.log("=================================================");
+  console.log("--> Starting RupeeApex Enterprise Initial Setup...");
+  console.log("--> Policy: Super Admin only at startup with full read/write master permissions.");
+  console.log("=================================================");
 
-  const defaultPassword = "Password123!";
+  const defaultPassword = process.env.SUPERADMIN_PASSWORD || "Password123!";
   const passwordHash = await bcrypt.hash(defaultPassword, 10);
 
-  // 1. Create / Upsert Designations
-  console.log("Seeding designations...");
+  // 1. Ensure Baseline Designations exist
+  console.log("1. Setting up system designations...");
   const designationDefinitions: { title: string; roleLevel: RoleLevel }[] = [
+    { title: "Super Admin", roleLevel: RoleLevel.SUPER_ADMIN },
     { title: "Super Admin / HR", roleLevel: RoleLevel.SUPER_ADMIN },
     { title: "Cluster Manager", roleLevel: RoleLevel.CLUSTER_MANAGER },
     { title: "Branch Manager", roleLevel: RoleLevel.BRANCH_MANAGER },
@@ -31,212 +35,261 @@ async function main() {
     designations[des.title] = record.id;
   }
 
-  // 2. Create / Upsert Products
-  console.log("Seeding financial products...");
+  // 2. Ensure Baseline Product lines exist
+  console.log("2. Setting up product lines...");
   const productNames = ["Gold Loan", "Vehicle Loan", "Microfinance", "CASA"];
-  const products: Record<string, string> = {};
-
   for (const name of productNames) {
-    const record = await prisma.product.upsert({
+    await prisma.product.upsert({
       where: { name },
       update: {},
       create: {
         name,
-        description: `Enterprise standard line of business: ${name}`,
+        description: `Line of business: ${name}`,
       },
     });
-    products[name] = record.id;
   }
 
-  // 3. Create Super Admin User
-  console.log("Seeding Super Admin user...");
-  const superAdmin = await prisma.user.upsert({
-    where: { email: "admin@company.com" },
+  // 3. Dynamic Roles & 100% Full Master Permission Matrix
+  console.log("3. Setting up Dynamic Roles & Super Admin Master Role...");
+  const superAdminRole = await prisma.appRole.upsert({
+    where: { name: "Super Admin" },
     update: {
+      description: "Full master administrative control across entire organization (read/write)",
+      isSystem: true,
+      canViewEmployees: true,
+      canCreateEmployees: true,
+      canEditEmployees: true,
+      canDeleteEmployees: true,
+      canViewBranches: true,
+      canCreateBranches: true,
+      canEditBranches: true,
+      canDeleteBranches: true,
+      canViewAttendance: true,
+      canExportAttendance: true,
+      scopeAttendanceAll: true,
+      canViewLeaves: true,
+      canApproveLeaves: true,
+      scopeLeavesAll: true,
+      canViewOnDuty: true,
+      canApproveOnDuty: true,
+      scopeOnDutyAll: true,
+      canViewReports: true,
+      canExportReports: true,
+      canManageRoles: true,
+      canManageDepartments: true,
+      canViewAssets: true,
+      canRequestAssets: true,
+      canApproveL1Assets: true,
+      canApproveL2Assets: true,
+      canManageAssetPayments: true,
+      canManageInventory: true,
+    },
+    create: {
+      name: "Super Admin",
+      description: "Full master administrative control across entire organization (read/write)",
+      isSystem: true,
+      canViewEmployees: true,
+      canCreateEmployees: true,
+      canEditEmployees: true,
+      canDeleteEmployees: true,
+      canViewBranches: true,
+      canCreateBranches: true,
+      canEditBranches: true,
+      canDeleteBranches: true,
+      canViewAttendance: true,
+      canExportAttendance: true,
+      scopeAttendanceAll: true,
+      canViewLeaves: true,
+      canApproveLeaves: true,
+      scopeLeavesAll: true,
+      canViewOnDuty: true,
+      canApproveOnDuty: true,
+      scopeOnDutyAll: true,
+      canViewReports: true,
+      canExportReports: true,
+      canManageRoles: true,
+      canManageDepartments: true,
+      canViewAssets: true,
+      canRequestAssets: true,
+      canApproveL1Assets: true,
+      canApproveL2Assets: true,
+      canManageAssetPayments: true,
+      canManageInventory: true,
+    },
+  });
+
+  // Base roles for future delegation by Super Admin
+  await prisma.appRole.upsert({
+    where: { name: "HR Admin" },
+    update: {},
+    create: {
+      name: "HR Admin",
+      description: "Corporate HR personnel administration, leave audit & onboarding",
+      isSystem: false,
+      canViewEmployees: true,
+      canCreateEmployees: true,
+      canEditEmployees: true,
+      canDeleteEmployees: false,
+      canViewBranches: true,
+      canCreateBranches: false,
+      canEditBranches: false,
+      canDeleteBranches: false,
+      canViewAttendance: true,
+      canExportAttendance: true,
+      scopeAttendanceAll: true,
+      canViewLeaves: true,
+      canApproveLeaves: true,
+      scopeLeavesAll: true,
+      canViewOnDuty: true,
+      canApproveOnDuty: true,
+      scopeOnDutyAll: true,
+      canViewReports: true,
+      canExportReports: true,
+      canManageRoles: false,
+      canManageDepartments: true,
+      canViewAssets: true,
+      canRequestAssets: true,
+      canApproveL1Assets: false,
+      canApproveL2Assets: false,
+      canManageAssetPayments: false,
+      canManageInventory: false,
+    },
+  });
+
+  await prisma.appRole.upsert({
+    where: { name: "Department Head" },
+    update: {},
+    create: {
+      name: "Department Head",
+      description: "Supervises internal department team, reviews department leaves & attendance",
+      isSystem: false,
+      canViewEmployees: true,
+      canCreateEmployees: false,
+      canEditEmployees: false,
+      canDeleteEmployees: false,
+      canViewBranches: false,
+      canCreateBranches: false,
+      canEditBranches: false,
+      canDeleteBranches: false,
+      canViewAttendance: true,
+      canExportAttendance: false,
+      scopeAttendanceAll: false,
+      canViewLeaves: true,
+      canApproveLeaves: true,
+      scopeLeavesAll: false,
+      canViewOnDuty: true,
+      canApproveOnDuty: true,
+      scopeOnDutyAll: false,
+      canViewReports: false,
+      canExportReports: false,
+      canManageRoles: false,
+      canManageDepartments: false,
+      canViewAssets: true,
+      canRequestAssets: true,
+      canApproveL1Assets: false,
+      canApproveL2Assets: false,
+      canManageAssetPayments: false,
+      canManageInventory: false,
+    },
+  });
+
+  // 4. Default Dynamic Departments
+  console.log("4. Setting up corporate departments...");
+  const defaultDepartments = [
+    { name: "Human Resources", code: "HR", description: "Talent acquisition, personnel management & payroll compliance" },
+    { name: "Finance & Accounts", code: "FIN", description: "Corporate treasury, financial auditing & accounts" },
+    { name: "Operations & Compliance", code: "OPS", description: "Central branch oversight and compliance monitoring" },
+    { name: "Information Technology", code: "IT", description: "Systems administration, cybersecurity and tech infrastructure" },
+  ];
+
+  for (const dept of defaultDepartments) {
+    await prisma.department.upsert({
+      where: { code: dept.code },
+      update: {},
+      create: dept,
+    });
+  }
+
+  // 5. Register Head Office as Primary Corporate Location
+  console.log("5. Registering Corporate Head Office...");
+  const headOffice = await prisma.branch.upsert({
+    where: { code: "HQ-001" },
+    update: {
+      name: "Corporate Head Office",
+      isHeadOffice: true,
+    },
+    create: {
+      code: "HQ-001",
+      name: "Corporate Head Office",
+      latitude: 13.0827,
+      longitude: 80.2707,
+      geofenceRadiusMeters: 200,
+      isHeadOffice: true,
+    },
+  });
+
+  // 6. Create / Update Super Admin Account (EMP-001)
+  console.log("6. Initializing Super Admin Account (EMP-001)...");
+  const superAdminEmail = process.env.SUPERADMIN_EMAIL || "superadmin@company.com";
+  const superAdmin = await prisma.user.upsert({
+    where: { employeeId: "EMP-001" },
+    update: {
+      name: "Super Admin",
+      email: superAdminEmail,
       passwordHash,
-      designationId: designations["Super Admin / HR"],
+      phone: "+91-98765-00001",
+      designationId: designations["Super Admin"] || designations["Super Admin / HR"],
+      branchId: headOffice.id,
+      appRoleId: superAdminRole.id,
       status: UserStatus.ACTIVE,
     },
     create: {
       employeeId: "EMP-001",
-      name: "Marcus Vance",
-      email: "admin@company.com",
+      name: "Super Admin",
+      email: superAdminEmail,
       passwordHash,
-      phone: "+1-800-555-0101",
-      designationId: designations["Super Admin / HR"],
-      status: UserStatus.ACTIVE,
-    },
-  });
-  console.log(`✓ Super Admin created: ${superAdmin.email} (${superAdmin.employeeId})`);
-
-  // 4. Create Cluster Manager User
-  console.log("Seeding Cluster Manager user...");
-  const clusterManager = await prisma.user.upsert({
-    where: { email: "cm.north@company.com" },
-    update: {
-      passwordHash,
-      designationId: designations["Cluster Manager"],
-      status: UserStatus.ACTIVE,
-    },
-    create: {
-      employeeId: "EMP-002",
-      name: "Eleanor Sterling",
-      email: "cm.north@company.com",
-      passwordHash,
-      phone: "+1-800-555-0102",
-      designationId: designations["Cluster Manager"],
-      status: UserStatus.ACTIVE,
-    },
-  });
-  console.log(`✓ Cluster Manager created: ${clusterManager.email} (${clusterManager.employeeId})`);
-
-  // 5. Create Cluster & link Cluster Manager
-  console.log("Seeding North Metro Cluster...");
-  const cluster = await prisma.cluster.upsert({
-    where: { name: "North Metro Cluster" },
-    update: {
-      clusterManagerId: clusterManager.id,
-    },
-    create: {
-      name: "North Metro Cluster",
-      clusterManagerId: clusterManager.id,
-    },
-  });
-  console.log(`✓ Cluster created: ${cluster.name} [ID: ${cluster.id}]`);
-
-  // 6. Create Branches under this Cluster
-  console.log("Seeding Branches...");
-  const branch1 = await prisma.branch.upsert({
-    where: { code: "BR-001" },
-    update: {
-      name: "Branch 001 - Downtown",
-      clusterId: cluster.id,
-      latitude: 12.9716,
-      longitude: 77.5946,
-      geofenceRadiusMeters: 100,
-    },
-    create: {
-      name: "Branch 001 - Downtown",
-      code: "BR-001",
-      clusterId: cluster.id,
-      latitude: 12.9716,
-      longitude: 77.5946,
-      geofenceRadiusMeters: 100,
-    },
-  });
-
-  const branch2 = await prisma.branch.upsert({
-    where: { code: "BR-002" },
-    update: {
-      name: "Branch 002 - City West",
-      clusterId: cluster.id,
-      latitude: 12.9780,
-      longitude: 77.5700,
-      geofenceRadiusMeters: 100,
-    },
-    create: {
-      name: "Branch 002 - City West",
-      code: "BR-002",
-      clusterId: cluster.id,
-      latitude: 12.9780,
-      longitude: 77.5700,
-      geofenceRadiusMeters: 100,
-    },
-  });
-  console.log(`✓ Branches created: ${branch1.name} & ${branch2.name}`);
-
-  // 7. Assign 1 Branch Manager to "Branch 001"
-  console.log("Seeding Branch Manager for Branch 001...");
-  const branchManager = await prisma.user.upsert({
-    where: { email: "bm.downtown@company.com" },
-    update: {
-      passwordHash,
-      designationId: designations["Branch Manager"],
-      branchId: branch1.id,
-      status: UserStatus.ACTIVE,
-    },
-    create: {
-      employeeId: "EMP-003",
-      name: "David Miller",
-      email: "bm.downtown@company.com",
-      passwordHash,
-      phone: "+1-800-555-0103",
-      designationId: designations["Branch Manager"],
-      branchId: branch1.id,
+      phone: "+91-98765-00001",
+      designationId: designations["Super Admin"] || designations["Super Admin / HR"],
+      branchId: headOffice.id,
+      appRoleId: superAdminRole.id,
       status: UserStatus.ACTIVE,
     },
   });
 
-  // Link Branch Manager to Branch 001
-  await prisma.branch.update({
-    where: { id: branch1.id },
-    data: { branchManagerId: branchManager.id },
+  // 7. Ensure only Super Admin login exists at startup: transfer foreign key references to Super Admin
+  console.log("7. Ensuring only Super Admin login exists at startup...");
+  await prisma.assetAuditLog.updateMany({
+    data: { performedById: superAdmin.id },
   });
-  console.log(`✓ Branch Manager assigned: ${branchManager.email} (${branchManager.employeeId}) -> ${branch1.name}`);
+  await prisma.assetAllocation.updateMany({
+    data: { userId: superAdmin.id, allocatedById: superAdmin.id },
+  });
+  await prisma.assetTicket.updateMany({
+    data: { requesterId: superAdmin.id },
+  });
 
-  // 8. Add 3 Branch Staff in "Branch 001"
-  // 1 ABM in "Gold Loan"
-  // 1 CSO in "Vehicle Loan"
-  // 1 SO in "Microfinance"
-  console.log("Seeding Branch 001 operational staff...");
-  const staffMembers = [
-    {
-      employeeId: "EMP-004",
-      name: "Sarah Chen",
-      email: "abm.downtown@company.com",
-      designationTitle: "Assistant Branch Manager",
-      productName: "Gold Loan",
+  // Remove all other user records so ONLY Super Admin exists in the application
+  const deletedUsers = await prisma.user.deleteMany({
+    where: {
+      id: { not: superAdmin.id },
     },
-    {
-      employeeId: "EMP-005",
-      name: "James Wilson",
-      email: "cso.downtown@company.com",
-      designationTitle: "Customer Service Officer",
-      productName: "Vehicle Loan",
-    },
-    {
-      employeeId: "EMP-006",
-      name: "Priya Sharma",
-      email: "so.downtown@company.com",
-      designationTitle: "Service Officer",
-      productName: "Microfinance",
-    },
-  ];
-
-  for (const staff of staffMembers) {
-    const user = await prisma.user.upsert({
-      where: { email: staff.email },
-      update: {
-        passwordHash,
-        designationId: designations[staff.designationTitle],
-        branchId: branch1.id,
-        productId: products[staff.productName],
-        status: UserStatus.ACTIVE,
-      },
-      create: {
-        employeeId: staff.employeeId,
-        name: staff.name,
-        email: staff.email,
-        passwordHash,
-        phone: "+1-800-555-0109",
-        designationId: designations[staff.designationTitle],
-        branchId: branch1.id,
-        productId: products[staff.productName],
-        status: UserStatus.ACTIVE,
-      },
-    });
-    console.log(`✓ Branch Staff created: ${user.name} (${user.email} - ${staff.designationTitle} [${staff.productName}])`);
-  }
+  });
+  console.log(`Cleaned up ${deletedUsers.count} non-superadmin user(s).`);
 
   console.log("=================================================");
-  console.log("Enterprise Database Seeding Completed Successfully!");
-  console.log("All accounts initialized with password: Password123!");
+  console.log("✓ SUCCESS: Organization Foundation Initialized!");
+  console.log(`Login Email:       ${superAdmin.email}`);
+  console.log(`Alternative ID:    ${superAdmin.employeeId}`);
+  console.log(`Password:          ${defaultPassword}`);
+  console.log(`Role:              Super Admin (100% Read/Write Permissions Across All Modules)`);
+  console.log(`Location:          ${headOffice.name}`);
+  console.log(`Users in System:   1 (Super Admin ONLY)`);
   console.log("=================================================");
 }
 
 main()
   .catch((e) => {
-    console.error("Seed execution failed:", e);
+    console.error("Super Admin setup failed:", e);
     process.exit(1);
   })
   .finally(async () => {

@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { AttendanceStatus, AttendanceType } from "@prisma/client";
+import { AttendanceStatus, AttendanceType, RoleLevel } from "@prisma/client";
 import { calculateDistanceMeters } from "@/lib/geo";
 
 export interface AttendanceActionResponse<T = unknown> {
@@ -90,8 +90,8 @@ export async function punchInAction(
       return { success: false, error: "Employee account not found" };
     }
 
-    // Validate Branch Geofence if branch is assigned
-    if (user.branch) {
+    // Validate Branch Geofence if branch is assigned (Super Admin has global punch access)
+    if (user.branch && session.user.roleLevel !== RoleLevel.SUPER_ADMIN) {
       const distance = calculateDistanceMeters(
         latitude,
         longitude,
@@ -213,8 +213,8 @@ export async function punchOutAction(
 
     // Geofencing verification on punch-out:
     // If approved On-Duty exists: WAIVE the branch geofence validation.
-    // If NO approved On-Duty exists: STRICTLY enforce the 100m branch geofence.
-    if (!approvedOD && user.branch) {
+    // If NO approved On-Duty exists: STRICTLY enforce the branch geofence (Super Admin exempt).
+    if (!approvedOD && user.branch && session.user.roleLevel !== RoleLevel.SUPER_ADMIN) {
       const distance = calculateDistanceMeters(
         latitude,
         longitude,

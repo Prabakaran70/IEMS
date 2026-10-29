@@ -129,14 +129,14 @@ export function UnifiedInventoryClient({
     }));
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F9F8]">
+    <div className="flex flex-col min-h-screen bg-[#F7F8FA]">
       {/* 4 Main Module Tabs */}
       <AssetNavTabs lowStockCount={lowStockCount} />
 
       {/* Sub-tab Navigation Banner */}
-      <div className="bg-white border-b border-[#E4EAE5] px-4 md:px-6 py-2.5">
+      <div className="bg-white border-b border-[#E5E7EB] px-4 md:px-6 py-2.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-1.5 p-1 bg-[#F7F9F8] rounded-xl border border-[#E4EAE5]">
+          <div className="flex items-center gap-1.5 p-1 bg-[#F7F8FA] rounded-xl border border-[#E5E7EB]">
             {subTabs.map((tab) => {
               const Icon = tab.icon;
               const isSelected = activeTab === tab.id;
@@ -146,22 +146,22 @@ export function UnifiedInventoryClient({
                   onClick={() => handleTabChange(tab.id)}
                   className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     isSelected
-                      ? "bg-white text-[#087443] shadow-xs border border-[#A6F4C5]"
-                      : "text-[#66736A] hover:text-[#17231C] border border-transparent"
+                      ? "bg-white text-[#006837] shadow-xs border border-[#A9D8BC]"
+                      : "text-[#6B7280] hover:text-[#111827] border border-transparent"
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${isSelected ? "text-[#087443]" : "text-[#66736A]"}`} />
+                  <Icon className={`w-3.5 h-3.5 ${isSelected ? "text-[#006837]" : "text-[#6B7280]"}`} />
                   <span>{tab.label}</span>
                   {tab.highlightBadge ? (
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full font-bold bg-[#FEF3F2] text-[#D92D20] border border-[#FECDCA]">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
                       {tab.highlightBadge}
                     </span>
                   ) : (
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
                         isSelected
-                          ? "bg-[#EDF7F0] text-[#087443] border border-[#A6F4C5]"
-                          : "bg-[#F0F3F1] text-[#66736A]"
+                          ? "bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]"
+                          : "bg-[#F1F3F5] text-[#6B7280]"
                       }`}
                     >
                       {tab.badge}
@@ -173,7 +173,7 @@ export function UnifiedInventoryClient({
           </div>
 
           <div className="text-right hidden sm:block">
-            <span className="text-[11px] font-semibold text-[#66736A]">
+            <span className="text-[11px] font-semibold text-[#6B7280]">
               Page 3 of 4: Consumables & Stock Inventory
             </span>
           </div>

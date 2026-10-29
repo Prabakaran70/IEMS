@@ -194,9 +194,9 @@ export function CameraModal({
         aria-modal="true"
       >
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-neutral-200 bg-neutral-900 text-white flex items-center justify-between">
+        <div className="px-5 py-3.5 border-b border-[#004D29] bg-[#004D29] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <ShieldCheck className="w-4 h-4 text-[#FFD200]" />
             <h3 className="text-xs font-mono font-bold tracking-tight uppercase">
               {actionType === "PUNCH_IN" ? "Check In Verification" : "Check Out Verification"}
             </h3>
@@ -205,7 +205,7 @@ export function CameraModal({
             <button
               type="button"
               onClick={onClose}
-              className="text-neutral-400 hover:text-white p-1 rounded hover:bg-neutral-800 transition-colors"
+              className="text-white/70 hover:text-white p-1 rounded-md hover:bg-white/10 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -215,33 +215,33 @@ export function CameraModal({
         {/* Modal Body */}
         <div className="p-5 space-y-4">
           <div className="text-center">
-            <p className="text-xs font-semibold text-neutral-800">
+            <p className="text-xs font-semibold text-[#111827]">
               Identity Verification
             </p>
-            <p className="text-[11px] font-mono text-neutral-500 mt-0.5">
+            <p className="text-[11px] font-mono text-[#6B7280] mt-0.5">
               Please align your face within the frame
             </p>
           </div>
 
           {/* Camera Viewfinder / Preview Frame */}
-          <div className="relative mx-auto w-64 h-64 rounded-xl border-2 border-neutral-800 bg-neutral-950 overflow-hidden shadow-inner flex items-center justify-center">
+          <div className="relative mx-auto w-64 h-64 rounded-xl border-2 border-[#E5E7EB] bg-neutral-950 overflow-hidden shadow-inner flex items-center justify-center">
             {/* Corner guide brackets */}
-            <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-emerald-500 z-20 pointer-events-none" />
-            <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-emerald-500 z-20 pointer-events-none" />
-            <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-emerald-500 z-20 pointer-events-none" />
-            <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-emerald-500 z-20 pointer-events-none" />
+            <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-[#1E9A5A] z-20 pointer-events-none" />
+            <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-[#1E9A5A] z-20 pointer-events-none" />
+            <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-[#1E9A5A] z-20 pointer-events-none" />
+            <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-[#1E9A5A] z-20 pointer-events-none" />
 
             {/* Error State */}
             {cameraError && (
               <div className="p-4 text-center z-10 space-y-2">
-                <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
+                <AlertCircle className="w-8 h-8 text-[#DC2626] mx-auto" />
                 <p className="text-xs font-medium text-rose-300 leading-snug">
                   {cameraError}
                 </p>
                 <button
                   type="button"
                   onClick={startCamera}
-                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-xs font-mono text-neutral-200 border border-neutral-700 transition-colors"
+                  className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs font-mono text-neutral-200 border border-neutral-700 transition-colors"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Retry Access
@@ -252,7 +252,7 @@ export function CameraModal({
             {/* Initializing State */}
             {isInitializing && !cameraError && (
               <div className="flex flex-col items-center gap-2 text-neutral-400 z-10">
-                <Loader2 className="w-7 h-7 animate-spin text-emerald-500" />
+                <Loader2 className="w-7 h-7 animate-spin text-[#1E9A5A]" />
                 <span className="text-[11px] font-mono tracking-wider">
                   OPENING CAMERA...
                 </span>
@@ -282,16 +282,16 @@ export function CameraModal({
 
             {/* Live Badge overlay */}
             {!capturedImage && !cameraError && !isInitializing && (
-              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded bg-black/60 backdrop-blur-xs border border-white/20 text-emerald-400 font-mono text-[9px] flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded bg-black/60 backdrop-blur-xs border border-white/20 text-[#1E9A5A] font-mono text-[9px] flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1E9A5A] animate-pulse" />
                 LIVE CAMERA
               </div>
             )}
 
             {/* Captured Badge */}
             {capturedImage && (
-              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded bg-black/70 backdrop-blur-xs border border-emerald-500/40 text-emerald-300 font-mono text-[9px] flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded bg-black/70 backdrop-blur-xs border border-[#1E9A5A]/40 text-[#A9D8BC] font-mono text-[9px] flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3 text-[#1E9A5A]" />
                 PHOTO CAPTURED
               </div>
             )}
@@ -304,9 +304,9 @@ export function CameraModal({
                 type="button"
                 onClick={handleCapture}
                 disabled={isInitializing || !!cameraError}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
               >
-                <Camera className="w-4 h-4" />
+                <Camera className="w-4 h-4 text-[#FFD200]" />
                 Take Photo
               </button>
             ) : (
@@ -315,7 +315,7 @@ export function CameraModal({
                   type="button"
                   onClick={handleRetake}
                   disabled={isSubmitting}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-md border border-neutral-300 text-neutral-700 hover:bg-neutral-100 text-xs font-semibold transition-colors disabled:opacity-50"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F1F3F5] text-xs font-semibold transition-colors disabled:opacity-50"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Retake Photo
@@ -324,7 +324,7 @@ export function CameraModal({
                   type="button"
                   onClick={handleConfirm}
                   disabled={isSubmitting}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-md bg-emerald-700 text-white hover:bg-emerald-800 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
                 >
                   {isSubmitting ? (
                     <>
@@ -333,7 +333,7 @@ export function CameraModal({
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#FFD200]" />
                       Confirm & Submit
                     </>
                   )}

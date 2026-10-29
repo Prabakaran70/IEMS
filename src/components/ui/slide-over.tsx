@@ -43,24 +43,24 @@ export function SlideOver({
       <div className="absolute inset-0 overflow-hidden">
         {/* Backdrop */}
         <div
-          className="fixed inset-0 bg-neutral-900/35 backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 bg-neutral-900/40 backdrop-blur-2xs transition-opacity"
           onClick={onClose}
         />
 
         <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
           <div
-            className={`w-screen ${width} bg-white border-l border-neutral-200 shadow-2xl flex flex-col transform transition ease-in-out duration-200`}
+            className={`w-screen ${width} bg-white border-l border-[#E5E7EB] shadow-2xl flex flex-col transform transition ease-in-out duration-200`}
             role="dialog"
             aria-modal="true"
           >
             {/* Header */}
-            <div className="px-6 py-4.5 border-b border-neutral-200 flex items-start justify-between bg-neutral-50/70 shrink-0">
+            <div className="px-6 py-4.5 border-b border-[#E5E7EB] flex items-start justify-between bg-[#F7F8FA] shrink-0">
               <div>
-                <h3 className="text-sm font-bold text-neutral-900 uppercase tracking-tight">
+                <h3 className="text-sm font-bold text-[#111827] uppercase tracking-tight">
                   {title}
                 </h3>
                 {description && (
-                  <p className="text-xs text-neutral-500 font-mono mt-0.5">
+                  <p className="text-xs text-[#6B7280] mt-0.5">
                     {description}
                   </p>
                 )}
@@ -68,7 +68,8 @@ export function SlideOver({
               <button
                 type="button"
                 onClick={onClose}
-                className="text-neutral-400 hover:text-neutral-700 p-1 rounded-md hover:bg-neutral-200/60 transition-colors"
+                className="text-[#6B7280] hover:text-[#111827] p-1.5 rounded-lg hover:bg-[#E5E7EB]/50 transition-colors cursor-pointer"
+                aria-label="Close panel"
               >
                 <X className="w-4 h-4" />
               </button>

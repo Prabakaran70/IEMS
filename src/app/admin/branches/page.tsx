@@ -48,9 +48,11 @@ export default async function AdminBranchesPage() {
     redirect("/dashboard");
   }
 
-  const canManageBranches = userRecord?.appRole
-    ? Boolean(userRecord.appRole.canCreateBranches || userRecord.appRole.canEditBranches)
-    : userIsHR && !isSuperAdmin;
+  const canManageBranches =
+    isSuperAdmin ||
+    (userRecord?.appRole
+      ? Boolean(userRecord.appRole.canCreateBranches || userRecord.appRole.canEditBranches)
+      : userIsHR);
 
   // Cluster query scoping
   const clusterWhere =

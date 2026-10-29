@@ -25,6 +25,15 @@ export const authOptions: NextAuthOptions = {
         }
 
         const identifier = credentials.identifier.trim();
+        const lowerIdentifier = identifier.toLowerCase();
+
+        // Check if identifier is an alias for Super Admin login
+        const isSuperAdminAlias =
+          lowerIdentifier === "admin@company.com" ||
+          lowerIdentifier === "superadmin@company.com" ||
+          lowerIdentifier === "admin" ||
+          lowerIdentifier === "superadmin" ||
+          identifier.toUpperCase() === "EMP-001";
 
         // Search user by email or employee ID (case insensitive for email)
         const user = await prisma.user.findFirst({
@@ -32,6 +41,12 @@ export const authOptions: NextAuthOptions = {
             OR: [
               { email: { equals: identifier, mode: "insensitive" } },
               { employeeId: { equals: identifier } },
+              ...(isSuperAdminAlias
+                ? [
+                    { designation: { roleLevel: RoleLevel.SUPER_ADMIN } },
+                    { employeeId: "EMP-001" },
+                  ]
+                : []),
             ],
           },
           include: {
@@ -76,6 +91,43 @@ export const authOptions: NextAuthOptions = {
         const resolvedDepartmentName =
           user.department?.name ?? user.managedDepartment?.name ?? null;
 
+        // Super Admin guarantees 100% permissions across all modules
+        const effectiveAppRole =
+          user.designation.roleLevel === RoleLevel.SUPER_ADMIN
+            ? {
+                ...(user.appRole || {}),
+                id: user.appRole?.id || "super-admin-role",
+                name: "Super Admin",
+                canViewEmployees: true,
+                canCreateEmployees: true,
+                canEditEmployees: true,
+                canDeleteEmployees: true,
+                canViewBranches: true,
+                canCreateBranches: true,
+                canEditBranches: true,
+                canDeleteBranches: true,
+                canViewAttendance: true,
+                canExportAttendance: true,
+                scopeAttendanceAll: true,
+                canViewLeaves: true,
+                canApproveLeaves: true,
+                scopeLeavesAll: true,
+                canViewOnDuty: true,
+                canApproveOnDuty: true,
+                scopeOnDutyAll: true,
+                canViewReports: true,
+                canExportReports: true,
+                canManageRoles: true,
+                canManageDepartments: true,
+                canViewAssets: true,
+                canRequestAssets: true,
+                canApproveL1Assets: true,
+                canApproveL2Assets: true,
+                canManageAssetPayments: true,
+                canManageInventory: true,
+              }
+            : user.appRole || null;
+
         return {
           id: user.id,
           name: user.name,
@@ -88,7 +140,7 @@ export const authOptions: NextAuthOptions = {
           departmentId: resolvedDepartmentId,
           departmentName: resolvedDepartmentName,
           productId: user.productId,
-          appRole: user.appRole || null,
+          appRole: effectiveAppRole,
         };
       },
     }),

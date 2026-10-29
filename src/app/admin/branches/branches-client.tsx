@@ -310,7 +310,7 @@ export function BranchesClient({
             <button
               type="button"
               onClick={handleOpenAddBranch}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors focus:ring-2 focus:ring-[#FFD200]"
             >
               <Plus className="w-3.5 h-3.5" />
               Add New Branch
@@ -319,20 +319,7 @@ export function BranchesClient({
         )}
       </div>
 
-      {/* Super Admin Executive Read-Only Notice */}
-      {isSuperAdmin && (
-        <div className="p-2.5 bg-neutral-100 border border-neutral-200 rounded-md text-xs text-neutral-700 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-neutral-600" />
-            <span>
-              <strong>Executive Read-Only View</strong>: Viewing all regional clusters and physical branch geofences. Network creation, GPS coordinates, and cluster mapping are managed by Corporate HR.
-            </span>
-          </div>
-          <span className="font-mono text-[10px] uppercase font-bold text-neutral-600 bg-white px-2 py-0.5 rounded border border-neutral-200">
-            Read Only
-          </span>
-        </div>
-      )}
+
 
       {/* SECTION 1: CLUSTER MANAGEMENT OVERVIEW (TOP STRIP) */}
       <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-2.5">
@@ -352,19 +339,19 @@ export function BranchesClient({
           {/* "All Clusters" chip */}
           <div
             onClick={() => handleClusterFilterChange("ALL")}
-            className={`p-2.5 rounded border cursor-pointer transition-all ${
+            className={`p-2.5 rounded-lg border cursor-pointer transition-all ${
               selectedClusterFilter === "ALL"
-                ? "bg-neutral-900 text-white border-neutral-900 shadow-xs"
-                : "bg-neutral-50/60 hover:bg-neutral-100 text-neutral-800 border-neutral-200"
+                ? "bg-[#006837] text-white border-[#006837] shadow-sm"
+                : "bg-[#F7F8FA] hover:bg-[#E8F4ED]/40 text-[#111827] border-[#E5E7EB]"
             }`}
           >
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-semibold truncate">All Network Clusters</span>
               <span
-                className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
                   selectedClusterFilter === "ALL"
-                    ? "bg-neutral-800 text-white"
-                    : "bg-neutral-200/70 text-neutral-700"
+                    ? "bg-[#004D29] text-white"
+                    : "bg-[#E5E7EB] text-[#374151]"
                 }`}
               >
                 {branches.length} Branches
@@ -372,7 +359,7 @@ export function BranchesClient({
             </div>
             <p
               className={`text-[11px] font-mono truncate ${
-                selectedClusterFilter === "ALL" ? "text-neutral-300" : "text-neutral-500"
+                selectedClusterFilter === "ALL" ? "text-[#E8F4ED]" : "text-[#6B7280]"
               }`}
             >
               Enterprise Whole Network
@@ -386,10 +373,10 @@ export function BranchesClient({
               <div
                 key={cluster.id}
                 onClick={() => handleClusterFilterChange(cluster.id)}
-                className={`p-2.5 rounded border cursor-pointer transition-all ${
+                className={`p-2.5 rounded-lg border cursor-pointer transition-all ${
                   isSelected
-                    ? "bg-neutral-900 text-white border-neutral-900 shadow-xs"
-                    : "bg-neutral-50/60 hover:bg-neutral-100 text-neutral-800 border-neutral-200"
+                    ? "bg-[#006837] text-white border-[#006837] shadow-sm"
+                    : "bg-[#F7F8FA] hover:bg-[#E8F4ED]/40 text-[#111827] border-[#E5E7EB]"
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -397,10 +384,10 @@ export function BranchesClient({
                     {cluster.name}
                   </span>
                   <span
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
                       isSelected
-                        ? "bg-neutral-800 text-white"
-                        : "bg-neutral-200/70 text-neutral-700"
+                        ? "bg-[#004D29] text-white"
+                        : "bg-[#E5E7EB] text-[#374151]"
                     }`}
                   >
                     {cluster._count.branches} Branches
@@ -408,21 +395,21 @@ export function BranchesClient({
                 </div>
                 <div className="flex items-center gap-1 text-[11px] font-mono truncate">
                   <span
-                    className={isSelected ? "text-neutral-400" : "text-neutral-500"}
+                    className={isSelected ? "text-[#A9D8BC]" : "text-[#6B7280]"}
                   >
                     Lead:
                   </span>
                   {cluster.clusterManager ? (
                     <span
                       className={`truncate font-medium ${
-                        isSelected ? "text-neutral-100" : "text-neutral-900"
+                        isSelected ? "text-white" : "text-[#111827]"
                       }`}
                       title={`${cluster.clusterManager.name} (${cluster.clusterManager.employeeId})`}
                     >
                       {cluster.clusterManager.name}
                     </span>
                   ) : (
-                    <span className="text-amber-600 bg-amber-50 px-1 rounded text-[10px] border border-amber-200">
+                    <span className="text-amber-700 bg-amber-50 px-1 rounded text-[10px] border border-amber-200">
                       Unassigned
                     </span>
                   )}
@@ -474,11 +461,11 @@ export function BranchesClient({
       </div>
 
       {/* SECTION 2: HIGH-DENSITY BRANCH MANAGEMENT TABLE */}
-      <div className="bg-white border border-neutral-200 rounded-md overflow-hidden">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-neutral-200 bg-neutral-50/50 text-[11px] font-mono font-medium text-neutral-600 uppercase tracking-wider h-9">
+              <tr className="border-b border-[#E5E7EB] bg-[#F1F3F5] text-[11px] font-mono font-medium text-[#374151] uppercase tracking-wider h-9">
                 <th className="px-4 py-2 font-medium">Branch Code</th>
                 <th className="px-4 py-2 font-medium">Branch Name</th>
                 <th className="px-4 py-2 font-medium">Cluster</th>
@@ -489,12 +476,12 @@ export function BranchesClient({
                 <th className="px-4 py-2 font-medium text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200 text-xs">
+            <tbody className="divide-y divide-[#E5E7EB] text-xs">
               {filteredBranches.length === 0 ? (
                 <tr>
                   <td
                     colSpan={8}
-                    className="px-4 py-10 text-center text-xs text-neutral-500 font-mono"
+                    className="px-4 py-10 text-center text-xs text-[#6B7280] font-mono"
                   >
                     No branches matched the selected cluster and search filter.
                   </td>
@@ -503,27 +490,27 @@ export function BranchesClient({
                 filteredBranches.map((branch) => (
                   <tr
                     key={branch.id}
-                    className="hover:bg-neutral-50/80 transition-colors h-9"
+                    className="hover:bg-[#E8F4ED]/20 transition-colors h-9"
                   >
-                    <td className="px-4 py-1.5 font-mono font-bold text-neutral-900">
+                    <td className="px-4 py-1.5 font-mono font-bold text-[#111827]">
                       {branch.code}
                     </td>
-                    <td className="px-4 py-1.5 font-medium text-neutral-900">
+                    <td className="px-4 py-1.5 font-medium text-[#111827]">
                       <div className="flex items-center gap-1.5">
                         <Building2 className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
                         <span className="truncate">{branch.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-1.5 text-neutral-600 font-medium">
+                    <td className="px-4 py-1.5 text-[#374151] font-medium">
                       {branch.cluster?.name || "Independent"}
                     </td>
                     <td className="px-4 py-1.5">
                       {branch.branchManager ? (
                         <div className="flex items-center gap-1.5">
-                          <span className="font-medium text-neutral-900">
+                          <span className="font-medium text-[#111827]">
                             {branch.branchManager.name}
                           </span>
-                          <span className="text-[10px] font-mono text-neutral-500">
+                          <span className="text-[10px] font-mono text-[#6B7280]">
                             ({branch.branchManager.employeeId})
                           </span>
                         </div>
@@ -534,15 +521,15 @@ export function BranchesClient({
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-1.5 font-mono text-neutral-600 text-[11px]">
+                    <td className="px-4 py-1.5 font-mono text-[#6B7280] text-[11px]">
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-neutral-400" />
                         {branch.latitude.toFixed(4)}, {branch.longitude.toFixed(4)}
                       </span>
                     </td>
                     <td className="px-4 py-1.5 text-center font-mono">
-                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium border bg-emerald-50 text-emerald-800 border-emerald-200">
-                        <Compass className="w-3 h-3 text-emerald-600" />
+                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium border bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]">
+                        <Compass className="w-3 h-3 text-[#006837]" />
                         {branch.geofenceRadiusMeters}m
                       </span>
                     </td>
@@ -658,7 +645,7 @@ export function BranchesClient({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors focus:ring-2 focus:ring-[#FFD200] disabled:opacity-50"
             >
               {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Create Cluster
@@ -882,7 +869,7 @@ export function BranchesClient({
                     geofenceRadiusMeters: parseInt(e.target.value, 10),
                   })
                 }
-                className="w-full h-1.5 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-neutral-900"
+                className="w-full h-1.5 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-[#006837]"
               />
               <div className="flex justify-between text-[10px] font-mono text-neutral-400 mt-0.5">
                 <span>50m (Strict)</span>
@@ -909,7 +896,7 @@ export function BranchesClient({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors focus:ring-2 focus:ring-[#FFD200] disabled:opacity-50"
             >
               {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {editingBranch ? "Update Branch" : "Deploy Branch"}

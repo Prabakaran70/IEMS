@@ -162,7 +162,7 @@ export function ClusterApprovalsStrip({
                   type="button"
                   onClick={() => handleRejectLeave(leave.id)}
                   disabled={processingId === leave.id}
-                  className="px-2.5 py-1 text-xs font-semibold text-[#D92D20] hover:bg-[#FEF3F2] rounded-md border border-[#FECDCA] transition-colors"
+                  className="px-2.5 py-1 text-xs font-semibold text-[#DC2626] hover:bg-rose-50 rounded-md border border-rose-200 transition-colors"
                 >
                   Reject
                 </button>
@@ -170,7 +170,7 @@ export function ClusterApprovalsStrip({
                   type="button"
                   onClick={() => handleApproveLeave(leave.id)}
                   disabled={processingId === leave.id}
-                  className="px-3 py-1 text-xs font-semibold text-white bg-[#087443] hover:bg-[#075B36] rounded-md transition-colors shadow-2xs"
+                  className="px-3 py-1 text-xs font-semibold text-white bg-[#006837] hover:bg-[#004D29] rounded-md transition-colors shadow-2xs focus:ring-2 focus:ring-[#FFD200]"
                 >
                   Approve
                 </button>
@@ -209,7 +209,7 @@ export function ClusterApprovalsStrip({
                 type="button"
                 onClick={() => handleRejectOD(od.id)}
                 disabled={processingId === od.id}
-                className="px-2.5 py-1 text-xs font-semibold text-[#D92D20] hover:bg-[#FEF3F2] rounded-md border border-[#FECDCA] transition-colors"
+                className="px-2.5 py-1 text-xs font-semibold text-[#DC2626] hover:bg-rose-50 rounded-md border border-rose-200 transition-colors"
               >
                 Reject
               </button>
@@ -217,7 +217,7 @@ export function ClusterApprovalsStrip({
                 type="button"
                 onClick={() => handleApproveOD(od.id)}
                 disabled={processingId === od.id}
-                className="px-3 py-1 text-xs font-semibold text-white bg-[#087443] hover:bg-[#075B36] rounded-md transition-colors shadow-2xs"
+                className="px-3 py-1 text-xs font-semibold text-white bg-[#006837] hover:bg-[#004D29] rounded-md transition-colors shadow-2xs focus:ring-2 focus:ring-[#FFD200]"
               >
                 Approve
               </button>

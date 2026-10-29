@@ -151,12 +151,12 @@ export function ReportsClient({
             type="button"
             onClick={handleExportCsv}
             disabled={isExporting}
-            className="flex items-center gap-2 px-3.5 py-2 bg-[#087443] hover:bg-[#075B36] disabled:bg-neutral-400 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer focus:ring-2 focus:ring-[#F5D000]"
+            className="flex items-center gap-2 px-3.5 py-2 bg-[#006837] hover:bg-[#004D29] disabled:bg-neutral-400 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer focus:ring-2 focus:ring-[#FFD200]"
           >
             {isExporting ? (
-              <RefreshCw className="w-4 h-4 animate-spin text-[#F5D000]" />
+              <RefreshCw className="w-4 h-4 animate-spin text-[#FFD200]" />
             ) : (
-              <Download className="w-4 h-4 text-[#F5D000]" />
+              <Download className="w-4 h-4 text-[#FFD200]" />
             )}
             <span>Export CSV</span>
           </button>

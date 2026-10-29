@@ -81,10 +81,10 @@ const leaveTypeBadges: Record<string, string> = {
 };
 
 const statusBadgeStyles: Record<LeaveStatus, string> = {
-  [LeaveStatus.PENDING]: "bg-amber-50 text-amber-700 border-amber-200",
-  [LeaveStatus.APPROVED]: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  [LeaveStatus.REJECTED]: "bg-rose-50 text-rose-700 border-rose-200",
-  [LeaveStatus.CANCELLED]: "bg-neutral-100 text-neutral-600 border-neutral-200",
+  [LeaveStatus.PENDING]: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
+  [LeaveStatus.APPROVED]: "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]",
+  [LeaveStatus.REJECTED]: "bg-[#FEF2F2] text-[#DC2626] border-[#FCA5A5]",
+  [LeaveStatus.CANCELLED]: "bg-[#F1F3F5] text-[#6B7280] border-[#E5E7EB]",
 };
 
 export function LeavesClient({
@@ -203,12 +203,12 @@ export function LeavesClient({
   return (
     <div className="space-y-4 max-w-5xl mx-auto">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-neutral-200 gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E5E7EB] gap-3">
         <div>
-          <h1 className="text-base font-bold text-neutral-900 font-sans tracking-tight">
+          <h1 className="text-base font-bold text-[#111827] font-sans tracking-tight">
             Leave Requests & Absence Management
           </h1>
-          <p className="text-xs text-neutral-500 font-mono mt-0.5">
+          <p className="text-xs text-[#6B7280] font-mono mt-0.5">
             Dynamic hierarchical routing &bull; Automated manager absence escalation &bull; Product capacity safeguards
           </p>
         </div>
@@ -217,12 +217,12 @@ export function LeavesClient({
           {(isManagerOrAdmin || pendingApprovalsCount > 0) && (
             <Link
               href="/leaves/approvals"
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold shadow-xs transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F3F5] text-[#374151] text-xs font-semibold shadow-2xs transition-colors"
             >
-              <CheckSquare className="w-3.5 h-3.5 text-neutral-600" />
+              <CheckSquare className="w-3.5 h-3.5 text-[#006837]" />
               <span>Leave Approvals Queue</span>
               {pendingApprovalsCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-500 text-white font-mono text-[10px]">
+                <span className="px-1.5 py-0.2 rounded-full bg-[#F59E0B] text-white font-mono text-[10px] font-bold">
                   {pendingApprovalsCount}
                 </span>
               )}
@@ -235,9 +235,9 @@ export function LeavesClient({
               setFieldErrors({});
               setIsApplyModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#087443] text-white hover:bg-[#075B36] text-xs font-semibold shadow-xs transition-colors focus:ring-2 focus:ring-[#F5D000]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-2xs transition-colors focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 text-[#FFD200]" />
             Apply Leave
           </button>
         </div>
@@ -246,87 +246,87 @@ export function LeavesClient({
       {/* 1. LEAVE BALANCE CARDS (TOP STRIP) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {/* Casual Leave */}
-        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-2xs space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-neutral-500 font-bold">
+            <span className="text-[10px] font-mono uppercase text-[#6B7280] font-bold">
               Casual Leave (CL)
             </span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">
               {balances.casual.used} used
             </span>
           </div>
-          <div className="text-2xl font-bold font-mono text-neutral-900">
+          <div className="text-2xl font-bold font-mono text-[#111827]">
             {balances.casual.remaining}
-            <span className="text-xs text-neutral-400 font-normal ml-1">/ {balances.casual.total}</span>
+            <span className="text-xs text-[#9CA3AF] font-normal ml-1">/ {balances.casual.total}</span>
           </div>
-          <p className="text-[10px] text-neutral-400 font-mono">Available days</p>
+          <p className="text-[10px] text-[#6B7280] font-mono">Available days</p>
         </div>
 
         {/* Sick Leave */}
-        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-2xs space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-neutral-500 font-bold">
+            <span className="text-[10px] font-mono uppercase text-[#6B7280] font-bold">
               Sick Leave (SL)
             </span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-rose-50 text-rose-700 border border-rose-200">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#DC2626] border border-[#FCA5A5]">
               {balances.sick.used} used
             </span>
           </div>
-          <div className="text-2xl font-bold font-mono text-neutral-900">
+          <div className="text-2xl font-bold font-mono text-[#111827]">
             {balances.sick.remaining}
-            <span className="text-xs text-neutral-400 font-normal ml-1">/ {balances.sick.total}</span>
+            <span className="text-xs text-[#9CA3AF] font-normal ml-1">/ {balances.sick.total}</span>
           </div>
-          <p className="text-[10px] text-neutral-400 font-mono">Available days</p>
+          <p className="text-[10px] text-[#6B7280] font-mono">Available days</p>
         </div>
 
         {/* Earned Leave */}
-        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-2xs space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-neutral-500 font-bold">
+            <span className="text-[10px] font-mono uppercase text-[#6B7280] font-bold">
               Earned Leave (EL)
             </span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
               {balances.earned.used} used
             </span>
           </div>
-          <div className="text-2xl font-bold font-mono text-neutral-900">
+          <div className="text-2xl font-bold font-mono text-[#111827]">
             {balances.earned.remaining}
-            <span className="text-xs text-neutral-400 font-normal ml-1">/ {balances.earned.total}</span>
+            <span className="text-xs text-[#9CA3AF] font-normal ml-1">/ {balances.earned.total}</span>
           </div>
-          <p className="text-[10px] text-neutral-400 font-mono">Accrued balance</p>
+          <p className="text-[10px] text-[#6B7280] font-mono">Accrued balance</p>
         </div>
 
         {/* Short Permission */}
-        <div className="bg-white border border-neutral-200 rounded-md p-3.5 space-y-1">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-2xs space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-neutral-500 font-bold">
+            <span className="text-[10px] font-mono uppercase text-[#6B7280] font-bold">
               Short Permission
             </span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-purple-50 text-purple-700 border border-purple-200">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#FAF5FF] text-[#7E22CE] border border-[#E9D5FF]">
               {balances.shortPermission.used} used
             </span>
           </div>
-          <div className="text-2xl font-bold font-mono text-neutral-900">
+          <div className="text-2xl font-bold font-mono text-[#111827]">
             {balances.shortPermission.remaining}
-            <span className="text-xs text-neutral-400 font-normal ml-1">/ {balances.shortPermission.total}</span>
+            <span className="text-xs text-[#9CA3AF] font-normal ml-1">/ {balances.shortPermission.total}</span>
           </div>
-          <p className="text-[10px] text-neutral-400 font-mono">Monthly allowance</p>
+          <p className="text-[10px] text-[#6B7280] font-mono">Monthly allowance</p>
         </div>
       </div>
 
       {/* Dynamic Approver Routing Hint Strip */}
-      <div className="bg-white border border-neutral-200 rounded-md p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
+      <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
         <div className="flex items-center gap-2">
-          <UserCheck className="w-4 h-4 text-neutral-600 shrink-0" />
-          <span className="text-neutral-500">Designated Hierarchy Approver:</span>
-          <span className="font-bold text-neutral-900">
+          <UserCheck className="w-4 h-4 text-[#006837] shrink-0" />
+          <span className="text-[#6B7280]">Designated Hierarchy Approver:</span>
+          <span className="font-bold text-[#111827]">
             {approverPreview.approverRole}: {approverPreview.approverName}
           </span>
         </div>
 
         {approverPreview.isEscalated && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-medium">
-            <AlertTriangle className="w-3 h-3 text-amber-600" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] text-[11px] font-medium">
+            <AlertTriangle className="w-3 h-3 text-[#F59E0B]" />
             {approverPreview.escalationReason || "Manager absent: Escalate to Cluster Manager"}
           </span>
         )}
@@ -336,36 +336,36 @@ export function LeavesClient({
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-neutral-600" />
-            <h2 className="text-xs font-bold text-neutral-900 uppercase font-mono tracking-tight">
+            <Calendar className="w-4 h-4 text-[#006837]" />
+            <h2 className="text-xs font-bold text-[#111827] uppercase font-mono tracking-tight">
               Personal Leave Applications ({leaveHistory.length})
             </h2>
           </div>
-          <span className="text-[11px] font-mono text-neutral-500">
+          <span className="text-[11px] font-mono text-[#6B7280]">
             Pending requests can be withdrawn
           </span>
         </div>
 
-        <div className="bg-white border border-neutral-200 rounded-md overflow-hidden">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-neutral-200 bg-neutral-50/50 text-[11px] font-mono font-medium text-neutral-600 uppercase tracking-wider h-9">
-                  <th className="px-4 py-2 font-medium">Category</th>
-                  <th className="px-4 py-2 font-medium">Date Range</th>
-                  <th className="px-4 py-2 font-medium text-center">Days</th>
-                  <th className="px-4 py-2 font-medium">Reason</th>
-                  <th className="px-4 py-2 font-medium">Assigned Approver</th>
-                  <th className="px-4 py-2 font-medium">Status</th>
-                  <th className="px-4 py-2 font-medium text-right">Actions</th>
+                <tr className="border-b border-[#E5E7EB] bg-[#F1F3F5] text-[11px] font-mono font-semibold text-[#374151] uppercase tracking-wider h-9">
+                  <th className="px-4 py-2">Category</th>
+                  <th className="px-4 py-2">Date Range</th>
+                  <th className="px-4 py-2 text-center">Days</th>
+                  <th className="px-4 py-2">Reason</th>
+                  <th className="px-4 py-2">Assigned Approver</th>
+                  <th className="px-4 py-2">Status</th>
+                  <th className="px-4 py-2 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-200 text-xs">
+              <tbody className="divide-y divide-[#E5E7EB] text-xs">
                 {leaveHistory.length === 0 ? (
                   <tr>
                     <td
                       colSpan={7}
-                      className="px-4 py-8 text-center text-xs text-neutral-500 font-mono"
+                      className="px-4 py-8 text-center text-xs text-[#6B7280] font-mono"
                     >
                       No historical leave applications found.
                     </td>
@@ -379,7 +379,7 @@ export function LeavesClient({
                     return (
                       <tr
                         key={item.id}
-                        className="hover:bg-neutral-50/80 transition-colors h-9"
+                        className="hover:bg-[#E8F4ED]/20 transition-colors h-9"
                       >
                         <td className="px-4 py-1.5 whitespace-nowrap">
                           <span
@@ -390,18 +390,18 @@ export function LeavesClient({
                             {item.leaveType}
                           </span>
                         </td>
-                        <td className="px-4 py-1.5 font-mono text-[11px] text-neutral-800 whitespace-nowrap">
+                        <td className="px-4 py-1.5 font-mono text-[11px] text-[#111827] whitespace-nowrap">
                           {formatDate(item.startDate)} &ndash; {formatDate(item.endDate)}
                         </td>
-                        <td className="px-4 py-1.5 text-center font-mono text-[11px] text-neutral-700 whitespace-nowrap">
-                          <span className="px-1.5 py-0.2 rounded bg-neutral-100 border border-neutral-200">
+                        <td className="px-4 py-1.5 text-center font-mono text-[11px] text-[#374151] whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded bg-[#F1F3F5] border border-[#E5E7EB]">
                             {days} {days === 1 ? "day" : "days"}
                           </span>
                         </td>
-                        <td className="px-4 py-1.5 text-neutral-700 max-w-xs truncate" title={item.reason}>
+                        <td className="px-4 py-1.5 text-[#374151] max-w-xs truncate" title={item.reason}>
                           {item.reason}
                         </td>
-                        <td className="px-4 py-1.5 font-mono text-[11px] text-neutral-600 whitespace-nowrap">
+                        <td className="px-4 py-1.5 font-mono text-[11px] text-[#4B5563] whitespace-nowrap">
                           {item.currentApprover.name}
                         </td>
                         <td className="px-4 py-1.5 whitespace-nowrap">
@@ -419,12 +419,12 @@ export function LeavesClient({
                               type="button"
                               onClick={() => handleCancelLeave(item.id)}
                               disabled={isPending}
-                              className="text-[11px] font-mono text-rose-600 hover:text-rose-800 font-semibold px-2 py-0.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 transition-colors disabled:opacity-50"
+                              className="text-[11px] font-mono text-[#DC2626] hover:text-[#991B1B] font-semibold px-2 py-0.5 rounded border border-[#FCA5A5] bg-[#FEF2F2] hover:bg-[#FEE2E2] transition-colors disabled:opacity-50"
                             >
                               Withdraw
                             </button>
                           ) : (
-                            <span className="text-neutral-400 font-mono text-[11px]">&mdash;</span>
+                            <span className="text-[#9CA3AF] font-mono text-[11px]">&mdash;</span>
                           )}
                         </td>
                       </tr>
@@ -435,7 +435,7 @@ export function LeavesClient({
             </table>
           </div>
 
-          <div className="px-4 py-2 border-t border-neutral-200 bg-neutral-50/50 flex items-center justify-between text-[11px] font-mono text-neutral-500">
+          <div className="px-4 py-2.5 border-t border-[#E5E7EB] bg-[#F7F8FA] flex items-center justify-between text-[11px] font-mono text-[#6B7280]">
             <span>Quota Cycle: Calendar Year &bull; Statutory Graded Balances</span>
             <span>Multi-tier Escrow Protected</span>
           </div>
@@ -614,27 +614,27 @@ export function LeavesClient({
             </div>
 
             {/* Selected Approver Info Banner */}
-            <div className="text-[11px] font-mono text-neutral-600 bg-white p-2 rounded border border-neutral-200/80 flex items-center justify-between">
+            <div className="text-[11px] font-mono text-[#4B5563] bg-white p-2.5 rounded-lg border border-[#E5E7EB] flex items-center justify-between">
               <span>Selected Approver:</span>
-              <span className="font-semibold text-emerald-800">
+              <span className="font-semibold text-[#006837]">
                 {currentSelectedApprover?.name || "Auto System Default"} &ndash;{" "}
                 {currentSelectedApprover?.designationTitle || "Reporting Manager"}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">
+          <div className="flex items-center justify-end gap-2 pt-4 border-t border-[#E5E7EB]">
             <button
               type="button"
               onClick={() => setIsApplyModalOpen(false)}
-              className="px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-medium"
+              className="px-3.5 py-1.5 rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F1F3F5] text-xs font-medium transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#087443] text-white hover:bg-[#075B36] text-xs font-semibold shadow-xs disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs disabled:opacity-50 transition-colors focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
             >
               {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Submit Leave Application
