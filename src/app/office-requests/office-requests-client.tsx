@@ -772,7 +772,7 @@ export function OfficeRequestsClient({
           </button>
 
           {/* New Requisition Button */}
-          {(canRaise || currentUser.roleLevel === RoleLevel.SUPER_ADMIN) && (
+          {(currentUser.roleLevel === RoleLevel.SUPER_ADMIN || canRaise) && (
             <button
               type="button"
               onClick={() => {

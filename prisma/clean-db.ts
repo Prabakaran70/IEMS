@@ -10,14 +10,33 @@ async function main() {
   // Use raw TRUNCATE CASCADE for PostgreSQL to clean all tables regardless of foreign key cycles
   await prisma.$executeRawUnsafe(`
     TRUNCATE TABLE 
-      "attendances", 
-      "on_duty_requests", 
-      "leave_requests", 
-      "users", 
-      "branches", 
-      "clusters", 
-      "products", 
-      "designations" 
+      "attendances",
+      "on_duty_requests",
+      "leave_requests",
+      "office_request_notifications",
+      "office_request_histories",
+      "office_requests",
+      "asset_audit_logs",
+      "stock_alerts",
+      "asset_maintenances",
+      "stock_assignments",
+      "stock_movements",
+      "stock_receipt_lines",
+      "stock_receipts",
+      "stock_items",
+      "asset_allocations",
+      "asset_movements",
+      "asset_tickets",
+      "assets",
+      "users",
+      "designations",
+      "app_roles",
+      "departments",
+      "products",
+      "branches",
+      "clusters",
+      "leave_type_settings",
+      "system_settings"
     CASCADE;
   `);
 

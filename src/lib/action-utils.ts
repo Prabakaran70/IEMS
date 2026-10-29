@@ -42,7 +42,7 @@ export async function requireHRManagementSession(requiredPermission?: HRActionPe
     throw new Error("Unauthorized: Authentication required");
   }
 
-  // Super Admin has full master administrative access across the entire application (read/write)
+  // Super Admin has master authority with unrestricted create, edit, delete privileges
   if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
     return session.user;
   }

@@ -408,7 +408,6 @@ export function isRouteAllowed(user?: SessionUserInfo | null, pathname?: string 
  */
 export function canRaiseOfficeRequest(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  // Super Admin has full write access to initiate requisitions
   if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   if (
     user.roleLevel === RoleLevel.CLUSTER_MANAGER ||
@@ -432,7 +431,6 @@ export function canRaiseOfficeRequest(user?: SessionUserInfo | null): boolean {
  */
 export function isAdminManager(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  // Super Admin has full operational authority to perform sourcing/proposals
   if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   const designation = (user.designationTitle || "").toLowerCase();
   const appRole = (user.appRoleName || "").toLowerCase();
@@ -451,7 +449,6 @@ export function isAdminManager(user?: SessionUserInfo | null): boolean {
  */
 export function isAccountsAdmin(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
-  // Super Admin has full authority to sanction budgets and verify stock
   if (user.roleLevel === RoleLevel.SUPER_ADMIN) return true;
   const designation = (user.designationTitle || "").toLowerCase();
   const appRole = (user.appRoleName || "").toLowerCase();
@@ -502,7 +499,7 @@ export function isHRTeam(user?: SessionUserInfo | null): boolean {
 
 /**
  * Checks whether user has permission to create, edit, or delete HR masters and employee records.
- * Super Admin has full master administrative access across the entire application (read/write).
+ * Super Admin has universal full privileges.
  */
 export function canManageHRMasters(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
