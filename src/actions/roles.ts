@@ -327,10 +327,10 @@ export async function deleteRoleAction(id: string): Promise<ActionResponse> {
       return { success: false, error: "Role not found" };
     }
 
-    if (role.isSystem) {
+    if (role.isSystem || role.name.toLowerCase() === "super admin") {
       return {
         success: false,
-        error: `System role "${role.name}" is protected and cannot be deleted.`,
+        error: `System role "${role.name}" is protected and cannot be deactivated or deleted.`,
       };
     }
 

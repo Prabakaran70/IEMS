@@ -54,6 +54,7 @@ interface StockAlertRecord {
   } | null;
 }
 
+
 interface Props {
   initialAlerts: StockAlertRecord[];
   user: {

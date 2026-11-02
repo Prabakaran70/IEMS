@@ -215,6 +215,31 @@ export async function createEmployeeAction(
       };
     }
 
+    // Security Safeguard: Prevent creating Super Admin accounts through standard employee onboarding
+    if (designation.roleLevel === RoleLevel.SUPER_ADMIN) {
+      return {
+        success: false,
+        error: "Security Policy: Super Admin accounts cannot be created through employee onboarding. Use initial setup or Super Admin Management.",
+        fieldErrors: {
+          designationId: "Super Admin authority cannot be assigned via standard onboarding",
+        },
+      };
+    }
+
+    // Prevent assigning the system Super Admin AppRole
+    if (appRoleId) {
+      const targetRole = await prisma.appRole.findUnique({ where: { id: appRoleId } });
+      if (targetRole && (targetRole.name.toLowerCase() === "super admin" || targetRole.isSystem)) {
+        return {
+          success: false,
+          error: "Security Policy: The master Super Admin role cannot be assigned through standard employee onboarding.",
+          fieldErrors: {
+            appRoleId: "Super Admin role is reserved for enterprise governance",
+          },
+        };
+      }
+    }
+
     // Validate Branch or Cluster requirement based on roleLevel
     // If assigned to Head Office or Corporate Department, branch assignment is optional
     if (
@@ -443,6 +468,17 @@ export async function updateEmployeeAction(
       return { success: false, error: "Employee record not found" };
     }
 
+    if (
+      existingUser.isPrimarySuperAdmin ||
+      existingUser.designation.roleLevel === RoleLevel.SUPER_ADMIN
+    ) {
+      return {
+        success: false,
+        error:
+          "Super Admin accounts cannot be edited through employee management. Use the dedicated Super Admin Management workflow.",
+      };
+    }
+
     // Check unique email if changed
     const emailConflict = await prisma.user.findFirst({
       where: {
@@ -468,6 +504,32 @@ export async function updateEmployeeAction(
         error: "Designation not found",
         fieldErrors: { designationId: "Invalid designation" },
       };
+    }
+
+    if (designation.roleLevel === RoleLevel.SUPER_ADMIN) {
+      return {
+        success: false,
+        error:
+          "Super Admin authority cannot be granted through employee editing. Use the dedicated Super Admin Management workflow.",
+        fieldErrors: {
+          designationId: "Super Admin authority is reserved",
+        },
+      };
+    }
+
+    if (appRoleId) {
+      const targetRole = await prisma.appRole.findUnique({
+        where: { id: appRoleId },
+        select: { name: true, isSystem: true },
+      });
+      if (targetRole?.name.toLowerCase() === "super admin" || targetRole?.isSystem) {
+        return {
+          success: false,
+          error:
+            "System Super Admin authority cannot be assigned through employee editing.",
+          fieldErrors: { appRoleId: "Super Admin role is reserved" },
+        };
+      }
     }
 
     const isBranchRole =
@@ -575,9 +637,24 @@ export async function toggleEmployeeStatusAction(
 
     const user = await prisma.user.findUnique({
       where: { id },
+      include: { designation: true },
     });
     if (!user) {
       return { success: false, error: "Employee not found" };
+    }
+
+    if (user.isPrimarySuperAdmin) {
+      return {
+        success: false,
+        error: "Security Policy Violation: The Primary Super Admin account cannot be deactivated.",
+      };
+    }
+
+    if (user.designation?.roleLevel === RoleLevel.SUPER_ADMIN) {
+      return {
+        success: false,
+        error: "Security Policy Violation: Super Admin accounts must be managed through Settings → Super Admin Management.",
+      };
     }
 
     const updated = await prisma.user.update({

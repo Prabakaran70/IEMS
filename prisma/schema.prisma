@@ -320,6 +320,10 @@ model User {
   reportedMaintenances      AssetMaintenance[]          @relation("ReportedByMaintenance")
   assetAuditLogs            AssetAuditLog[]             @relation("UserAssetAuditLogs")
 
+  isPrimarySuperAdmin       Boolean                     @default(false)
+  sentSuperAdminInvitations SuperAdminInvitation[]       @relation("InvitedSuperAdmins")
+  acceptedSuperAdminInvitations SuperAdminInvitation[]   @relation("AcceptedSuperAdmins")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -937,5 +941,75 @@ model AssetAuditLog {
   @@index([performedById])
   @@index([createdAt])
   @@map("asset_audit_logs")
+}
+
+// -------------------------------------------------------------
+// STANDALONE ENTERPRISE INITIALIZATION & SUPER ADMIN PROVISIONING
+// -------------------------------------------------------------
+
+model Company {
+  id                  String    @id @default(uuid())
+  name                String    @default("RupeeApex")
+  code                String    @unique @default("RUPEEAPEX")
+  isInitialized       Boolean   @default(false)
+  initializedAt       DateTime?
+  primarySuperAdminId String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@map("company")
+}
+
+model SuperAdminInvitation {
+  id           String    @id @default(uuid())
+  email        String
+  name         String
+  tokenHash    String    @unique
+  status       String    @default("PENDING") // PENDING, ACCEPTED, EXPIRED, REVOKED
+  expiresAt    DateTime
+  invitedById  String
+  invitedBy    User      @relation("InvitedSuperAdmins", fields: [invitedById], references: [id])
+  acceptedAt   DateTime?
+  acceptedById String?
+  acceptedBy   User?     @relation("AcceptedSuperAdmins", fields: [acceptedById], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([email])
+  @@index([status])
+  @@map("super_admin_invitations")
+}
+
+model EmailVerificationToken {
+  id         String    @id @default(uuid())
+  email      String
+  tokenHash  String    @unique
+  code       String
+  type       String    @default("SETUP_PRIMARY_SUPER_ADMIN") // SETUP_PRIMARY_SUPER_ADMIN, SECONDARY_SUPER_ADMIN
+  expiresAt  DateTime
+  isUsed     Boolean   @default(false)
+  usedAt     DateTime?
+  metadata   String?   // JSON string storing verification payload
+  createdAt  DateTime  @default(now())
+
+  @@index([email])
+  @@index([code])
+  @@map("email_verification_tokens")
+}
+
+model SecurityAuditLog {
+  id               String   @id @default(uuid())
+  action           String   // APPLICATION_INITIALIZED, PRIMARY_SUPER_ADMIN_CREATED, SECONDARY_INVITATION_SENT, SECONDARY_INVITATION_ACCEPTED, SUPER_ADMIN_REVOKED, FAILED_PRIVILEGED_OP, etc.
+  performedById    String?
+  performedByEmail String?
+  targetEmail      String?
+  ipAddress        String?
+  status           String   @default("SUCCESS") // SUCCESS, FAILED
+  details          String?
+  createdAt        DateTime @default(now())
+
+  @@index([action])
+  @@index([createdAt])
+  @@map("security_audit_logs")
 }
 

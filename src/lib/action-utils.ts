@@ -15,9 +15,56 @@ export async function requireSuperAdminSession() {
   if (!session?.user) {
     throw new Error("Unauthorized: Authentication required");
   }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { status: true, designation: { select: { roleLevel: true } } },
+  });
+  if (
+    !user ||
+    user.status === "INACTIVE" ||
+    user.designation.roleLevel !== RoleLevel.SUPER_ADMIN
+  ) {
+    throw new Error("Unauthorized: Super Admin permissions required");
+  }
+  return session.user;
+}
+
+export async function requirePrimarySuperAdminSession() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    throw new Error("Unauthorized: Authentication required");
+  }
   if (session.user.roleLevel !== RoleLevel.SUPER_ADMIN) {
     throw new Error("Unauthorized: Super Admin permissions required");
   }
+
+  // Server-side database verification to prevent relying solely on session JWT state
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      id: true,
+      isPrimarySuperAdmin: true,
+      status: true,
+      designation: { select: { roleLevel: true } },
+    },
+  });
+  const company = await prisma.company.findUnique({
+    where: { code: "RUPEEAPEX" },
+    select: { isInitialized: true, primarySuperAdminId: true },
+  });
+
+  if (
+    !user ||
+    user.status === "INACTIVE" ||
+    user.designation?.roleLevel !== RoleLevel.SUPER_ADMIN ||
+    !user.isPrimarySuperAdmin ||
+    !company?.isInitialized ||
+    company.primarySuperAdminId !== user.id
+  ) {
+    throw new Error("Unauthorized: Only the authorized Primary Super Admin can execute this action");
+  }
+
   return session.user;
 }
 
@@ -50,11 +97,19 @@ export async function requireHRManagementSession(requiredPermission?: HRActionPe
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: {
+      status: true,
       department: { select: { name: true, code: true } },
       designation: { select: { title: true, roleLevel: true } },
       appRole: true,
     },
   });
+  if (!user || user.status === "INACTIVE") {
+    throw new Error("Unauthorized: Active user account required");
+  }
+
+  if (user.designation?.roleLevel === RoleLevel.SUPER_ADMIN) {
+    return session.user;
+  }
 
   const dept = (user?.department?.name || "").toLowerCase();
   const title = (user?.designation?.title || "").toLowerCase();
@@ -73,8 +128,8 @@ export async function requireHRManagementSession(requiredPermission?: HRActionPe
     );
   }
 
-  if (requiredPermission && user?.appRole) {
-    if (!user.appRole[requiredPermission]) {
+  if (requiredPermission) {
+    if (!user.appRole?.[requiredPermission]) {
       throw new Error(
         `Unauthorized: Your assigned role does not grant permission to perform this action (${requiredPermission}).`
       );
@@ -91,4 +146,3 @@ export async function getScopedSession() {
   }
   return session.user;
 }
-

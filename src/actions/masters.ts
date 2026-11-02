@@ -50,6 +50,15 @@ export async function createDesignationAction(
 
     const { title, roleLevel } = parsed.data;
 
+    if (roleLevel === RoleLevel.SUPER_ADMIN) {
+      return {
+        success: false,
+        error:
+          "Super Admin authority is reserved for initial setup and Super Admin Management.",
+        fieldErrors: { roleLevel: "Super Admin authority is reserved" },
+      };
+    }
+
     // Check case-insensitive uniqueness
     const existing = await prisma.designation.findFirst({
       where: {
@@ -108,6 +117,25 @@ export async function updateDesignationAction(
     }
 
     const { title, roleLevel } = parsed.data;
+
+    const currentDesignation = await prisma.designation.findUnique({
+      where: { id },
+      select: { roleLevel: true },
+    });
+    if (!currentDesignation) {
+      return { success: false, error: "Designation not found" };
+    }
+    if (
+      currentDesignation.roleLevel === RoleLevel.SUPER_ADMIN ||
+      roleLevel === RoleLevel.SUPER_ADMIN
+    ) {
+      return {
+        success: false,
+        error:
+          "Super Admin authority cannot be changed through ordinary designation management.",
+        fieldErrors: { roleLevel: "Super Admin authority is reserved" },
+      };
+    }
 
     const existing = await prisma.designation.findFirst({
       where: {
@@ -253,6 +281,17 @@ export async function deleteDesignationAction(id: string): Promise<ActionRespons
   try {
     await requireHRManagementSession();
 
+    const designation = await prisma.designation.findUnique({
+      where: { id },
+      select: { roleLevel: true },
+    });
+    if (designation?.roleLevel === RoleLevel.SUPER_ADMIN) {
+      return {
+        success: false,
+        error: "The Super Admin designation is protected and cannot be deleted.",
+      };
+    }
+
     const userCount = await prisma.user.count({
       where: { designationId: id },
     });
@@ -306,4 +345,3 @@ export async function deleteProductAction(id: string): Promise<ActionResponse> {
     return { success: false, error: message };
   }
 }
-

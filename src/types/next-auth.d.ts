@@ -48,6 +48,7 @@ declare module "next-auth" {
       employeeId: string;
       roleLevel: RoleLevel;
       designationTitle: string;
+      isPrimarySuperAdmin?: boolean;
       branchId: string | null;
       clusterId: string | null;
       productId: string | null;
@@ -62,6 +63,7 @@ declare module "next-auth" {
     employeeId: string;
     roleLevel: RoleLevel;
     designationTitle: string;
+    isPrimarySuperAdmin?: boolean;
     branchId: string | null;
     clusterId: string | null;
     productId: string | null;
@@ -77,6 +79,7 @@ declare module "next-auth/jwt" {
     employeeId: string;
     roleLevel: RoleLevel;
     designationTitle: string;
+    isPrimarySuperAdmin?: boolean;
     branchId: string | null;
     clusterId: string | null;
     productId: string | null;
