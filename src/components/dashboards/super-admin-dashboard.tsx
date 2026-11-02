@@ -13,6 +13,7 @@ import {
 import {
   RoleLevel,
   UserStatus,
+  AttendanceType,
   AttendanceStatus,
   LeaveStatus,
   LeaveType,
@@ -26,6 +27,10 @@ import {
   LeaveSummaryChart,
   LeaveBreakdown,
 } from "@/components/dashboards/leave-summary-chart";
+import {
+  SuperAdminClusterTable,
+  ClusterStat,
+} from "@/components/dashboards/super-admin-cluster-table";
 
 interface SuperAdminDashboardProps {
   user: {
@@ -86,6 +91,7 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
     pendingODCount,
     weeklyAttendances,
     weeklyApprovedLeaves,
+    clustersWithBranches,
   ] = await Promise.all([
     // Active Headcount
     prisma.user.count({ where: { status: UserStatus.ACTIVE } }),
@@ -107,6 +113,11 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
         userId: true,
         type: true,
         status: true,
+        user: {
+          select: {
+            branchId: true,
+          },
+        },
       },
     }),
     // Today's Approved Leaves
@@ -119,6 +130,11 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
       select: {
         id: true,
         leaveType: true,
+        user: {
+          select: {
+            branchId: true,
+          },
+        },
       },
     }),
     // Approved Leaves This Week
@@ -162,6 +178,38 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
         startDate: true,
         endDate: true,
       },
+    }),
+    // Regional Clusters & Branches breakdown
+    prisma.cluster.findMany({
+      include: {
+        clusterManager: {
+          select: {
+            id: true,
+            name: true,
+            employeeId: true,
+            email: true,
+            phone: true,
+          },
+        },
+        branches: {
+          include: {
+            branchManager: {
+              select: {
+                id: true,
+                name: true,
+                employeeId: true,
+                email: true,
+              },
+            },
+            users: {
+              where: { status: UserStatus.ACTIVE },
+              select: { id: true },
+            },
+          },
+          orderBy: { name: "asc" },
+        },
+      },
+      orderBy: { name: "asc" },
     }),
   ]);
 
@@ -252,6 +300,83 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
     other,
   };
   const hasLeaveData = leavesToday.length > 0;
+
+  // Map attendances and leaves by branch for granular cluster/branch breakdown
+  const branchAttendanceMap = new Map<string, { present: number; field: number }>();
+  const branchLeaveMap = new Map<string, number>();
+
+  for (const att of attendancesToday) {
+    const bId = (att as any).user?.branchId;
+    if (bId) {
+      const cur = branchAttendanceMap.get(bId) || { present: 0, field: 0 };
+      if (att.type === AttendanceType.ON_DUTY) {
+        cur.field += 1;
+      }
+      cur.present += 1;
+      branchAttendanceMap.set(bId, cur);
+    }
+  }
+
+  for (const lv of leavesToday) {
+    const bId = (lv as any).user?.branchId;
+    if (bId) {
+      branchLeaveMap.set(bId, (branchLeaveMap.get(bId) || 0) + 1);
+    }
+  }
+
+  // Aggregate cluster rows
+  const clusterData: ClusterStat[] = clustersWithBranches.map((cluster) => {
+    let clusterTotalStaff = 0;
+    let clusterPresent = 0;
+    let clusterField = 0;
+    let clusterLeave = 0;
+
+    const branchesFormatted = cluster.branches.map((branch) => {
+      const staffCount = branch.users.length;
+      clusterTotalStaff += staffCount;
+
+      const attInfo = branchAttendanceMap.get(branch.id) || { present: 0, field: 0 };
+      const lvCount = branchLeaveMap.get(branch.id) || 0;
+
+      clusterPresent += attInfo.present;
+      clusterField += attInfo.field;
+      clusterLeave += lvCount;
+
+      const absentCount = Math.max(0, staffCount - attInfo.present - lvCount);
+      const branchRate = staffCount > 0 ? ((attInfo.present / staffCount) * 100).toFixed(1) : "0.0";
+
+      return {
+        id: branch.id,
+        name: branch.name,
+        code: branch.code,
+        branchManager: branch.branchManager?.name || "Unassigned",
+        totalStaff: staffCount,
+        present: attInfo.present,
+        field: attInfo.field,
+        onLeave: lvCount,
+        absent: absentCount,
+        attendanceRate: branchRate,
+      };
+    });
+
+    const clusterAbsent = Math.max(0, clusterTotalStaff - clusterPresent - clusterLeave);
+    const clusterRate =
+      clusterTotalStaff > 0 ? ((clusterPresent / clusterTotalStaff) * 100).toFixed(1) : "0.0";
+
+    return {
+      id: cluster.id,
+      name: cluster.name,
+      clusterManager: cluster.clusterManager?.name || "Unassigned",
+      totalBranches: cluster.branches.length,
+      totalStaff: clusterTotalStaff,
+      present: clusterPresent,
+      field: clusterField,
+      onLeave: clusterLeave,
+      absent: clusterAbsent,
+      attendanceRate: clusterRate,
+      branches: branchesFormatted,
+    };
+  });
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -376,7 +501,10 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
         </div>
       </div>
 
-      {/* 4. Quick Payroll & Reports Ribbon */}
+      {/* 4. Regional Clusters & Branch Attendance Performance Table */}
+      <SuperAdminClusterTable clusters={clusterData} />
+
+      {/* 5. Quick Payroll & Reports Ribbon */}
       <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 md:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#E8F4ED] flex items-center justify-center text-[#006837] shrink-0">
