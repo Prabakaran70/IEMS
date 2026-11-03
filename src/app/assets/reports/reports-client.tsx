@@ -158,11 +158,8 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
   });
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F8FA]">
-      <AssetNavTabs />
-
-      <main className="flex-1 p-4 md:p-6 space-y-6 max-w-7xl mx-auto w-full">
-        {/* Header */}
+    <div className="space-y-6 w-full">
+      {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
           <div>
             <div className="flex items-center gap-2">
@@ -430,7 +427,6 @@ export function AssetReportsClient({ user, departments, initialAuditLogs }: Prop
             </div>
           </div>
         )}
-      </main>
     </div>
   );
 }

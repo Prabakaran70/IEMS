@@ -553,10 +553,10 @@ export function DepartmentsClient({
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-neutral-900 uppercase tracking-tight flex items-center gap-1.5">
                 <Briefcase className="w-3.5 h-3.5 text-neutral-600" />
-                Designations in this Department
+                Job Roles / Designations in this Department
               </label>
               <span className="text-[10px] text-neutral-500 font-mono">
-                {formData.designations.length} role(s) configured
+                {formData.designations.length} designation(s) configured
               </span>
             </div>
 
@@ -581,7 +581,7 @@ export function DepartmentsClient({
                 ))
               ) : (
                 <span className="text-xs text-neutral-400 italic">
-                  No roles added yet. Type a designation below and click Add.
+                  No designations added yet. Type a job title below and click Add.
                 </span>
               )}
             </div>
@@ -598,7 +598,7 @@ export function DepartmentsClient({
                     handleAddDesignation();
                   }
                 }}
-                placeholder="e.g. HR Recruiter, Talent Specialist..."
+                placeholder="e.g. IT Manager, System Admin, Tech Lead..."
                 className="flex-1 px-3 py-1.5 text-xs border border-neutral-300 rounded-lg focus:outline-hidden focus:border-[#006837] focus:ring-1 focus:ring-[#006837] bg-white"
               />
               <button
@@ -607,11 +607,11 @@ export function DepartmentsClient({
                 className="px-3 py-1.5 text-xs font-semibold bg-[#006837] text-white hover:bg-[#004D29] rounded-lg transition-colors flex items-center gap-1 shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
-                Add Role
+                Add Designation
               </button>
             </div>
             <p className="text-[10px] text-neutral-500">
-              These designations will appear in the Employee Onboarding screen when this department is selected.
+              These designations will appear in the Employee Onboarding screen and can be mapped in Roles & Access.
             </p>
           </div>
 

@@ -9,6 +9,7 @@ import {
   Palmtree,
   Download,
   FileSpreadsheet,
+  ShieldCheck,
 } from "lucide-react";
 import {
   RoleLevel,
@@ -92,6 +93,7 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
     weeklyAttendances,
     weeklyApprovedLeaves,
     clustersWithBranches,
+    superAdminCount,
   ] = await Promise.all([
     // Active Headcount
     prisma.user.count({ where: { status: UserStatus.ACTIVE } }),
@@ -210,6 +212,13 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
         },
       },
       orderBy: { name: "asc" },
+    }),
+    // Super Admin Count
+    prisma.user.count({
+      where: {
+        status: UserStatus.ACTIVE,
+        designation: { roleLevel: RoleLevel.SUPER_ADMIN },
+      },
     }),
   ]);
 
@@ -391,8 +400,16 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
           </p>
         </div>
 
-        {/* Live Date Pill */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        {/* Live Date Pill & Super Admin Status */}
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          <Link
+            href="/admin/settings?tab=super-admin"
+            className="flex items-center gap-2 px-3.5 py-2 bg-[#E8F4ED] hover:bg-[#A9D8BC]/40 rounded-xl border border-[#A9D8BC] shadow-2xs text-xs font-semibold text-[#006837] transition-colors"
+            title="Super Admin Account Management"
+          >
+            <ShieldCheck className="w-4 h-4 text-[#006837]" />
+            <span>Super Admin: {superAdminCount}/2 Active</span>
+          </Link>
           <div className="flex items-center gap-2 px-3.5 py-2 bg-white rounded-xl border border-[#E5E7EB] shadow-2xs text-xs font-semibold text-[#111827]">
             <span>{formattedDate}</span>
             <Calendar className="w-4 h-4 text-[#6B7280]" />

@@ -115,6 +115,53 @@ export function StepDetails({
               Examples of role concepts include HR Manager, HR Admin, IT Manager, or Branch Manager.
             </p>
           )}
+
+          {/* Quick-fill suggestions from Department Designations */}
+          {designations.length > 0 && (
+            <div className="mt-2 pt-2 border-t border-neutral-100">
+              <span className="text-[10px] font-semibold text-neutral-500 uppercase tracking-wide block mb-1.5">
+                Suggested from Department Designations:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {designations.map((d) => {
+                  const isSelected =
+                    formData.designationId === d.id ||
+                    formData.name.toLowerCase() === d.title.toLowerCase();
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => {
+                        setFormData((prev) => ({
+                          ...prev,
+                          name: d.title,
+                          designationId: d.id,
+                          description:
+                            prev.description.trim() === ""
+                              ? `Access authority and permissions for ${d.title}${
+                                  d.department?.name ? ` in ${d.department.name}` : ""
+                                }.`
+                              : prev.description,
+                        }));
+                      }}
+                      className={`text-[11px] px-2.5 py-1 rounded-md border transition-all flex items-center gap-1.5 cursor-pointer ${
+                        isSelected
+                          ? "bg-[#E8F4ED] border-[#A9D8BC] text-[#006837] font-semibold shadow-2xs"
+                          : "bg-neutral-50 hover:bg-neutral-100 border-neutral-200 text-neutral-700"
+                      }`}
+                    >
+                      <span>{d.title}</span>
+                      {d.department?.name && (
+                        <span className="text-[10px] text-neutral-400 font-normal">
+                          ({d.department.name})
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* B. Role Description */}
@@ -169,8 +216,8 @@ export function StepDetails({
                 setFormData((prev) => ({
                   ...prev,
                   designationId: desId,
-                  // If role name is currently blank, politely suggest the designation title
-                  name: prev.name.trim() === "" && des ? des.title : prev.name,
+                  // Auto-sync role name with selected designation title
+                  name: des ? des.title : prev.name,
                   description:
                     prev.description.trim() === "" && des
                       ? `Access authority and permissions for ${des.title}${

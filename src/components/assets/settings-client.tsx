@@ -49,11 +49,8 @@ export function AssetSettingsClient({ user }: Props) {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F8FA]">
-      <AssetNavTabs />
-
-      <main className="flex-1 p-4 md:p-6 space-y-6 max-w-4xl mx-auto w-full">
-        {/* Header */}
+    <div className="space-y-6 max-w-4xl mx-auto w-full">
+      {/* Header */}
         <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
@@ -212,7 +209,6 @@ export function AssetSettingsClient({ user }: Props) {
             </button>
           </div>
         </form>
-      </main>
     </div>
   );
 }

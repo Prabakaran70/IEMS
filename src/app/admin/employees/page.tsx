@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { RoleLevel } from "@prisma/client";
 import { isHRTeam } from "@/lib/rbac";
+import { getNextEmployeeId } from "@/lib/super-admin-provisioning";
 import { AppShell } from "@/components/layout/app-shell";
 import { EmployeesClient } from "./employees-client";
 
@@ -69,9 +70,7 @@ export default async function AdminEmployeesPage() {
     };
   }
 
-  // Next suggested employee ID calculation
-  const totalEmployees = await prisma.user.count();
-  const nextSuggestedEmpId = `EMP-${String(totalEmployees + 1).padStart(3, "0")}`;
+  const nextSuggestedEmpId = await getNextEmployeeId(prisma);
 
   const [employees, designations, clusters, branches, products, appRoles, departments] = await Promise.all([
     prisma.user.findMany({

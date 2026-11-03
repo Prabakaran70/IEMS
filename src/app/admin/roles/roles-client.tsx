@@ -470,17 +470,13 @@ export function RolesClient({
                           </button>
                         )}
 
-                        {/* Deactivate Action */}
-                        {canManageRoles && (
+                        {/* Deactivate Action (Not available for Super Admin or System Roles) */}
+                        {canManageRoles && !role.isSystem && role.name.toLowerCase() !== "super admin" && (
                           <button
                             type="button"
                             onClick={() => setDeactivatingRole(role)}
                             className="p-1.5 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
-                            title={
-                              role.isSystem
-                                ? "System protected role"
-                                : "Deactivate Role"
-                            }
+                            title="Deactivate Role"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

@@ -260,27 +260,16 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
   ];
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F8FA]">
-      {/* 4 Main Pages Navigation Bar */}
-      <AssetNavTabs
-        alertsCount={data.activeAlertsCount}
-        lowStockCount={summary.lowStockItemsCount}
-      />
-
-      {/* Main Content Area */}
-      <main className="flex-1 p-4 md:p-6 space-y-6 max-w-7xl mx-auto w-full">
-        {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
-                Page 1 of 4: Dashboard
-              </span>
-              <span className="text-xs text-[#6B7280]">Real-time Database Overview</span>
-            </div>
-            <h1 className="text-xl md:text-2xl font-bold text-[#111827] mt-1.5">
-              IT Asset & Inventory Command Center
-            </h1>
+    <div className="space-y-6 w-full">
+      {/* Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-[#6B7280]">Real-time Database Overview</span>
+          </div>
+          <h1 className="text-xl md:text-2xl font-bold text-[#111827] mt-1.5">
+            IT Asset & Inventory Command Center
+          </h1>
             <p className="text-xs text-[#6B7280] mt-0.5">
               Automated end-to-end workflows: Enter data once; statuses, stock balances, movements, and alerts update instantly.
             </p>
@@ -896,7 +885,6 @@ export function AssetDashboardClient({ initialData, user }: DashboardClientProps
             </div>
           </div>
         </div>
-      </main>
     </div>
   );
 }

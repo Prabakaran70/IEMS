@@ -5,12 +5,17 @@ import { RoleLevel } from "@prisma/client";
 import { AppShell } from "@/components/layout/app-shell";
 import { SettingsClient } from "./settings-client";
 import { getOrCreateLeaveSettings } from "@/lib/leave-settings";
+import { getSuperAdminStatusSummary } from "@/lib/initialization";
 
 export const metadata = {
   title: "System Governance & Settings | RupeeApex HRMS",
 };
 
-export default async function AdminSettingsPage() {
+interface AdminSettingsPageProps {
+  searchParams: Promise<{ tab?: string }>;
+}
+
+export default async function AdminSettingsPage({ searchParams }: AdminSettingsPageProps) {
   const session = await getServerSession(authOptions);
   if (!session?.user) {
     redirect("/login");
@@ -21,11 +26,18 @@ export default async function AdminSettingsPage() {
     redirect("/dashboard");
   }
 
+  const { tab } = await searchParams;
   const leaveSettings = await getOrCreateLeaveSettings();
+  const superAdminSummary = await getSuperAdminStatusSummary();
 
   return (
     <AppShell user={session.user}>
-      <SettingsClient initialSettings={leaveSettings} />
+      <SettingsClient
+        initialSettings={leaveSettings}
+        superAdminSummary={superAdminSummary}
+        isPrimarySuperAdmin={Boolean(session.user.isPrimarySuperAdmin)}
+        initialTab={tab === "super-admin" ? "super-admin" : "leaves"}
+      />
     </AppShell>
   );
 }

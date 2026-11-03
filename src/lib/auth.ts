@@ -25,15 +25,6 @@ export const authOptions: NextAuthOptions = {
         }
 
         const identifier = credentials.identifier.trim();
-        const lowerIdentifier = identifier.toLowerCase();
-
-        // Check if identifier is an alias for Super Admin login
-        const isSuperAdminAlias =
-          lowerIdentifier === "admin@company.com" ||
-          lowerIdentifier === "superadmin@company.com" ||
-          lowerIdentifier === "admin" ||
-          lowerIdentifier === "superadmin" ||
-          identifier.toUpperCase() === "EMP-001";
 
         // Search user by email or employee ID (case insensitive for email)
         const user = await prisma.user.findFirst({
@@ -41,12 +32,6 @@ export const authOptions: NextAuthOptions = {
             OR: [
               { email: { equals: identifier, mode: "insensitive" } },
               { employeeId: { equals: identifier } },
-              ...(isSuperAdminAlias
-                ? [
-                    { designation: { roleLevel: RoleLevel.SUPER_ADMIN } },
-                    { employeeId: "EMP-001" },
-                  ]
-                : []),
             ],
           },
           include: {
@@ -141,6 +126,7 @@ export const authOptions: NextAuthOptions = {
           departmentName: resolvedDepartmentName,
           productId: user.productId,
           appRole: effectiveAppRole,
+          isPrimarySuperAdmin: user.isPrimarySuperAdmin,
         };
       },
     }),
@@ -152,6 +138,7 @@ export const authOptions: NextAuthOptions = {
         token.employeeId = user.employeeId;
         token.roleLevel = user.roleLevel as RoleLevel;
         token.designationTitle = user.designationTitle;
+        token.isPrimarySuperAdmin = user.isPrimarySuperAdmin;
         token.branchId = user.branchId;
         token.clusterId = user.clusterId;
         token.departmentId = user.departmentId;
@@ -166,9 +153,10 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.id;
         session.user.employeeId = token.employeeId;
         session.user.roleLevel = token.roleLevel;
+        session.user.isPrimarySuperAdmin = token.isPrimarySuperAdmin;
         session.user.designationTitle =
           token.roleLevel === RoleLevel.SUPER_ADMIN
-            ? "Super Admin / Executive"
+            ? (token.isPrimarySuperAdmin ? "Primary Super Admin / Executive" : "Secondary Super Admin / Executive")
             : token.designationTitle;
         session.user.branchId = token.branchId;
         session.user.clusterId = token.clusterId;
@@ -180,5 +168,5 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
   },
-  secret: process.env.NEXTAUTH_SECRET || "enterprise-hrms-production-secret-key-phase1-super-secure",
+  secret: process.env.NEXTAUTH_SECRET,
 };

@@ -64,6 +64,14 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
+interface SubNavItem {
+  name: string;
+  href: string;
+  tab?: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  permissionCheck?: (user: AppShellProps["user"]) => boolean;
+}
+
 interface NavItem {
   name: string;
   href: string;
@@ -71,6 +79,7 @@ interface NavItem {
   allowedRoles?: RoleLevel[];
   hideForSuperAdmin?: boolean;
   permissionCheck?: (user: AppShellProps["user"]) => boolean;
+  subItems?: SubNavItem[];
 }
 
 interface NavSection {
@@ -93,6 +102,84 @@ export function AppShell({ user, children }: AppShellProps) {
     if (isMobileMenuOpen) setIsMobileMenuOpen(false);
     if (isNotificationsOpen) setIsNotificationsOpen(false);
   }
+
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    if (
+      pathname.startsWith("/assets/register") ||
+      pathname.startsWith("/assets/assignments") ||
+      pathname.startsWith("/assets/maintenance") ||
+      pathname.startsWith("/assets/tickets")
+    ) {
+      initial["Assets"] = true;
+    }
+    if (
+      pathname.startsWith("/assets/inventory") ||
+      pathname.startsWith("/assets/stock") ||
+      pathname.startsWith("/assets/receipts") ||
+      pathname.startsWith("/assets/movements")
+    ) {
+      initial["Inventory"] = true;
+    }
+    if (
+      pathname.startsWith("/assets/reports") ||
+      pathname.startsWith("/assets/alerts") ||
+      pathname.startsWith("/assets/settings")
+    ) {
+      initial["Reports & Audit"] = true;
+    }
+    return initial;
+  });
+
+  const [currentTab, setCurrentTab] = useState<string | null>(null);
+
+  // Sync expanded groups and URL tab parameter on route changes
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      setCurrentTab(sp.get("tab"));
+    }
+
+    setExpandedGroups((prev) => {
+      const next = { ...prev };
+      if (
+        pathname.startsWith("/assets/register") ||
+        pathname.startsWith("/assets/assignments") ||
+        pathname.startsWith("/assets/maintenance") ||
+        pathname.startsWith("/assets/tickets")
+      ) {
+        next["Assets"] = true;
+      }
+      if (
+        pathname.startsWith("/assets/inventory") ||
+        pathname.startsWith("/assets/stock") ||
+        pathname.startsWith("/assets/receipts") ||
+        pathname.startsWith("/assets/movements")
+      ) {
+        next["Inventory"] = true;
+      }
+      if (
+        pathname.startsWith("/assets/reports") ||
+        pathname.startsWith("/assets/alerts") ||
+        pathname.startsWith("/assets/settings")
+      ) {
+        next["Reports & Audit"] = true;
+      }
+      return next;
+    });
+  }, [pathname]);
+
+  const toggleGroup = (groupName: string) => {
+    if (isCollapsed) {
+      setIsCollapsed(false);
+      setExpandedGroups((prev) => ({ ...prev, [groupName]: true }));
+      return;
+    }
+    setExpandedGroups((prev) => ({
+      ...prev,
+      [groupName]: !prev[groupName],
+    }));
+  };
 
   // Fetch live pending approval summary on mount and on route transitions
   useEffect(() => {
@@ -347,18 +434,75 @@ export function AppShell({ user, children }: AppShellProps) {
           href: "/assets/register",
           icon: Laptop,
           permissionCheck: (u) => canViewITAssets(u),
+          subItems: [
+            {
+              name: "Asset Register",
+              href: "/assets/register?tab=register",
+              tab: "register",
+            },
+            {
+              name: "Assignments & Returns",
+              href: "/assets/register?tab=assignments",
+              tab: "assignments",
+            },
+            {
+              name: "Maintenance & Repairs",
+              href: "/assets/register?tab=maintenance",
+              tab: "maintenance",
+            },
+            {
+              name: "Asset Requests",
+              href: "/assets/tickets",
+            },
+          ],
         },
         {
           name: "Inventory",
           href: "/assets/inventory",
           icon: Boxes,
           permissionCheck: (u) => canAccessStockInventory(u),
+          subItems: [
+            {
+              name: "Stock Inventory",
+              href: "/assets/inventory?tab=stock",
+              tab: "stock",
+            },
+            {
+              name: "Receive Stock",
+              href: "/assets/inventory?tab=receipts",
+              tab: "receipts",
+            },
+            {
+              name: "Issue & Return",
+              href: "/assets/inventory?tab=issue-return",
+              tab: "issue-return",
+            },
+            {
+              name: "Movement History",
+              href: "/assets/inventory?tab=movements",
+              tab: "movements",
+            },
+          ],
         },
         {
           name: "Reports & Audit",
           href: "/assets/reports",
           icon: BarChart3,
           permissionCheck: (u) => canAccessAssetReports(u),
+          subItems: [
+            {
+              name: "Reports Overview",
+              href: "/assets/reports",
+            },
+            {
+              name: "System Alerts",
+              href: "/assets/alerts",
+            },
+            {
+              name: "Settings & Policies",
+              href: "/assets/settings",
+            },
+          ],
         },
       ],
     },
@@ -436,6 +580,50 @@ export function AppShell({ user, children }: AppShellProps) {
     return "Portal";
   };
 
+  const isSubItemActive = (sub: SubNavItem) => {
+    if (sub.href.startsWith("/assets/register")) {
+      if (pathname === "/assets/register") {
+        if (sub.tab) {
+          return currentTab === sub.tab || (!currentTab && sub.tab === "register");
+        }
+        return !currentTab || currentTab === "register";
+      }
+      if (pathname === "/assets/assignments" && sub.tab === "assignments") return true;
+      if (pathname === "/assets/maintenance" && sub.tab === "maintenance") return true;
+      return false;
+    }
+
+    if (sub.href.startsWith("/assets/inventory")) {
+      if (pathname === "/assets/inventory") {
+        if (sub.tab) {
+          return currentTab === sub.tab || (!currentTab && sub.tab === "stock");
+        }
+        return !currentTab || currentTab === "stock";
+      }
+      if (pathname === "/assets/receipts" && sub.tab === "receipts") return true;
+      if (pathname === "/assets/movements" && sub.tab === "movements") return true;
+      return false;
+    }
+
+    if (sub.href === "/assets/reports") {
+      return pathname === "/assets/reports";
+    }
+
+    if (sub.href === "/assets/alerts") {
+      return pathname === "/assets/alerts";
+    }
+
+    if (sub.href === "/assets/settings") {
+      return pathname === "/assets/settings";
+    }
+
+    if (sub.href === "/assets/tickets") {
+      return pathname === "/assets/tickets";
+    }
+
+    return pathname === sub.href;
+  };
+
   const renderNavLinks = (isMobile = false) => (
     <div className="space-y-4">
       {filteredSections.map((section) => (
@@ -447,15 +635,26 @@ export function AppShell({ user, children }: AppShellProps) {
           )}
           <div className="space-y-0.5">
             {section.items.map((item) => {
+              const hasSubItems = Boolean(item.subItems && item.subItems.length > 0);
+              const isExpanded = Boolean(expandedGroups[item.name]);
+
               const isAssetMatch =
                 item.href === "/assets"
-                  ? pathname === "/assets" || pathname.startsWith("/assets/alerts") || pathname.startsWith("/assets/settings")
+                  ? pathname === "/assets"
                   : item.href === "/assets/register"
-                  ? pathname.startsWith("/assets/register") || pathname.startsWith("/assets/assignments") || pathname.startsWith("/assets/maintenance")
+                  ? pathname.startsWith("/assets/register") ||
+                    pathname.startsWith("/assets/assignments") ||
+                    pathname.startsWith("/assets/maintenance") ||
+                    pathname.startsWith("/assets/tickets")
                   : item.href === "/assets/inventory"
-                  ? pathname.startsWith("/assets/inventory") || pathname.startsWith("/assets/stock") || pathname.startsWith("/assets/receipts") || pathname.startsWith("/assets/movements")
+                  ? pathname.startsWith("/assets/inventory") ||
+                    pathname.startsWith("/assets/stock") ||
+                    pathname.startsWith("/assets/receipts") ||
+                    pathname.startsWith("/assets/movements")
                   : item.href === "/assets/reports"
-                  ? pathname.startsWith("/assets/reports")
+                  ? pathname.startsWith("/assets/reports") ||
+                    pathname.startsWith("/assets/alerts") ||
+                    pathname.startsWith("/assets/settings")
                   : false;
 
               const isActive = item.href.startsWith("/assets")
@@ -473,6 +672,117 @@ export function AppShell({ user, children }: AppShellProps) {
               }
 
               const Icon = item.icon;
+
+              if (hasSubItems) {
+                return (
+                  <div key={item.name} className="space-y-0.5">
+                    {/* Parent Navigation Item */}
+                    <div
+                      className={`flex items-center justify-between rounded-lg text-xs transition-all relative ${
+                        isActive && !isExpanded
+                          ? "bg-[#E8F4ED] text-[#006837] font-bold border-l-[3px] border-[#006837] shadow-2xs"
+                          : isActive
+                          ? "bg-[#E8F4ED]/50 text-[#006837] font-semibold border-l-[3px] border-[#006837]"
+                          : "text-[#374151] font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
+                      } ${isCollapsed && !isMobile ? "justify-center px-2 py-2" : "px-3 py-2"}`}
+                    >
+                      <Link
+                        href={item.href}
+                        scroll={false}
+                        data-active={isActive ? "true" : undefined}
+                        onClick={() => {
+                          if (isCollapsed) {
+                            setIsCollapsed(false);
+                          }
+                          if (!isExpanded) {
+                            setExpandedGroups((prev) => ({ ...prev, [item.name]: true }));
+                          }
+                          if (item.subItems?.[0]?.tab) {
+                            setCurrentTab(item.subItems[0].tab);
+                          } else {
+                            setCurrentTab(null);
+                          }
+                          if (desktopNavRef.current) {
+                            sessionStorage.setItem("sidebar_scroll_pos", String(desktopNavRef.current.scrollTop));
+                          }
+                        }}
+                        className="flex items-center gap-2.5 flex-1 min-w-0"
+                        title={isCollapsed && !isMobile ? item.name : undefined}
+                      >
+                        <Icon
+                          className={`w-4 h-4 shrink-0 transition-colors ${
+                            isActive ? "text-[#006837]" : "text-[#6B7280]"
+                          }`}
+                        />
+                        {(!isCollapsed || isMobile) && (
+                          <span className="truncate flex-1">{item.name}</span>
+                        )}
+                      </Link>
+
+                      {(!isCollapsed || isMobile) && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleGroup(item.name);
+                          }}
+                          className="p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-black/5 transition-colors cursor-pointer"
+                          aria-label={`Toggle ${item.name}`}
+                        >
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                              isExpanded ? "rotate-0 text-[#006837]" : "-rotate-90 text-[#9CA3AF]"
+                            }`}
+                          />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Sub-Items Accordion */}
+                    {(!isCollapsed || isMobile) && isExpanded && (
+                      <div className="pl-5 pr-1 py-1 space-y-0.5 border-l-2 border-[#E5E7EB] ml-5 my-0.5 animate-in fade-in duration-150">
+                        {item.subItems!.map((sub) => {
+                          const subActive = isSubItemActive(sub);
+                          return (
+                            <Link
+                              key={sub.name}
+                              href={sub.href}
+                              scroll={false}
+                              data-active={subActive ? "true" : undefined}
+                              onClick={() => {
+                                if (sub.tab) {
+                                  setCurrentTab(sub.tab);
+                                } else {
+                                  setCurrentTab(null);
+                                }
+                                setIsMobileMenuOpen(false);
+                                if (desktopNavRef.current) {
+                                  sessionStorage.setItem("sidebar_scroll_pos", String(desktopNavRef.current.scrollTop));
+                                }
+                              }}
+                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[11px] transition-colors relative ${
+                                subActive
+                                  ? "bg-[#E8F4ED] text-[#006837] font-bold shadow-2xs"
+                                  : "text-[#6B7280] font-medium hover:text-[#111827] hover:bg-[#F1F3F5]"
+                              }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${
+                                  subActive ? "bg-[#006837]" : "bg-[#D1D5DB]"
+                                }`}
+                              />
+                              <span className="truncate">{sub.name}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              // Standard Item without Sub-items
               return (
                 <Link
                   key={item.href}

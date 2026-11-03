@@ -30,9 +30,14 @@ import {
   resetLeaveSettingsToDefaultAction,
 } from "@/actions/settings";
 import { LeaveTypeSettingItem } from "@/lib/leave-settings";
+import { SuperAdminStatusSummary } from "@/lib/initialization";
+import { SuperAdminManagement } from "@/components/settings/super-admin-management";
 
 interface SettingsClientProps {
   initialSettings: LeaveTypeSettingItem[];
+  superAdminSummary: SuperAdminStatusSummary;
+  isPrimarySuperAdmin: boolean;
+  initialTab?: "super-admin" | "leaves";
 }
 
 const colorBadgeStyles: Record<string, { bg: string; text: string; border: string }> = {
@@ -44,10 +49,16 @@ const colorBadgeStyles: Record<string, { bg: string; text: string; border: strin
   cyan: { bg: "bg-cyan-50", text: "text-cyan-700", border: "border-cyan-200" },
 };
 
-export function SettingsClient({ initialSettings }: SettingsClientProps) {
+export function SettingsClient({
+  initialSettings,
+  superAdminSummary,
+  isPrimarySuperAdmin,
+  initialTab = "super-admin",
+}: SettingsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
+  const [activeTab, setActiveTab] = useState<"super-admin" | "leaves">(initialTab);
   const [settings, setSettings] = useState<LeaveTypeSettingItem[]>(initialSettings);
 
   // Modal States
@@ -245,8 +256,51 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
 
   return (
     <div className="max-w-5xl mx-auto space-y-5">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-neutral-200 gap-3">
+      {/* Settings Navigation Tabs */}
+      <div className="flex items-center gap-2 border-b border-neutral-200">
+        <button
+          type="button"
+          onClick={() => setActiveTab("super-admin")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+            activeTab === "super-admin"
+              ? "border-[#006837] text-[#006837]"
+              : "border-transparent text-neutral-500 hover:text-neutral-900"
+          }`}
+        >
+          <ShieldCheck className="w-4 h-4" />
+          <span>Super Admin Management</span>
+          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-[#E8F4ED] text-[#006837]">
+            {superAdminSummary.activeCount}/2 Active
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("leaves")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+            activeTab === "leaves"
+              ? "border-[#006837] text-[#006837]"
+              : "border-transparent text-neutral-500 hover:text-neutral-900"
+          }`}
+        >
+          <Sliders className="w-4 h-4" />
+          <span>Leave Policies & Quotas</span>
+        </button>
+      </div>
+
+      {/* Tab 1: Super Admin Management */}
+      {activeTab === "super-admin" && (
+        <SuperAdminManagement
+          summary={superAdminSummary}
+          isPrimarySuperAdmin={isPrimarySuperAdmin}
+        />
+      )}
+
+      {/* Tab 2: Leave Policies & Quotas */}
+      {activeTab === "leaves" && (
+        <>
+          {/* Page Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-neutral-200 gap-3">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-base font-bold text-neutral-900 font-sans tracking-tight">
@@ -538,6 +592,8 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
           </div>
         </div>
       </div>
+      </>
+      )}
 
       {/* Edit Leave Policy Modal */}
       {editingItem && (

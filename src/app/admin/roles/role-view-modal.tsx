@@ -288,7 +288,9 @@ export function RoleViewModal({
                     No active employees assigned to this role
                   </p>
                   <p className="text-[11px] text-neutral-400">
-                    You can safely modify or deactivate this role without affecting active users.
+                    {role.isSystem
+                      ? "This is a root architecture protected system role."
+                      : "You can safely modify or deactivate this role without affecting active users."}
                   </p>
                 </div>
               )}

@@ -4,11 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "seed:accounts": "tsx prisma/create-accounts.ts",
-    "db:reset-superadmin": "tsx prisma/reset-db-superadmin.ts"
+    "admin:recover-primary": "tsx prisma/recover-primary-super-admin.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -35,8 +34,5 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
   }
 }
