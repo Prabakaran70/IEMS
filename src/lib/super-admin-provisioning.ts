@@ -3,7 +3,7 @@ import { Prisma, RoleLevel } from "@prisma/client";
 export async function acquireSuperAdminProvisioningLock(
   tx: Prisma.TransactionClient
 ) {
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(725164, 2801)`;
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(725164, 2801)::text`;
 }
 
 export async function getNextEmployeeId(
