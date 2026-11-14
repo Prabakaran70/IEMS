@@ -7,7 +7,21 @@ import { prisma } from "@/lib/prisma";
 import { RoleLevel, UserStatus } from "@prisma/client";
 import { requireHRManagementSession, ActionResponse } from "@/lib/action-utils";
 
-const createEmployeeSchema = z.object({
+const MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB
+
+function validateProfilePhotoSize(val?: string | null): boolean {
+  if (!val || typeof val !== "string") return true;
+  if (!val.startsWith("data:")) return true;
+  const commaIdx = val.indexOf(",");
+  const base64Data = commaIdx >= 0 ? val.substring(commaIdx + 1) : val;
+  let padding = 0;
+  if (base64Data.endsWith("==")) padding = 2;
+  else if (base64Data.endsWith("=")) padding = 1;
+  const byteLength = (base64Data.length * 3) / 4 - padding;
+  return byteLength <= MAX_PROFILE_PHOTO_BYTES;
+}
+
+export const createEmployeeSchema = z.object({
   name: z
     .string()
     .min(2, "Full name must be at least 2 characters")
@@ -68,7 +82,14 @@ const createEmployeeSchema = z.object({
   nationality: z.string().optional().nullable(),
   governmentIdType: z.string().optional().nullable(),
   governmentIdNumber: z.string().optional().nullable(),
-  profilePicUrl: z.string().optional().nullable(),
+  profilePicUrl: z
+    .string()
+    .optional()
+    .nullable()
+    .refine(
+      (val) => validateProfilePhotoSize(val),
+      "Profile photo size must not exceed 5 MB. Please select an image smaller than 5 MB."
+    ),
   currentAddress: z.string().optional().nullable(),
   permanentAddress: z.string().optional().nullable(),
   personalEmail: z.string().optional().nullable(),
@@ -97,6 +118,56 @@ const createEmployeeSchema = z.object({
   docGovtIdName: z.string().optional().nullable(),
   docEducationName: z.string().optional().nullable(),
   docExperienceName: z.string().optional().nullable(),
+}).superRefine((data, ctx) => {
+  // Validate Aadhaar when type is Aadhaar Card (or when Aadhaar number is provided)
+  const isAadhaar = !data.governmentIdType || data.governmentIdType === "Aadhaar Card";
+  if (isAadhaar) {
+    const aadhaar = (data.governmentIdNumber || "").trim();
+    if (!aadhaar || !/^\d{12}$/.test(aadhaar)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Aadhaar number must contain exactly 12 digits.",
+        path: ["governmentIdNumber"],
+      });
+    }
+  }
+
+  // All 5 stages completion checks
+  if (!data.basePay || data.basePay.trim().length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Base pay is required",
+      path: ["basePay"],
+    });
+  }
+  if (!data.bankAccountNumber || data.bankAccountNumber.trim().length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Bank account number is required",
+      path: ["bankAccountNumber"],
+    });
+  }
+  if (!data.bankIfsc || data.bankIfsc.trim().length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Bank IFSC code is required",
+      path: ["bankIfsc"],
+    });
+  }
+  if (!data.educationDegree || data.educationDegree.trim().length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Highest qualification / degree is required",
+      path: ["educationDegree"],
+    });
+  }
+  if (!data.educationInstitution || data.educationInstitution.trim().length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Institution / University is required",
+      path: ["educationInstitution"],
+    });
+  }
 });
 
 const updateEmployeeSchema = z.object({

@@ -36,6 +36,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import { toast } from "@/components/ui/toast";
 import {
   createEmployeeAction,
   updateEmployeeAction,
@@ -645,19 +646,41 @@ export function EmployeesClient({
     }
   };
 
-  // Profile Picture Upload Handler
+  // Profile Picture Upload Handler (Max 5 MB validation)
+  const MAX_PROFILE_PHOTO_SIZE = 5 * 1024 * 1024; // 5 MB
+
   const handleProfilePicUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setOnboardForm((prev) => ({
-          ...prev,
-          profilePicUrl: reader.result as string,
-        }));
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    if (file.size > MAX_PROFILE_PHOTO_SIZE) {
+      const errorMessage =
+        "Profile photo size must not exceed 5 MB. Please select an image smaller than 5 MB.";
+      toast.error(errorMessage);
+      setOnboardErrors((prev) => ({
+        ...prev,
+        profilePicUrl: errorMessage,
+      }));
+      // Clear the invalid file selection so employee can choose another image
+      e.target.value = "";
+      return;
     }
+
+    // Clear any profile photo error
+    setOnboardErrors((prev) => {
+      const copy = { ...prev };
+      delete copy.profilePicUrl;
+      return copy;
+    });
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setOnboardForm((prev) => ({
+        ...prev,
+        profilePicUrl: reader.result as string,
+      }));
+    };
+    reader.readAsDataURL(file);
   };
 
   // Document Upload Handler
@@ -770,70 +793,171 @@ export function EmployeesClient({
     setIsEditModalOpen(true);
   };
 
-  // Submit Onboard
+  // Stage Validation Functions across all 5 Onboarding stages
+  const validateStage1 = (form: typeof onboardForm, errors: Record<string, string>) => {
+    const errs: Record<string, string> = {};
+    if (!form.name || form.name.trim().length < 2) {
+      errs.name = "Full name must be at least 2 characters";
+    }
+    if (form.governmentIdType === "Aadhaar Card") {
+      if (!form.governmentIdNumber || !/^\d{12}$/.test(form.governmentIdNumber)) {
+        errs.governmentIdNumber = "Aadhaar number must contain exactly 12 digits.";
+      }
+    } else if (!form.governmentIdNumber || form.governmentIdNumber.trim().length === 0) {
+      errs.governmentIdNumber = "Government ID number is required";
+    }
+    if (errors.profilePicUrl) {
+      errs.profilePicUrl = errors.profilePicUrl;
+    }
+    return errs;
+  };
+
+  const validateStage2 = (form: typeof onboardForm) => {
+    const errs: Record<string, string> = {};
+    if (!form.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      errs.email = "Valid corporate email address is required";
+    }
+    return errs;
+  };
+
+  const validateStage3 = (form: typeof onboardForm) => {
+    const errs: Record<string, string> = {};
+    if (!form.employeeId || form.employeeId.trim().length < 2) {
+      errs.employeeId = "Employee ID must be at least 2 characters";
+    }
+    if (form.workLocation === "HEAD_OFFICE") {
+      if (!form.departmentId || form.departmentId.trim() === "") {
+        errs.departmentId = "Corporate Department is required for Head Office staff";
+      }
+      if (!form.designationId || form.designationId.trim() === "") {
+        errs.designationId = "Official Designation is required";
+      }
+    } else if (form.workLocation === "BRANCH") {
+      if (!form.branchId || form.branchId.trim() === "") {
+        errs.branchId = "Branch assignment is required for branch personnel";
+      }
+      if (!form.designationId || form.designationId.trim() === "") {
+        errs.designationId = "Branch Designation is required";
+      }
+      if (
+        onboardRoleLevel === RoleLevel.CLUSTER_MANAGER &&
+        (!form.clusterId || form.clusterId.trim() === "")
+      ) {
+        errs.clusterId = "Cluster assignment is required for cluster managers";
+      }
+    }
+    return errs;
+  };
+
+  const validateStage4 = (form: typeof onboardForm) => {
+    const errs: Record<string, string> = {};
+    if (!form.basePay || form.basePay.trim().length === 0) {
+      errs.basePay = "Base pay is required";
+    }
+    if (!form.bankAccountNumber || form.bankAccountNumber.trim().length === 0) {
+      errs.bankAccountNumber = "Bank account number is required";
+    }
+    if (!form.bankIfsc || form.bankIfsc.trim().length === 0) {
+      errs.bankIfsc = "Bank IFSC code is required";
+    }
+    return errs;
+  };
+
+  const validateStage5 = (form: typeof onboardForm) => {
+    const errs: Record<string, string> = {};
+    if (!form.educationDegree || form.educationDegree.trim().length === 0) {
+      errs.educationDegree = "Highest qualification / degree is required";
+    }
+    if (!form.educationInstitution || form.educationInstitution.trim().length === 0) {
+      errs.educationInstitution = "Institution / University is required";
+    }
+    return errs;
+  };
+
+  // Completion states for each stage
+  const isStage1Valid = Object.keys(validateStage1(onboardForm, onboardErrors)).length === 0;
+  const isStage2Valid = Object.keys(validateStage2(onboardForm)).length === 0;
+  const isStage3Valid = Object.keys(validateStage3(onboardForm)).length === 0;
+  const isStage4Valid = Object.keys(validateStage4(onboardForm)).length === 0;
+  const isStage5Valid = Object.keys(validateStage5(onboardForm)).length === 0;
+
+  const areAllFiveStagesComplete =
+    isStage1Valid && isStage2Valid && isStage3Valid && isStage4Valid && isStage5Valid;
+
+  // Next Button handler: validates current stage before advancing
+  const handleNextStep = () => {
+    let currentErrors: Record<string, string> = {};
+    if (onboardStep === 1) currentErrors = validateStage1(onboardForm, onboardErrors);
+    else if (onboardStep === 2) currentErrors = validateStage2(onboardForm);
+    else if (onboardStep === 3) currentErrors = validateStage3(onboardForm);
+    else if (onboardStep === 4) currentErrors = validateStage4(onboardForm);
+    else if (onboardStep === 5) currentErrors = validateStage5(onboardForm);
+
+    if (Object.keys(currentErrors).length > 0) {
+      setOnboardErrors((prev) => ({ ...prev, ...currentErrors }));
+      return;
+    }
+
+    // Clear resolved errors for the current step
+    setOnboardErrors((prev) => {
+      const next = { ...prev };
+      if (onboardStep === 1) {
+        delete next.name;
+        delete next.governmentIdNumber;
+      } else if (onboardStep === 2) {
+        delete next.email;
+        delete next.phone;
+      } else if (onboardStep === 3) {
+        delete next.employeeId;
+        delete next.departmentId;
+        delete next.designationId;
+        delete next.branchId;
+        delete next.clusterId;
+      } else if (onboardStep === 4) {
+        delete next.basePay;
+        delete next.bankAccountNumber;
+        delete next.bankIfsc;
+      } else if (onboardStep === 5) {
+        delete next.educationDegree;
+        delete next.educationInstitution;
+      }
+      return next;
+    });
+
+    setOnboardStep((prev) => Math.min(prev + 1, 5));
+  };
+
+  // Back Button handler: navigates backwards while preserving all data
+  const handleBackStep = () => {
+    setOnboardStep((prev) => Math.max(prev - 1, 1));
+  };
+
+  // Submit Onboard: Only executes when all 5 stages are fully completed and valid
   const handleOnboardSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPending) return; // Prevent duplicate submissions
+
+    const s1 = validateStage1(onboardForm, onboardErrors);
+    const s2 = validateStage2(onboardForm);
+    const s3 = validateStage3(onboardForm);
+    const s4 = validateStage4(onboardForm);
+    const s5 = validateStage5(onboardForm);
+
+    const allErrors = { ...s1, ...s2, ...s3, ...s4, ...s5 };
+
+    if (Object.keys(allErrors).length > 0) {
+      setOnboardErrors(allErrors);
+      // Navigate to earliest incomplete/invalid stage
+      if (Object.keys(s1).length > 0) setOnboardStep(1);
+      else if (Object.keys(s2).length > 0) setOnboardStep(2);
+      else if (Object.keys(s3).length > 0) setOnboardStep(3);
+      else if (Object.keys(s4).length > 0) setOnboardStep(4);
+      else if (Object.keys(s5).length > 0) setOnboardStep(5);
+      return;
+    }
+
     setOnboardErrors({});
     setServerFeedback(null);
-
-    const errors: Record<string, string> = {};
-
-    if (!onboardForm.name || onboardForm.name.trim().length < 2) {
-      errors.name = "Full name must be at least 2 characters";
-      setOnboardStep(1);
-      setOnboardErrors(errors);
-      return;
-    }
-
-    if (!onboardForm.email || !onboardForm.email.includes("@")) {
-      errors.email = "Valid corporate email address is required";
-      setOnboardStep(2);
-      setOnboardErrors(errors);
-      return;
-    }
-
-    if (!onboardForm.employeeId || onboardForm.employeeId.trim().length < 2) {
-      errors.employeeId = "Employee ID is required";
-      setOnboardStep(3);
-      setOnboardErrors(errors);
-      return;
-    }
-
-    // Validate that a department is selected IF HEAD_OFFICE
-    if (
-      onboardForm.workLocation === "HEAD_OFFICE" &&
-      (!onboardForm.departmentId || onboardForm.departmentId.trim() === "")
-    ) {
-      errors.departmentId = "Corporate Department is required for Head Office staff";
-      setOnboardStep(3);
-      setOnboardErrors(errors);
-      return;
-    }
-
-    if (!onboardForm.designationId || onboardForm.designationId.trim() === "") {
-      errors.designationId = "Designation is required";
-      setOnboardStep(3);
-      setOnboardErrors(errors);
-      return;
-    }
-
-    if (onboardForm.workLocation === "BRANCH" && !onboardForm.branchId) {
-      errors.branchId = "Branch assignment is required for branch personnel";
-      setOnboardStep(3);
-      setOnboardErrors(errors);
-      return;
-    }
-
-    if (
-      onboardForm.workLocation === "BRANCH" &&
-      onboardRoleLevel === RoleLevel.CLUSTER_MANAGER &&
-      !onboardForm.clusterId
-    ) {
-      errors.clusterId = "Cluster assignment is required for cluster managers";
-      setOnboardStep(3);
-      setOnboardErrors(errors);
-      return;
-    }
 
     startTransition(async () => {
       const payload = {
@@ -855,9 +979,15 @@ export function EmployeesClient({
       } else {
         if (res.fieldErrors) {
           setOnboardErrors(res.fieldErrors);
-          if (res.fieldErrors.name) setOnboardStep(1);
-          else if (res.fieldErrors.email || res.fieldErrors.phone) setOnboardStep(2);
-          else if (
+          if (
+            res.fieldErrors.name ||
+            res.fieldErrors.governmentIdNumber ||
+            res.fieldErrors.profilePicUrl
+          ) {
+            setOnboardStep(1);
+          } else if (res.fieldErrors.email || res.fieldErrors.phone) {
+            setOnboardStep(2);
+          } else if (
             res.fieldErrors.employeeId ||
             res.fieldErrors.departmentId ||
             res.fieldErrors.designationId ||
@@ -865,6 +995,17 @@ export function EmployeesClient({
             res.fieldErrors.clusterId
           ) {
             setOnboardStep(3);
+          } else if (
+            res.fieldErrors.basePay ||
+            res.fieldErrors.bankAccountNumber ||
+            res.fieldErrors.bankIfsc
+          ) {
+            setOnboardStep(4);
+          } else if (
+            res.fieldErrors.educationDegree ||
+            res.fieldErrors.educationInstitution
+          ) {
+            setOnboardStep(5);
           }
         }
         if (res.error) setServerFeedback({ type: "error", text: res.error });
@@ -1237,23 +1378,25 @@ export function EmployeesClient({
           {/* STEP TABS NAVIGATION */}
           <div className="flex items-center gap-1 p-1 bg-neutral-100 rounded-lg mb-2 overflow-x-auto">
             {[
-              { id: 1, label: "i) Personal", icon: User },
-              { id: 2, label: "ii) Contact & Emergency", icon: Phone },
-              { id: 3, label: "iii) Employment & Job", icon: Briefcase },
-              { id: 4, label: "iv) Compensation & Payroll", icon: DollarSign },
-              { id: 5, label: "v) Qualification & BG", icon: GraduationCap },
+              { id: 1, label: "i) Personal", icon: User, isComplete: isStage1Valid },
+              { id: 2, label: "ii) Contact & Emergency", icon: Phone, isComplete: isStage2Valid },
+              { id: 3, label: "iii) Employment & Job", icon: Briefcase, isComplete: isStage3Valid },
+              { id: 4, label: "iv) Compensation & Payroll", icon: DollarSign, isComplete: isStage4Valid },
+              { id: 5, label: "v) Qualification & BG", icon: GraduationCap, isComplete: isStage5Valid },
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = onboardStep === tab.id;
               const hasError =
-                (tab.id === 1 && onboardErrors.name) ||
+                (tab.id === 1 && (onboardErrors.name || onboardErrors.governmentIdNumber || onboardErrors.profilePicUrl)) ||
                 (tab.id === 2 && (onboardErrors.email || onboardErrors.phone)) ||
                 (tab.id === 3 &&
                   (onboardErrors.employeeId ||
                     onboardErrors.departmentId ||
                     onboardErrors.designationId ||
                     onboardErrors.branchId ||
-                    onboardErrors.clusterId));
+                    onboardErrors.clusterId)) ||
+                (tab.id === 4 && (onboardErrors.basePay || onboardErrors.bankAccountNumber || onboardErrors.bankIfsc)) ||
+                (tab.id === 5 && (onboardErrors.educationDegree || onboardErrors.educationInstitution));
 
               return (
                 <button
@@ -1272,9 +1415,11 @@ export function EmployeesClient({
                     }`}
                   />
                   <span>{tab.label}</span>
-                  {hasError && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
-                  )}
+                  {hasError ? (
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" title="Contains errors" />
+                  ) : tab.isComplete ? (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Section complete" />
+                  ) : null}
                 </button>
               );
             })}
@@ -1324,9 +1469,14 @@ export function EmployeesClient({
                     {onboardForm.profilePicUrl && (
                       <button
                         type="button"
-                        onClick={() =>
-                          setOnboardForm((prev) => ({ ...prev, profilePicUrl: "" }))
-                        }
+                        onClick={() => {
+                          setOnboardForm((prev) => ({ ...prev, profilePicUrl: "" }));
+                          setOnboardErrors((prev) => {
+                            const copy = { ...prev };
+                            delete copy.profilePicUrl;
+                            return copy;
+                          });
+                        }}
                         className="text-xs text-red-600 hover:underline px-2 py-1"
                       >
                         Remove
@@ -1336,6 +1486,12 @@ export function EmployeesClient({
                   <p className="text-[10px] text-neutral-500 mt-1 font-mono">
                     JPG, PNG, WebP up to 5MB. Rendered across employee badge & directory.
                   </p>
+                  {onboardErrors.profilePicUrl && (
+                    <p className="text-[11px] text-red-600 font-medium mt-1 flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                      {onboardErrors.profilePicUrl}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -1437,16 +1593,35 @@ export function EmployeesClient({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Government ID Type
+                      Government ID Type <span className="text-red-500">*</span>
                     </label>
                     <select
                       value={onboardForm.governmentIdType}
-                      onChange={(e) =>
-                        setOnboardForm({
-                          ...onboardForm,
-                          governmentIdType: e.target.value,
-                        })
-                      }
+                      onChange={(e) => {
+                        const newType = e.target.value;
+                        const isNewAadhaar = newType === "Aadhaar Card";
+                        const cleaned = isNewAadhaar
+                          ? onboardForm.governmentIdNumber.replace(/\D/g, "").slice(0, 12)
+                          : onboardForm.governmentIdNumber;
+
+                        setOnboardForm((prev) => ({
+                          ...prev,
+                          governmentIdType: newType,
+                          governmentIdNumber: cleaned,
+                        }));
+
+                        setOnboardErrors((prev) => {
+                          const copy = { ...prev };
+                          if (newType !== "Aadhaar Card") {
+                            delete copy.governmentIdNumber;
+                          } else if (cleaned.length > 0 && cleaned.length !== 12) {
+                            copy.governmentIdNumber = "Aadhaar number must contain exactly 12 digits.";
+                          } else if (cleaned.length === 12) {
+                            delete copy.governmentIdNumber;
+                          }
+                          return copy;
+                        });
+                      }}
                       className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
                     >
                       <option value="Aadhaar Card">Aadhaar Card (UIDAI)</option>
@@ -1459,20 +1634,83 @@ export function EmployeesClient({
 
                   <div>
                     <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Government ID Number
+                      {onboardForm.governmentIdType === "Aadhaar Card"
+                        ? "Aadhaar Card Number"
+                        : "Government ID Number"}{" "}
+                      <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
+                      maxLength={onboardForm.governmentIdType === "Aadhaar Card" ? 12 : 30}
                       value={onboardForm.governmentIdNumber}
-                      onChange={(e) =>
-                        setOnboardForm({
-                          ...onboardForm,
-                          governmentIdNumber: e.target.value.toUpperCase(),
-                        })
+                      onKeyDown={(e) => {
+                        if (onboardForm.governmentIdType === "Aadhaar Card") {
+                          if (
+                            e.key === "Backspace" ||
+                            e.key === "Delete" ||
+                            e.key === "Tab" ||
+                            e.key === "ArrowLeft" ||
+                            e.key === "ArrowRight" ||
+                            (e.ctrlKey || e.metaKey)
+                          ) {
+                            return;
+                          }
+                          if (!/^\d$/.test(e.key)) {
+                            e.preventDefault();
+                          }
+                        }
+                      }}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (onboardForm.governmentIdType === "Aadhaar Card") {
+                          const digitsOnly = raw.replace(/\D/g, "").slice(0, 12);
+                          setOnboardForm((prev) => ({
+                            ...prev,
+                            governmentIdNumber: digitsOnly,
+                          }));
+                          if (digitsOnly.length > 0 && digitsOnly.length < 12) {
+                            setOnboardErrors((prev) => ({
+                              ...prev,
+                              governmentIdNumber: "Aadhaar number must contain exactly 12 digits.",
+                            }));
+                          } else if (digitsOnly.length === 12) {
+                            setOnboardErrors((prev) => {
+                              const copy = { ...prev };
+                              delete copy.governmentIdNumber;
+                              return copy;
+                            });
+                          }
+                        } else {
+                          const upper = raw.toUpperCase();
+                          setOnboardForm((prev) => ({
+                            ...prev,
+                            governmentIdNumber: upper,
+                          }));
+                          if (upper.trim().length > 0) {
+                            setOnboardErrors((prev) => {
+                              const copy = { ...prev };
+                              delete copy.governmentIdNumber;
+                              return copy;
+                            });
+                          }
+                        }
+                      }}
+                      placeholder={
+                        onboardForm.governmentIdType === "Aadhaar Card"
+                          ? "Enter 12-digit Aadhaar number"
+                          : "e.g. ABCDE1234F"
                       }
-                      placeholder="e.g. 4829 1049 2039 or ABCDE1234F"
-                      className="w-full px-3 py-2 text-xs font-mono uppercase border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      className={`w-full px-3 py-2 text-xs font-mono border rounded-md transition-colors ${
+                        onboardErrors.governmentIdNumber
+                          ? "border-red-500 bg-red-50/20 focus:outline-none focus:ring-1 focus:ring-red-400 focus:border-red-500 text-neutral-900"
+                          : "border-neutral-200 bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      }`}
                     />
+                    {onboardErrors.governmentIdNumber && (
+                      <p className="text-[11px] text-red-600 mt-1 font-medium">
+                        {onboardErrors.governmentIdNumber}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1566,11 +1804,23 @@ export function EmployeesClient({
                   <input
                     type="email"
                     value={onboardForm.email}
-                    onChange={(e) =>
-                      setOnboardForm({ ...onboardForm, email: e.target.value })
-                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setOnboardForm((prev) => ({ ...prev, email: val }));
+                      if (val && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+                        setOnboardErrors((prev) => {
+                          const copy = { ...prev };
+                          delete copy.email;
+                          return copy;
+                        });
+                      }
+                    }}
                     placeholder="e.g. anand@company.com"
-                    className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    className={`w-full px-3 py-2 text-xs border rounded-md transition-colors ${
+                      onboardErrors.email
+                        ? "border-red-500 bg-red-50/20 focus:outline-none focus:ring-1 focus:ring-red-400 focus:border-red-500 text-neutral-900"
+                        : "border-neutral-200 bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                    }`}
                     required
                   />
                   <p className="text-[10px] text-neutral-400 font-mono mt-0.5">
@@ -2290,7 +2540,7 @@ export function EmployeesClient({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Base Pay (Monthly Basic)
+                      Base Pay (Monthly Basic) <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
                       <span className="absolute left-3 top-2 text-xs font-mono text-neutral-400">
@@ -2299,13 +2549,28 @@ export function EmployeesClient({
                       <input
                         type="text"
                         value={onboardForm.basePay}
-                        onChange={(e) =>
-                          setOnboardForm({ ...onboardForm, basePay: e.target.value })
-                        }
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setOnboardForm((prev) => ({ ...prev, basePay: val }));
+                          if (val.trim()) {
+                            setOnboardErrors((prev) => {
+                              const copy = { ...prev };
+                              delete copy.basePay;
+                              return copy;
+                            });
+                          }
+                        }}
                         placeholder="e.g. 45000"
-                        className="w-full pl-7 pr-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                        className={`w-full pl-7 pr-3 py-2 text-xs font-mono border rounded-md transition-colors ${
+                          onboardErrors.basePay
+                            ? "border-red-500 bg-red-50/20 focus:outline-none focus:ring-1 focus:ring-red-400 focus:border-red-500 text-neutral-900"
+                            : "border-neutral-200 bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                        }`}
                       />
                     </div>
+                    {onboardErrors.basePay && (
+                      <p className="text-[11px] text-red-600 mt-1 font-medium">{onboardErrors.basePay}</p>
+                    )}
                   </div>
 
                   <div>
@@ -2398,38 +2663,68 @@ export function EmployeesClient({
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Account Number
+                      Account Number <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
                       value={onboardForm.bankAccountNumber}
-                      onChange={(e) =>
-                        setOnboardForm({
-                          ...onboardForm,
-                          bankAccountNumber: e.target.value,
-                        })
-                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setOnboardForm((prev) => ({
+                          ...prev,
+                          bankAccountNumber: val,
+                        }));
+                        if (val.trim()) {
+                          setOnboardErrors((prev) => {
+                            const copy = { ...prev };
+                            delete copy.bankAccountNumber;
+                            return copy;
+                          });
+                        }
+                      }}
                       placeholder="e.g. 50100234567890"
-                      className="w-full px-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      className={`w-full px-3 py-2 text-xs font-mono border rounded-md transition-colors ${
+                        onboardErrors.bankAccountNumber
+                          ? "border-red-500 bg-red-50/20 focus:outline-none focus:ring-1 focus:ring-red-400 focus:border-red-500 text-neutral-900"
+                          : "border-neutral-200 bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      }`}
                     />
+                    {onboardErrors.bankAccountNumber && (
+                      <p className="text-[11px] text-red-600 mt-1 font-medium">{onboardErrors.bankAccountNumber}</p>
+                    )}
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      IFSC Code
+                      IFSC Code <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
                       value={onboardForm.bankIfsc}
-                      onChange={(e) =>
-                        setOnboardForm({
-                          ...onboardForm,
-                          bankIfsc: e.target.value.toUpperCase(),
-                        })
-                      }
+                      onChange={(e) => {
+                        const val = e.target.value.toUpperCase();
+                        setOnboardForm((prev) => ({
+                          ...prev,
+                          bankIfsc: val,
+                        }));
+                        if (val.trim()) {
+                          setOnboardErrors((prev) => {
+                            const copy = { ...prev };
+                            delete copy.bankIfsc;
+                            return copy;
+                          });
+                        }
+                      }}
                       placeholder="e.g. HDFC0001234"
-                      className="w-full px-3 py-2 text-xs font-mono uppercase border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      className={`w-full px-3 py-2 text-xs font-mono uppercase border rounded-md transition-colors ${
+                        onboardErrors.bankIfsc
+                          ? "border-red-500 bg-red-50/20 focus:outline-none focus:ring-1 focus:ring-red-400 focus:border-red-500 text-neutral-900"
+                          : "border-neutral-200 bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      }`}
                     />
+                    {onboardErrors.bankIfsc && (
+                      <p className="text-[11px] text-red-600 mt-1 font-medium">{onboardErrors.bankIfsc}</p>
+                    )}
                   </div>
 
                   <div>
@@ -2477,38 +2772,68 @@ export function EmployeesClient({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Highest Qualification / Degree
+                      Highest Qualification / Degree <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
                       value={onboardForm.educationDegree}
-                      onChange={(e) =>
-                        setOnboardForm({
-                          ...onboardForm,
-                          educationDegree: e.target.value,
-                        })
-                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setOnboardForm((prev) => ({
+                          ...prev,
+                          educationDegree: val,
+                        }));
+                        if (val.trim()) {
+                          setOnboardErrors((prev) => {
+                            const copy = { ...prev };
+                            delete copy.educationDegree;
+                            return copy;
+                          });
+                        }
+                      }}
                       placeholder="e.g. B.Tech (IT) / MBA / B.Com"
-                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      className={`w-full px-3 py-2 text-xs border rounded-md transition-colors ${
+                        onboardErrors.educationDegree
+                          ? "border-red-500 bg-red-50/20 focus:outline-none focus:ring-1 focus:ring-red-400 focus:border-red-500 text-neutral-900"
+                          : "border-neutral-200 bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      }`}
                     />
+                    {onboardErrors.educationDegree && (
+                      <p className="text-[11px] text-red-600 mt-1 font-medium">{onboardErrors.educationDegree}</p>
+                    )}
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                      Institution / University
+                      Institution / University <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
                       value={onboardForm.educationInstitution}
-                      onChange={(e) =>
-                        setOnboardForm({
-                          ...onboardForm,
-                          educationInstitution: e.target.value,
-                        })
-                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setOnboardForm((prev) => ({
+                          ...prev,
+                          educationInstitution: val,
+                        }));
+                        if (val.trim()) {
+                          setOnboardErrors((prev) => {
+                            const copy = { ...prev };
+                            delete copy.educationInstitution;
+                            return copy;
+                          });
+                        }
+                      }}
                       placeholder="e.g. Anna University / Loyola College"
-                      className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      className={`w-full px-3 py-2 text-xs border rounded-md transition-colors ${
+                        onboardErrors.educationInstitution
+                          ? "border-red-500 bg-red-50/20 focus:outline-none focus:ring-1 focus:ring-red-400 focus:border-red-500 text-neutral-900"
+                          : "border-neutral-200 bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                      }`}
                     />
+                    {onboardErrors.educationInstitution && (
+                      <p className="text-[11px] text-red-600 mt-1 font-medium">{onboardErrors.educationInstitution}</p>
+                    )}
                   </div>
                 </div>
 
@@ -2746,7 +3071,7 @@ export function EmployeesClient({
               {onboardStep > 1 && (
                 <button
                   type="button"
-                  onClick={() => setOnboardStep((prev) => prev - 1)}
+                  onClick={handleBackStep}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50 text-xs font-medium transition-colors"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -2757,18 +3082,23 @@ export function EmployeesClient({
               {onboardStep < 5 && (
                 <button
                   type="button"
-                  onClick={() => setOnboardStep((prev) => prev + 1)}
+                  onClick={handleNextStep}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-neutral-100 text-neutral-800 hover:bg-neutral-200 text-xs font-medium transition-colors"
                 >
-                  Next Section
+                  Next
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               )}
 
               <button
                 type="submit"
-                disabled={isPending}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors focus:ring-2 focus:ring-[#FFD200] disabled:opacity-50"
+                disabled={isPending || !areAllFiveStagesComplete}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors focus:ring-2 focus:ring-[#FFD200] disabled:opacity-50 disabled:cursor-not-allowed"
+                title={
+                  !areAllFiveStagesComplete
+                    ? "Complete all 5 stages with valid information to complete onboarding"
+                    : "Complete and submit employee onboarding"
+                }
               >
                 {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Complete Onboarding
