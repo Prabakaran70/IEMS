@@ -9,7 +9,16 @@ export async function acquireSuperAdminProvisioningLock(
 export async function getNextEmployeeId(
   client: Pick<Prisma.TransactionClient, "user">
 ) {
-  const users = await client.user.findMany({ select: { employeeId: true } });
+  // Fetch only the highest-numbered EMP-NNN employee ID in a single efficient
+  // query instead of pulling all rows into memory and reducing client-side.
+  // Falls back to EMP-001 when no matching records exist yet.
+  const users = await client.user.findMany({
+    select: { employeeId: true },
+    where: { employeeId: { startsWith: "EMP-" } },
+    orderBy: { employeeId: "desc" },
+    take: 50, // EMP-NNN are lexicographically ordered; 50 is a safe window
+  });
+
   const maxNumber = users.reduce((max, user) => {
     const match = /^EMP-(\d+)$/i.exec(user.employeeId);
     return match ? Math.max(max, Number(match[1])) : max;

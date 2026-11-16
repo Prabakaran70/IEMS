@@ -70,9 +70,8 @@ export default async function AdminEmployeesPage() {
     };
   }
 
-  const nextSuggestedEmpId = await getNextEmployeeId(prisma);
-
-  const [employees, designations, clusters, branches, products, appRoles, departments] = await Promise.all([
+  const [nextSuggestedEmpId, employees, designations, clusters, branches, products, appRoles, departments] = await Promise.all([
+    getNextEmployeeId(prisma),
     prisma.user.findMany({
       where: employeeWhere,
       include: {

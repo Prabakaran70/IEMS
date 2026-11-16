@@ -40,19 +40,21 @@ export async function requirePrimarySuperAdminSession() {
   }
 
   // Server-side database verification to prevent relying solely on session JWT state
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      id: true,
-      isPrimarySuperAdmin: true,
-      status: true,
-      designation: { select: { roleLevel: true } },
-    },
-  });
-  const company = await prisma.company.findUnique({
-    where: { code: "RUPEEAPEX" },
-    select: { isInitialized: true, primarySuperAdminId: true },
-  });
+  const [user, company] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        isPrimarySuperAdmin: true,
+        status: true,
+        designation: { select: { roleLevel: true } },
+      },
+    }),
+    prisma.company.findUnique({
+      where: { code: "RUPEEAPEX" },
+      select: { isInitialized: true, primarySuperAdminId: true },
+    }),
+  ]);
 
   if (
     !user ||
