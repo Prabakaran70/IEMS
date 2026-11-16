@@ -34,8 +34,9 @@ export const createEmployeeSchema = z.object({
     .transform((val) => val.trim().toUpperCase()),
   email: z
     .string()
-    .email("Please provide a valid email address")
-    .transform((val) => val.trim().toLowerCase()),
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.trim() !== "" ? val.trim().toLowerCase() : null)),
   phone: z
     .string()
     .optional()
@@ -47,12 +48,11 @@ export const createEmployeeSchema = z.object({
     .nullable()
     .transform((val) => (val && val.trim() !== "" ? val.trim() : "Password123!")),
   designationId: z.string().min(1, "Designation is required"),
-  workLocation: z.enum(["HEAD_OFFICE", "BRANCH"]).optional().default("BRANCH"),
+  workLocation: z.enum(["HEAD_OFFICE", "BRANCH"]).optional().default("HEAD_OFFICE"),
   departmentId: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
+    .string({ required_error: "Corporate Department is required" })
+    .min(1, "Corporate Department is required")
+    .transform((val) => val.trim()),
   appRoleId: z
     .string()
     .optional()
@@ -92,8 +92,14 @@ export const createEmployeeSchema = z.object({
     ),
   currentAddress: z.string().optional().nullable(),
   permanentAddress: z.string().optional().nullable(),
-  personalEmail: z.string().optional().nullable(),
-  personalPhone: z.string().optional().nullable(),
+  personalEmail: z
+    .string({ required_error: "Personal email address is required" })
+    .min(1, "Personal email address is required")
+    .transform((val) => val.trim().toLowerCase()),
+  personalPhone: z
+    .string({ required_error: "Personal mobile phone is required" })
+    .min(1, "Personal mobile phone is required")
+    .transform((val) => val.trim()),
   emergencyContactName: z.string().optional().nullable(),
   emergencyContactPhone: z.string().optional().nullable(),
   emergencyRelationship: z.string().optional().nullable(),
@@ -130,6 +136,110 @@ export const createEmployeeSchema = z.object({
         path: ["governmentIdNumber"],
       });
     }
+  }
+
+  // Personal Email Address validation (Mandatory)
+  if (!data.personalEmail || data.personalEmail.trim().length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Personal email address is required",
+      path: ["personalEmail"],
+    });
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.personalEmail.trim())) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Please enter a valid personal email address",
+      path: ["personalEmail"],
+    });
+  }
+
+  // Corporate / Portal Email validation (Optional, validate format if provided)
+  if (data.email && data.email.trim().length > 0) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please enter a valid corporate email address",
+        path: ["email"],
+      });
+    }
+  }
+
+  // Personal Mobile Phone validation (Mandatory, 10-digit Indian mobile starting with 6,7,8,9)
+  if (!data.personalPhone || data.personalPhone.trim().length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Personal mobile phone is required",
+      path: ["personalPhone"],
+    });
+  } else {
+    const cleanedPersonal = data.personalPhone.replace(/\D/g, "");
+    if (!/^[6-9]/.test(cleanedPersonal)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Mobile number must begin with 6, 7, 8, or 9",
+        path: ["personalPhone"],
+      });
+    } else if (cleanedPersonal.length !== 10) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Mobile number must be exactly 10 digits",
+        path: ["personalPhone"],
+      });
+    }
+  }
+
+  // Official Phone Number validation (Optional, but if entered must follow Indian 10-digit rules)
+  if (data.phone && data.phone.trim().length > 0) {
+    const cleanedPhone = data.phone.replace(/\D/g, "");
+    if (!/^[6-9]/.test(cleanedPhone)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Official phone number must begin with 6, 7, 8, or 9",
+        path: ["phone"],
+      });
+    } else if (cleanedPhone.length !== 10) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Official phone number must be exactly 10 digits",
+        path: ["phone"],
+      });
+    }
+  }
+
+  // Relationship dropdown validation (Remove Child and Others)
+  if (data.emergencyRelationship && ["Child", "Other", "Others"].includes(data.emergencyRelationship)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Selected relationship option is no longer valid",
+      path: ["emergencyRelationship"],
+    });
+  }
+
+  // Corporate Department validation (Mandatory)
+  if (!data.departmentId || data.departmentId.trim().length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Corporate Department is required",
+      path: ["departmentId"],
+    });
+  }
+
+  // Official Designation validation (Mandatory)
+  if (!data.designationId || data.designationId.trim().length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Official Designation is required",
+      path: ["designationId"],
+    });
+  }
+
+  // Branch validation if Regional Branch
+  if (data.workLocation === "BRANCH" && (!data.branchId || data.branchId.trim().length === 0)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Branch assignment is required for branch personnel",
+      path: ["branchId"],
+    });
   }
 
   // All 5 stages completion checks
@@ -235,7 +345,9 @@ export async function createEmployeeAction(
       name,
       employeeId,
       email,
+      personalEmail,
       phone,
+      personalPhone,
       password,
       designationId,
       departmentId,
@@ -262,16 +374,32 @@ export async function createEmployeeAction(
       };
     }
 
-    // Check unique email
-    const existingEmail = await prisma.user.findFirst({
-      where: { email: { equals: email, mode: "insensitive" } },
-    });
-    if (existingEmail) {
-      return {
-        success: false,
-        error: `Email address "${email}" is already registered`,
-        fieldErrors: { email: "This email address is already in use" },
-      };
+    // Check unique corporate email if provided
+    if (email) {
+      const existingEmail = await prisma.user.findFirst({
+        where: { email: { equals: email, mode: "insensitive" } },
+      });
+      if (existingEmail) {
+        return {
+          success: false,
+          error: `Corporate email address "${email}" is already registered`,
+          fieldErrors: { email: "This corporate email address is already in use" },
+        };
+      }
+    }
+
+    // Check unique personal email
+    if (personalEmail) {
+      const existingPersonalEmail = await prisma.user.findFirst({
+        where: { email: { equals: personalEmail, mode: "insensitive" } },
+      });
+      if (existingPersonalEmail) {
+        return {
+          success: false,
+          error: `Personal email address "${personalEmail}" is already registered`,
+          fieldErrors: { personalEmail: "This personal email address is already in use" },
+        };
+      }
     }
 
     // Retrieve Designation to enforce hierarchy constraints
@@ -377,12 +505,19 @@ export async function createEmployeeAction(
     const passwordHash = await bcrypt.hash(password || "Password123!", 10);
 
     const user = await prisma.$transaction(async (tx) => {
+      const effectiveEmail = email || personalEmail;
+      const effectivePhone = personalPhone
+        ? personalPhone.replace(/\D/g, "")
+        : phone
+        ? phone.replace(/\D/g, "")
+        : null;
+
       const newUser = await tx.user.create({
         data: {
           employeeId,
           name,
-          email,
-          phone,
+          email: effectiveEmail,
+          phone: effectivePhone,
           passwordHash,
           designationId,
           departmentId: departmentId || null,
@@ -432,12 +567,14 @@ export async function createEmployeeAction(
           profilePicUrl: parsed.data.profilePicUrl || null,
           currentAddress: parsed.data.currentAddress || null,
           permanentAddress: parsed.data.permanentAddress || null,
-          personalEmail: parsed.data.personalEmail || null,
-          personalPhone: parsed.data.personalPhone || null,
+          personalEmail: parsed.data.personalEmail,
+          personalPhone: parsed.data.personalPhone ? parsed.data.personalPhone.replace(/\D/g, "") : null,
+          corporateEmail: parsed.data.email || null,
+          officialPhone: parsed.data.phone ? parsed.data.phone.replace(/\D/g, "") : null,
           emergencyContactName: parsed.data.emergencyContactName || null,
           emergencyContactPhone: parsed.data.emergencyContactPhone || null,
           emergencyRelationship: parsed.data.emergencyRelationship || null,
-          rfidCardNumber: parsed.data.rfidCardNumber || null,
+          rfidCardNumber: null,
           jobTitle: parsed.data.jobTitle || null,
           reportingManager: parsed.data.reportingManager || null,
           workLocation: parsed.data.workLocation || null,
