@@ -4,21 +4,13 @@ import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LeaveStatus, LeaveType, RoleLevel } from "@prisma/client";
 import {
-  CalendarCheck,
-  Calendar,
-  Clock,
   Plus,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
   Loader2,
   UserCheck,
-  Building2,
-  Briefcase,
   AlertTriangle,
-  ArrowRight,
-  ShieldCheck,
   CheckSquare,
+  CalendarDays,
+  Inbox,
 } from "lucide-react";
 import Link from "next/link";
 import { SlideOver } from "@/components/ui/slide-over";
@@ -68,24 +60,41 @@ interface LeavesClientProps {
 }
 
 const leaveTypeBadges: Record<string, string> = {
-  CASUAL: "bg-blue-50 text-blue-700 border-blue-200",
-  SICK: "bg-rose-50 text-rose-700 border-rose-200",
-  EARNED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  SHORT_PERMISSION: "bg-purple-50 text-purple-700 border-purple-200",
-  MATERNITY: "bg-pink-50 text-pink-700 border-pink-200",
-  PATERNITY: "bg-cyan-50 text-cyan-700 border-cyan-200",
-  COMPENSATORY: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  BEREAVEMENT: "bg-slate-50 text-slate-700 border-slate-200",
-  UNPAID: "bg-orange-50 text-orange-700 border-orange-200",
-  SPECIAL: "bg-violet-50 text-violet-700 border-violet-200",
+  CASUAL: "bg-blue-50 text-blue-700",
+  SICK: "bg-rose-50 text-rose-700",
+  EARNED: "bg-emerald-50 text-emerald-700",
+  SHORT_PERMISSION: "bg-purple-50 text-purple-700",
+  MATERNITY: "bg-pink-50 text-pink-700",
+  PATERNITY: "bg-cyan-50 text-cyan-700",
+  COMPENSATORY: "bg-indigo-50 text-indigo-700",
+  BEREAVEMENT: "bg-slate-100 text-slate-700",
+  UNPAID: "bg-orange-50 text-orange-700",
+  SPECIAL: "bg-violet-50 text-violet-700",
 };
 
 const statusBadgeStyles: Record<LeaveStatus, string> = {
-  [LeaveStatus.PENDING]: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
-  [LeaveStatus.APPROVED]: "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]",
-  [LeaveStatus.REJECTED]: "bg-[#FEF2F2] text-[#DC2626] border-[#FCA5A5]",
-  [LeaveStatus.CANCELLED]: "bg-[#F1F3F5] text-[#6B7280] border-[#E5E7EB]",
+  [LeaveStatus.PENDING]: "bg-amber-50 text-amber-700",
+  [LeaveStatus.APPROVED]: "bg-[#E8F4ED] text-[#006837]",
+  [LeaveStatus.REJECTED]: "bg-red-50 text-red-700",
+  [LeaveStatus.CANCELLED]: "bg-gray-100 text-gray-600",
 };
+
+const statusDot: Record<LeaveStatus, string> = {
+  [LeaveStatus.PENDING]: "bg-amber-500",
+  [LeaveStatus.APPROVED]: "bg-[#1E9A5A]",
+  [LeaveStatus.REJECTED]: "bg-red-500",
+  [LeaveStatus.CANCELLED]: "bg-gray-400",
+};
+
+const prettify = (val: string) =>
+  val
+    .toLowerCase()
+    .split("_")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+
+const inputClass =
+  "w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 focus:border-[#006837] focus:outline-none focus:ring-2 focus:ring-[#006837]/20 sm:text-sm";
 
 export function LeavesClient({
   user,
@@ -200,29 +209,40 @@ export function LeavesClient({
     user.roleLevel === RoleLevel.CLUSTER_MANAGER ||
     user.roleLevel === RoleLevel.SUPER_ADMIN;
 
+  // ---- UI-only data ----
+  const balanceCards = [
+    { label: "Casual", data: balances.casual, bar: "bg-blue-500" },
+    { label: "Sick", data: balances.sick, bar: "bg-rose-500" },
+    { label: "Earned", data: balances.earned, bar: "bg-[#1E9A5A]" },
+    { label: "Short permission", data: balances.shortPermission, bar: "bg-purple-500" },
+  ];
+
+  const openApply = () => {
+    setFieldErrors({});
+    setIsApplyModalOpen(true);
+  };
+
   return (
-    <div className="space-y-4 max-w-5xl mx-auto">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E5E7EB] gap-3">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-4 sm:px-6 sm:py-6">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-base font-bold text-[#111827] font-sans tracking-tight">
-            Leave Requests & Absence Management
-          </h1>
-          <p className="text-xs text-[#6B7280] font-mono mt-0.5">
-            Dynamic hierarchical routing &bull; Automated manager absence escalation &bull; Product capacity safeguards
+          <h1 className="text-xl font-semibold text-gray-900 sm:text-2xl">Leaves</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Check your balance, apply for leave and track requests.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           {(isManagerOrAdmin || pendingApprovalsCount > 0) && (
             <Link
               href="/leaves/approvals"
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F3F5] text-[#374151] text-xs font-semibold shadow-2xs transition-colors"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006837]/40"
             >
-              <CheckSquare className="w-3.5 h-3.5 text-[#006837]" />
-              <span>Leave Approvals Queue</span>
+              <CheckSquare className="h-4 w-4 text-[#006837]" />
+              Approvals
               {pendingApprovalsCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-[#F59E0B] text-white font-mono text-[10px] font-bold">
+                <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">
                   {pendingApprovalsCount}
                 </span>
               )}
@@ -231,333 +251,346 @@ export function LeavesClient({
 
           <button
             type="button"
-            onClick={() => {
-              setFieldErrors({});
-              setIsApplyModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-2xs transition-colors focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
+            onClick={openApply}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#006837] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#004D29] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#006837]/30 active:scale-[0.99]"
           >
-            <Plus className="w-3.5 h-3.5 text-[#FFD200]" />
-            Apply Leave
+            <Plus className="h-4 w-4" />
+            Apply for leave
           </button>
         </div>
       </div>
 
-      {/* 1. LEAVE BALANCE CARDS (TOP STRIP) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {/* Casual Leave */}
-        <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-2xs space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-[#6B7280] font-bold">
-              Casual Leave (CL)
-            </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">
-              {balances.casual.used} used
-            </span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-[#111827]">
-            {balances.casual.remaining}
-            <span className="text-xs text-[#9CA3AF] font-normal ml-1">/ {balances.casual.total}</span>
-          </div>
-          <p className="text-[10px] text-[#6B7280] font-mono">Available days</p>
-        </div>
+      {/* Balances */}
+      <section aria-label="Leave balances" className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        {balanceCards.map(({ label, data, bar }) => {
+          const usedPct = data.total > 0 ? Math.min(100, (data.used / data.total) * 100) : 0;
+          return (
+            <div
+              key={label}
+              className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5"
+            >
+              <p className="text-sm text-gray-500">{label}</p>
+              <p className="mt-1 text-3xl font-semibold tabular-nums text-gray-900">
+                {data.remaining}
+                <span className="ml-1 text-sm font-normal text-gray-400">/ {data.total}</span>
+              </p>
+              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+                <div className={`h-full rounded-full ${bar}`} style={{ width: `${usedPct}%` }} />
+              </div>
+              <p className="mt-2 text-xs text-gray-500">
+                {data.used} used · {data.remaining} left
+              </p>
+            </div>
+          );
+        })}
+      </section>
 
-        {/* Sick Leave */}
-        <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-2xs space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-[#6B7280] font-bold">
-              Sick Leave (SL)
-            </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#DC2626] border border-[#FCA5A5]">
-              {balances.sick.used} used
-            </span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-[#111827]">
-            {balances.sick.remaining}
-            <span className="text-xs text-[#9CA3AF] font-normal ml-1">/ {balances.sick.total}</span>
-          </div>
-          <p className="text-[10px] text-[#6B7280] font-mono">Available days</p>
+      {/* Approver hint */}
+      <div className="flex flex-col gap-2 rounded-xl bg-gray-50 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-2.5">
+          <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#006837]" />
+          <p className="text-gray-600">
+            Your requests go to{" "}
+            <span className="font-medium text-gray-900">{approverPreview.approverName}</span>{" "}
+            <span className="text-gray-500">({approverPreview.approverRole})</span>
+          </p>
         </div>
-
-        {/* Earned Leave */}
-        <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-2xs space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-[#6B7280] font-bold">
-              Earned Leave (EL)
-            </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
-              {balances.earned.used} used
-            </span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-[#111827]">
-            {balances.earned.remaining}
-            <span className="text-xs text-[#9CA3AF] font-normal ml-1">/ {balances.earned.total}</span>
-          </div>
-          <p className="text-[10px] text-[#6B7280] font-mono">Accrued balance</p>
-        </div>
-
-        {/* Short Permission */}
-        <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-2xs space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase text-[#6B7280] font-bold">
-              Short Permission
-            </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#FAF5FF] text-[#7E22CE] border border-[#E9D5FF]">
-              {balances.shortPermission.used} used
-            </span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-[#111827]">
-            {balances.shortPermission.remaining}
-            <span className="text-xs text-[#9CA3AF] font-normal ml-1">/ {balances.shortPermission.total}</span>
-          </div>
-          <p className="text-[10px] text-[#6B7280] font-mono">Monthly allowance</p>
-        </div>
-      </div>
-
-      {/* Dynamic Approver Routing Hint Strip */}
-      <div className="bg-[#F7F8FA] border border-[#E5E7EB] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
-        <div className="flex items-center gap-2">
-          <UserCheck className="w-4 h-4 text-[#006837] shrink-0" />
-          <span className="text-[#6B7280]">Designated Hierarchy Approver:</span>
-          <span className="font-bold text-[#111827]">
-            {approverPreview.approverRole}: {approverPreview.approverName}
-          </span>
-        </div>
-
         {approverPreview.isEscalated && (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] text-[11px] font-medium">
-            <AlertTriangle className="w-3 h-3 text-[#F59E0B]" />
-            {approverPreview.escalationReason || "Manager absent: Escalate to Cluster Manager"}
+          <span className="inline-flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            {approverPreview.escalationReason || "Manager absent: escalated to Cluster Manager"}
           </span>
         )}
       </div>
 
-      {/* 2. PERSONAL LEAVE HISTORY TABLE */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#006837]" />
-            <h2 className="text-xs font-bold text-[#111827] uppercase font-mono tracking-tight">
-              Personal Leave Applications ({leaveHistory.length})
-            </h2>
-          </div>
-          <span className="text-[11px] font-mono text-[#6B7280]">
-            Pending requests can be withdrawn
+      {/* History */}
+      <section aria-label="Your leave requests" className="space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-base font-semibold text-gray-900">
+            Your requests{" "}
+            <span className="font-normal text-gray-400">({leaveHistory.length})</span>
+          </h2>
+          <span className="hidden text-sm text-gray-500 sm:block">
+            You can withdraw pending requests
           </span>
         </div>
 
-        <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-2xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E5E7EB] bg-[#F1F3F5] text-[11px] font-mono font-semibold text-[#374151] uppercase tracking-wider h-9">
-                  <th className="px-4 py-2">Category</th>
-                  <th className="px-4 py-2">Date Range</th>
-                  <th className="px-4 py-2 text-center">Days</th>
-                  <th className="px-4 py-2">Reason</th>
-                  <th className="px-4 py-2">Assigned Approver</th>
-                  <th className="px-4 py-2">Status</th>
-                  <th className="px-4 py-2 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5E7EB] text-xs">
-                {leaveHistory.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      className="px-4 py-8 text-center text-xs text-[#6B7280] font-mono"
-                    >
-                      No historical leave applications found.
-                    </td>
-                  </tr>
-                ) : (
-                  leaveHistory.map((item) => {
-                    const days = calculateDays(
-                      new Date(item.startDate).toISOString(),
-                      new Date(item.endDate).toISOString()
-                    );
-                    return (
-                      <tr
-                        key={item.id}
-                        className="hover:bg-[#E8F4ED]/20 transition-colors h-9"
+        {leaveHistory.length === 0 ? (
+          <div className="flex flex-col items-center rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center">
+            <Inbox className="h-9 w-9 text-gray-300" />
+            <p className="mt-3 text-sm font-medium text-gray-900">No leave requests yet</p>
+            <p className="mt-1 text-sm text-gray-500">Your applications will show up here.</p>
+            <button
+              type="button"
+              onClick={openApply}
+              className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-[#E8F4ED] px-4 text-sm font-medium text-[#006837] hover:bg-[#d6ecde]"
+            >
+              <Plus className="h-4 w-4" />
+              Apply for leave
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Mobile + small tablet: cards */}
+            <ul className="space-y-3 md:hidden">
+              {leaveHistory.map((item) => {
+                const days = calculateDays(
+                  new Date(item.startDate).toISOString(),
+                  new Date(item.endDate).toISOString()
+                );
+                return (
+                  <li
+                    key={item.id}
+                    className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                          leaveTypeBadges[item.leaveType]
+                        }`}
                       >
-                        <td className="px-4 py-1.5 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold border font-mono ${
-                              leaveTypeBadges[item.leaveType]
-                            }`}
-                          >
-                            {item.leaveType}
-                          </span>
-                        </td>
-                        <td className="px-4 py-1.5 font-mono text-[11px] text-[#111827] whitespace-nowrap">
-                          {formatDate(item.startDate)} &ndash; {formatDate(item.endDate)}
-                        </td>
-                        <td className="px-4 py-1.5 text-center font-mono text-[11px] text-[#374151] whitespace-nowrap">
-                          <span className="px-2 py-0.5 rounded bg-[#F1F3F5] border border-[#E5E7EB]">
-                            {days} {days === 1 ? "day" : "days"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-1.5 text-[#374151] max-w-xs truncate" title={item.reason}>
-                          {item.reason}
-                        </td>
-                        <td className="px-4 py-1.5 font-mono text-[11px] text-[#4B5563] whitespace-nowrap">
-                          {item.currentApprover.name}
-                        </td>
-                        <td className="px-4 py-1.5 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border font-mono ${
-                              statusBadgeStyles[item.status]
-                            }`}
-                          >
-                            {item.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-1.5 text-right whitespace-nowrap">
-                          {item.status === LeaveStatus.PENDING ? (
-                            <button
-                              type="button"
-                              onClick={() => handleCancelLeave(item.id)}
-                              disabled={isPending}
-                              className="text-[11px] font-mono text-[#DC2626] hover:text-[#991B1B] font-semibold px-2 py-0.5 rounded border border-[#FCA5A5] bg-[#FEF2F2] hover:bg-[#FEE2E2] transition-colors disabled:opacity-50"
-                            >
-                              Withdraw
-                            </button>
-                          ) : (
-                            <span className="text-[#9CA3AF] font-mono text-[11px]">&mdash;</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                        {prettify(item.leaveType)}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+                          statusBadgeStyles[item.status]
+                        }`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${statusDot[item.status]}`} />
+                        {prettify(item.status)}
+                      </span>
+                    </div>
 
-          <div className="px-4 py-2.5 border-t border-[#E5E7EB] bg-[#F7F8FA] flex items-center justify-between text-[11px] font-mono text-[#6B7280]">
-            <span>Quota Cycle: Calendar Year &bull; Statutory Graded Balances</span>
-            <span>Multi-tier Escrow Protected</span>
-          </div>
-        </div>
-      </div>
+                    <div className="mt-3 flex items-center gap-2 text-sm text-gray-900">
+                      <CalendarDays className="h-4 w-4 text-gray-400" />
+                      <span className="tabular-nums">
+                        {formatDate(item.startDate)} – {formatDate(item.endDate)}
+                      </span>
+                      <span className="text-gray-400">·</span>
+                      <span className="text-gray-500">
+                        {days} {days === 1 ? "day" : "days"}
+                      </span>
+                    </div>
+
+                    <p className="mt-2 line-clamp-2 text-sm text-gray-600">{item.reason}</p>
+
+                    <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                      <p className="min-w-0 truncate text-xs text-gray-500">
+                        Approver: {item.currentApprover.name}
+                      </p>
+                      {item.status === LeaveStatus.PENDING && (
+                        <button
+                          type="button"
+                          onClick={() => handleCancelLeave(item.id)}
+                          disabled={isPending}
+                          className="h-10 shrink-0 rounded-lg border border-red-200 px-4 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                        >
+                          Withdraw
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Tablet landscape + desktop: table */}
+            <div className="hidden overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm md:block">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-200 bg-gray-50 text-xs font-medium text-gray-500">
+                      <th className="px-4 py-3 font-medium">Type</th>
+                      <th className="px-4 py-3 font-medium">Dates</th>
+                      <th className="px-4 py-3 font-medium">Days</th>
+                      <th className="px-4 py-3 font-medium">Reason</th>
+                      <th className="hidden px-4 py-3 font-medium lg:table-cell">Approver</th>
+                      <th className="px-4 py-3 font-medium">Status</th>
+                      <th className="px-4 py-3 text-right font-medium">
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {leaveHistory.map((item) => {
+                      const days = calculateDays(
+                        new Date(item.startDate).toISOString(),
+                        new Date(item.endDate).toISOString()
+                      );
+                      return (
+                        <tr key={item.id} className="transition-colors hover:bg-gray-50/70">
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <span
+                              className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                                leaveTypeBadges[item.leaveType]
+                              }`}
+                            >
+                              {prettify(item.leaveType)}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 tabular-nums text-gray-900">
+                            {formatDate(item.startDate)} – {formatDate(item.endDate)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-gray-600">
+                            {days} {days === 1 ? "day" : "days"}
+                          </td>
+                          <td
+                            className="max-w-[14rem] truncate px-4 py-3 text-gray-600"
+                            title={item.reason}
+                          >
+                            {item.reason}
+                          </td>
+                          <td className="hidden whitespace-nowrap px-4 py-3 text-gray-600 lg:table-cell">
+                            {item.currentApprover.name}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+                                statusBadgeStyles[item.status]
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${statusDot[item.status]}`}
+                              />
+                              {prettify(item.status)}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right">
+                            {item.status === LeaveStatus.PENDING && (
+                              <button
+                                type="button"
+                                onClick={() => handleCancelLeave(item.id)}
+                                disabled={isPending}
+                                className="h-9 rounded-lg px-3 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                              >
+                                Withdraw
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
 
       {/* SLIDE-OVER: APPLY LEAVE */}
       <SlideOver
         isOpen={isApplyModalOpen}
         onClose={() => setIsApplyModalOpen(false)}
-        title="Apply for Leave / Absence"
-        description="Formal leave application with dynamic manager routing and quota verification"
+        title="Apply for leave"
+        description="Choose your dates and who should approve."
         width="max-w-xl"
       >
-        <form onSubmit={handleApplySubmit} className="space-y-4">
+        <form onSubmit={handleApplySubmit} className="space-y-5">
           <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Leave Category <span className="text-red-500">*</span>
+            <label htmlFor="leave-type" className="mb-1.5 block text-sm font-medium text-gray-700">
+              Leave type
             </label>
             <select
+              id="leave-type"
               value={form.leaveType}
               onChange={(e) =>
                 setForm({ ...form, leaveType: e.target.value as LeaveType })
               }
-              className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              className={inputClass}
               required
             >
               <option value={LeaveType.CASUAL}>
-                Casual Leave (CL) &bull; {balances.casual.remaining} days remaining
+                Casual · {balances.casual.remaining} days left
               </option>
               <option value={LeaveType.SICK}>
-                Sick Leave (SL) &bull; {balances.sick.remaining} days remaining
+                Sick · {balances.sick.remaining} days left
               </option>
               <option value={LeaveType.EARNED}>
-                Earned Leave (EL) &bull; {balances.earned.remaining} days remaining
+                Earned · {balances.earned.remaining} days left
               </option>
               <option value={LeaveType.SHORT_PERMISSION}>
-                Short Permission &bull; {balances.shortPermission.remaining} remaining this month
+                Short permission · {balances.shortPermission.remaining} left this month
               </option>
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Start Date <span className="text-red-500">*</span>
+              <label htmlFor="leave-start" className="mb-1.5 block text-sm font-medium text-gray-700">
+                From
               </label>
               <input
+                id="leave-start"
                 type="date"
                 value={form.startDate}
                 onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-                className="w-full px-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                className={inputClass}
                 required
               />
               {fieldErrors.startDate && (
-                <p className="text-[11px] text-red-600 mt-1 font-mono">
-                  {fieldErrors.startDate}
-                </p>
+                <p className="mt-1.5 text-sm text-red-600">{fieldErrors.startDate}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                End Date <span className="text-red-500">*</span>
+              <label htmlFor="leave-end" className="mb-1.5 block text-sm font-medium text-gray-700">
+                To
               </label>
               <input
+                id="leave-end"
                 type="date"
+                min={form.startDate}
                 value={form.endDate}
                 onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-                className="w-full px-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                className={inputClass}
                 required
               />
               {fieldErrors.endDate && (
-                <p className="text-[11px] text-red-600 mt-1 font-mono">
-                  {fieldErrors.endDate}
-                </p>
+                <p className="mt-1.5 text-sm text-red-600">{fieldErrors.endDate}</p>
               )}
             </div>
           </div>
 
-          <div className="px-3 py-2 rounded bg-neutral-50 border border-neutral-200 text-xs font-mono flex items-center justify-between">
-            <span className="text-neutral-500">Requested Leave Duration:</span>
-            <span className="font-bold text-neutral-900">
-              {currentSelectionDays} {currentSelectionDays === 1 ? "Day" : "Days"}
+          <div className="flex items-center justify-between rounded-xl bg-[#E8F4ED] px-4 py-3 text-sm">
+            <span className="text-[#006837]">Total duration</span>
+            <span className="font-semibold text-[#006837]">
+              {currentSelectionDays} {currentSelectionDays === 1 ? "day" : "days"}
             </span>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Reason for Absence <span className="text-red-500">*</span>
+            <label htmlFor="leave-reason" className="mb-1.5 block text-sm font-medium text-gray-700">
+              Reason
             </label>
             <textarea
+              id="leave-reason"
               rows={3}
               value={form.reason}
               onChange={(e) => setForm({ ...form, reason: e.target.value })}
-              placeholder="State clear purpose or reason for absence..."
-              className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              placeholder="Briefly explain why you need leave"
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base text-gray-900 focus:border-[#006837] focus:outline-none focus:ring-2 focus:ring-[#006837]/20 sm:text-sm"
               required
             />
             {fieldErrors.reason && (
-              <p className="text-[11px] text-red-600 mt-1 font-mono">
-                {fieldErrors.reason}
-              </p>
+              <p className="mt-1.5 text-sm text-red-600">{fieldErrors.reason}</p>
             )}
           </div>
 
-          {/* Dynamic Department & Approver Selection Card */}
-          <div className="p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
-                Approving Authority & Department Routing
-              </span>
-              <span className="text-[10px] text-neutral-400 font-mono">Dynamic Escrow</span>
-            </div>
+          {/* Approver */}
+          <fieldset className="space-y-3 rounded-xl border border-gray-200 p-4">
+            <legend className="flex items-center gap-1.5 px-1 text-sm font-medium text-gray-700">
+              <UserCheck className="h-4 w-4 text-[#006837]" />
+              Send to
+            </legend>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-[11px] font-medium text-neutral-700 mb-1">
-                  Target Department
+                <label htmlFor="leave-dept" className="mb-1.5 block text-sm text-gray-600">
+                  Department
                 </label>
                 <select
+                  id="leave-dept"
                   value={selectedDeptId}
                   onChange={(e) => {
                     const newDeptId = e.target.value;
@@ -575,7 +608,7 @@ export function LeavesClient({
                       }
                     }
                   }}
-                  className="w-full px-2.5 py-1.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  className={inputClass}
                 >
                   {approverDirectory.departments.map((dept) => (
                     <option key={dept.id} value={dept.id}>
@@ -587,24 +620,25 @@ export function LeavesClient({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-neutral-700 mb-1">
-                  Specific Approver
+                <label htmlFor="leave-approver" className="mb-1.5 block text-sm text-gray-600">
+                  Approver
                 </label>
                 <select
+                  id="leave-approver"
                   value={selectedApproverId}
                   onChange={(e) => setSelectedApproverId(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                  className={inputClass}
                 >
                   {availableApprovers.map((appr) => (
                     <option key={appr.id} value={appr.id}>
-                      {appr.name} &bull; {appr.designationTitle} {appr.isHead ? "(Head)" : ""}
+                      {appr.name} · {appr.designationTitle} {appr.isHead ? "(Head)" : ""}
                     </option>
                   ))}
                   {selectedDeptId !== "EXECUTIVE" && (
-                    <optgroup label="Global Fallback Approvers">
+                    <optgroup label="Global fallback approvers">
                       {approverDirectory.executiveApprovers.map((appr) => (
                         <option key={`exec-${appr.id}`} value={appr.id}>
-                          {appr.name} &bull; {appr.designationTitle}
+                          {appr.name} · {appr.designationTitle}
                         </option>
                       ))}
                     </optgroup>
@@ -613,31 +647,33 @@ export function LeavesClient({
               </div>
             </div>
 
-            {/* Selected Approver Info Banner */}
-            <div className="text-[11px] font-mono text-[#4B5563] bg-white p-2.5 rounded-lg border border-[#E5E7EB] flex items-center justify-between">
-              <span>Selected Approver:</span>
-              <span className="font-semibold text-[#006837]">
-                {currentSelectedApprover?.name || "Auto System Default"} &ndash;{" "}
-                {currentSelectedApprover?.designationTitle || "Reporting Manager"}
+            <p className="text-sm text-gray-500">
+              Will be sent to{" "}
+              <span className="font-medium text-gray-900">
+                {currentSelectedApprover?.name || "your default approver"}
               </span>
-            </div>
-          </div>
+              {currentSelectedApprover?.designationTitle
+                ? `, ${currentSelectedApprover.designationTitle}`
+                : ""}
+              .
+            </p>
+          </fieldset>
 
-          <div className="flex items-center justify-end gap-2 pt-4 border-t border-[#E5E7EB]">
+          <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={() => setIsApplyModalOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F1F3F5] text-xs font-medium transition-colors"
+              className="h-11 rounded-xl border border-gray-200 px-5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs disabled:opacity-50 transition-colors focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#006837] px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[#004D29] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#006837]/30 disabled:opacity-60"
             >
-              {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Submit Leave Application
+              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isPending ? "Submitting…" : "Submit request"}
             </button>
           </div>
         </form>

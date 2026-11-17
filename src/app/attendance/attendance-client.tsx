@@ -5,17 +5,12 @@ import { useRouter } from "next/navigation";
 import {
   Clock,
   MapPin,
-  Building2,
-  Compass,
   CheckCircle2,
   AlertTriangle,
-  XCircle,
   Navigation,
   Loader2,
-  Camera,
   LogOut,
   LogIn,
-  RotateCcw,
   SlidersHorizontal,
 } from "lucide-react";
 import { calculateDistanceMeters } from "@/lib/geo";
@@ -163,18 +158,17 @@ export function AttendanceClient({
     currentDistanceMeters !== null &&
     currentDistanceMeters <= targetBranch.geofenceRadiusMeters;
 
+  // Super Admin has global punch access
+  const isSuperAdmin =
+    user.roleLevel === "SUPER_ADMIN" ||
+    !!user.designationTitle?.toLowerCase().includes("super admin");
+
   // Punch workflow
   const handleOpenPunchModal = (type: "PUNCH_IN" | "PUNCH_OUT") => {
-    // If device coords not yet fetched
     if (!deviceCoords) {
       toast.error("GPS position not acquired. Please allow location access to punch.");
       return;
     }
-
-    // Geofence check (Super Admin has global punch access)
-    const isSuperAdmin =
-      user.roleLevel === "SUPER_ADMIN" ||
-      user.designationTitle?.toLowerCase().includes("super admin");
 
     if (!isSuperAdmin && !isInsideGeofence && currentDistanceMeters !== null) {
       toast.error(
@@ -225,7 +219,6 @@ export function AttendanceClient({
   // Developer Simulation Helpers
   const handleSimulateAtBranch = () => {
     setIsSimulationMode(true);
-    // Slightly offset by 15 meters within the geofence
     setDeviceCoords({
       latitude: parseFloat((targetBranch.latitude + 0.0001).toFixed(6)),
       longitude: parseFloat((targetBranch.longitude + 0.0001).toFixed(6)),
@@ -236,7 +229,6 @@ export function AttendanceClient({
 
   const handleSimulateOutsideGeofence = () => {
     setIsSimulationMode(true);
-    // Offset by ~450 meters outside geofence
     setDeviceCoords({
       latitude: parseFloat((targetBranch.latitude + 0.004).toFixed(6)),
       longitude: parseFloat((targetBranch.longitude + 0.004).toFixed(6)),
@@ -250,7 +242,7 @@ export function AttendanceClient({
     fetchCurrentPosition();
   };
 
-  // Status computation for punch buttons
+  // Status computation
   const hasPunchedIn = !!todayRecord?.punchInTime;
   const hasPunchedOut = !!todayRecord?.punchOutTime;
   const isShiftComplete = hasPunchedIn && hasPunchedOut;
@@ -264,301 +256,258 @@ export function AttendanceClient({
     });
   };
 
+  // ---- UI-only derived state ----
+  const canPunch = !!deviceCoords && (isSuperAdmin || isInsideGeofence);
+  const nextAction: "PUNCH_IN" | "PUNCH_OUT" = hasPunchedIn ? "PUNCH_OUT" : "PUNCH_IN";
+  const lowAccuracy =
+    !!deviceCoords?.accuracy && deviceCoords.accuracy > targetBranch.geofenceRadiusMeters;
+
+  // Why the main button is disabled (shown right under it)
+  let blockedReason: string | null = null;
+  if (isAcquiringGps && !deviceCoords) {
+    blockedReason = "Finding your location…";
+  } else if (gpsError) {
+    blockedReason = "Turn on location access, then tap Refresh.";
+  } else if (!deviceCoords) {
+    blockedReason = "Waiting for your location.";
+  } else if (!canPunch) {
+    blockedReason = `You're ${currentDistanceMeters}m away. Move within ${targetBranch.geofenceRadiusMeters}m of ${targetBranch.name} to continue.`;
+  }
+
+  const initials = (user.name || "?")
+    .split(" ")
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  const distanceRatio =
+    currentDistanceMeters !== null
+      ? Math.min(100, Math.round((currentDistanceMeters / (targetBranch.geofenceRadiusMeters * 3)) * 100))
+      : 0;
+
   return (
-    <div className="space-y-4 max-w-5xl mx-auto">
-      {/* 1. LIVE STATUS HEADER */}
-      <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#1E9A5A] animate-pulse" />
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#6B7280]">
-              OFFICE TIME
-            </span>
-          </div>
-          <div className="text-2xl font-mono font-bold text-[#111827] tracking-tight mt-0.5">
-            {currentTime || "00:00:00 --"}
-          </div>
-          <p className="text-xs text-[#6B7280] font-mono mt-0.5">
-            {currentDateFormatted || "Loading date..."}
-          </p>
+    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:space-y-6">
+      {/* Greeting */}
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E8F4ED] text-sm font-semibold text-[#006837]">
+          {initials}
         </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="p-2.5 rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] text-xs font-mono">
-            <span className="text-[#6B7280] block text-[10px] uppercase font-semibold">Employee</span>
-            <span className="font-bold text-[#111827]">{user.name}</span>
-            <span className="text-[#6B7280] text-[11px] ml-1">({user.employeeId})</span>
-          </div>
-
-          <div className="p-2.5 rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] text-xs font-mono">
-            <span className="text-[#6B7280] block text-[10px] uppercase font-semibold">Daily Attendance</span>
-            {isShiftComplete ? (
-              <span className="text-[#374151] font-bold flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#006837]" />
-                Shift Completed
-              </span>
-            ) : hasPunchedIn ? (
-              <span className="text-[#006837] font-bold flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#1E9A5A]" />
-                Active on Duty ({formatTimeString(todayRecord?.punchInTime)})
-              </span>
-            ) : (
-              <span className="text-[#B45309] font-bold flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B]" />
-                Pending Check-In
-              </span>
-            )}
-          </div>
+        <div className="min-w-0">
+          <h1 className="truncate text-lg font-semibold text-gray-900 sm:text-xl">
+            {user.name || "Employee"}
+          </h1>
+          <p className="truncate text-sm text-gray-500">
+            {user.designationTitle} · {user.employeeId}
+          </p>
         </div>
       </div>
 
-      {/* 2 & 3. DUAL STATUS CARDS: ASSIGNED BRANCH & REAL-TIME PROXIMITY */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Assigned Branch Card */}
-        <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-[#F1F3F5]">
-            <div className="flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#006837]" />
-              <h3 className="text-xs font-bold text-[#111827] uppercase tracking-tight">
-                Assigned Branch
-              </h3>
+      {/* Main grid: action + location */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-6">
+        {/* ACTION CARD */}
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8 lg:col-span-3">
+          <div className="text-center">
+            <p className="text-sm text-gray-500">{currentDateFormatted || "\u00A0"}</p>
+            <p
+              className="mt-1 text-5xl font-semibold tabular-nums tracking-tight text-gray-900 sm:text-6xl"
+              aria-live="off"
+            >
+              {currentTime || "\u00A0"}
+            </p>
+
+            {/* Status pill */}
+            <div className="mt-4 flex justify-center">
+              {isShiftComplete ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-700">
+                  <CheckCircle2 className="h-4 w-4 text-[#006837]" />
+                  Shift complete
+                </span>
+              ) : hasPunchedIn ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F4ED] px-3 py-1.5 text-sm font-medium text-[#006837]">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#1E9A5A]" />
+                  On duty since {formatTimeString(todayRecord?.punchInTime)}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-700">
+                  <AlertTriangle className="h-4 w-4" />
+                  Not checked in yet
+                </span>
+              )}
             </div>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F1F3F5] border border-[#E5E7EB] text-[#374151] font-bold">
-              {targetBranch.code}
-            </span>
           </div>
 
-          <div className="space-y-2 text-xs font-mono">
-            <div>
-              <span className="text-[#6B7280] text-[11px] block">Branch Name:</span>
-              <span className="font-semibold text-[#111827] text-sm">
-                {targetBranch.name}
-              </span>
-            </div>
+          {/* Primary action */}
+          <div className="mx-auto mt-8 max-w-md">
+            {isShiftComplete ? (
+              <div className="rounded-xl bg-gray-50 p-5 text-center">
+                <CheckCircle2 className="mx-auto h-8 w-8 text-[#006837]" />
+                <p className="mt-2 text-base font-semibold text-gray-900">
+                  You're done for today
+                </p>
+                <p className="mt-1 text-sm text-gray-500 tabular-nums">
+                  {formatTimeString(todayRecord?.punchInTime)} – {formatTimeString(todayRecord?.punchOutTime)}
+                </p>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleOpenPunchModal(nextAction)}
+                  disabled={isPending || !canPunch}
+                  className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#006837] px-6 text-base font-semibold text-white shadow-sm transition hover:bg-[#004D29] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#006837]/30 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none"
+                >
+                  {isPending ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      Saving…
+                    </>
+                  ) : nextAction === "PUNCH_IN" ? (
+                    <>
+                      <LogIn className="h-5 w-5" />
+                      Check in
+                    </>
+                  ) : (
+                    <>
+                      <LogOut className="h-5 w-5" />
+                      Check out
+                    </>
+                  )}
+                </button>
 
-            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#F1F3F5]">
-              <div>
-                <span className="text-[#6B7280] text-[11px] block">Coordinates:</span>
-                <span className="text-[#374151]">
-                  {targetBranch.latitude.toFixed(4)}, {targetBranch.longitude.toFixed(4)}
-                </span>
-              </div>
-              <div>
-                <span className="text-[#6B7280] text-[11px] block">Allowed Range:</span>
-                <span className="font-bold text-[#111827]">
-                  {targetBranch.geofenceRadiusMeters} meters
-                </span>
-              </div>
-            </div>
+                <p
+                  className={`mt-3 min-h-[1.25rem] text-center text-sm ${
+                    blockedReason ? "text-amber-700" : "text-gray-500"
+                  }`}
+                  role="status"
+                >
+                  {blockedReason || "A quick selfie is needed to confirm."}
+                </p>
+              </>
+            )}
           </div>
-        </div>
+        </section>
 
-        {/* Location & Proximity Card */}
-        <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-[#F1F3F5]">
-            <div className="flex items-center gap-2">
-              <Compass className="w-4 h-4 text-[#006837]" />
-              <h3 className="text-xs font-bold text-[#111827] uppercase tracking-tight">
-                Current Location
-              </h3>
-            </div>
+        {/* LOCATION CARD */}
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-gray-900">Your location</h2>
             <button
               type="button"
               onClick={fetchCurrentPosition}
               disabled={isAcquiringGps}
-              className="inline-flex items-center gap-1 text-[11px] font-mono text-[#374151] hover:text-[#006837] transition-colors"
-              title="Refresh GPS Coordinates"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-[#006837] transition hover:bg-[#E8F4ED] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006837]/40 disabled:opacity-50"
             >
-              <Navigation className={`w-3 h-3 ${isAcquiringGps ? "animate-spin" : ""}`} />
+              <Navigation className={`h-4 w-4 ${isAcquiringGps ? "animate-spin" : ""}`} />
               Refresh
             </button>
           </div>
 
-          <div className="space-y-2 text-xs font-mono">
-            {gpsError ? (
-              <p className="text-[11px] text-[#DC2626] font-mono bg-[#FEF2F2] p-2.5 rounded-lg border border-[#FCA5A5]">
-                {gpsError}
+          {/* Branch */}
+          <div className="mt-3 flex items-start gap-3 rounded-xl bg-gray-50 p-3">
+            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#006837]" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-gray-900">{targetBranch.name}</p>
+              <p className="text-sm text-gray-500">
+                Allowed within {targetBranch.geofenceRadiusMeters}m
               </p>
-            ) : isAcquiringGps ? (
-              <div className="flex items-center gap-2 text-[#6B7280] py-2">
-                <Loader2 className="w-4 h-4 animate-spin text-[#006837]" />
-                <span>Detecting your location...</span>
+            </div>
+          </div>
+
+          {/* Status */}
+          <div className="mt-4">
+            {gpsError ? (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {gpsError}
+              </div>
+            ) : isAcquiringGps && !deviceCoords ? (
+              <div className="flex items-center gap-2 py-2 text-sm text-gray-500">
+                <Loader2 className="h-4 w-4 animate-spin text-[#006837]" />
+                Detecting your location…
               </div>
             ) : deviceCoords ? (
-              <>
-                <div className="flex items-center justify-between">
-                  <span className="text-[#6B7280] text-[11px]">Current Location:</span>
-                  <span className="text-[#111827] font-semibold">
-                    {deviceCoords.latitude.toFixed(6)}, {deviceCoords.longitude.toFixed(6)}
-                    {deviceCoords.accuracy && ` (±${deviceCoords.accuracy}m)`}
+              <div className="space-y-3">
+                <div
+                  className={`flex items-center justify-between rounded-xl p-3 ${
+                    isInsideGeofence ? "bg-[#E8F4ED] text-[#006837]" : "bg-red-50 text-red-700"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    {isInsideGeofence ? (
+                      <CheckCircle2 className="h-5 w-5" />
+                    ) : (
+                      <AlertTriangle className="h-5 w-5" />
+                    )}
+                    {isInsideGeofence ? "You're at the branch" : "Outside branch area"}
+                  </div>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {currentDistanceMeters}m
                   </span>
                 </div>
 
-                {/* Proximity Status Badge */}
-                <div className="pt-1">
-                  {isInsideGeofence ? (
-                    <div className="p-2.5 rounded-lg border text-xs font-mono font-medium flex items-center justify-between text-[#006837] bg-[#E8F4ED] border-[#A9D8BC]">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-[#006837] shrink-0" />
-                        <span>You are at the branch</span>
-                      </div>
-                      <span className="font-bold">{currentDistanceMeters}m away</span>
-                    </div>
-                  ) : (
-                    <div className="p-2.5 rounded-lg border text-xs font-mono font-medium flex items-center justify-between text-[#DC2626] bg-[#FEF2F2] border-[#FCA5A5]">
-                      <div className="flex items-center gap-2">
-                        <XCircle className="w-4 h-4 text-[#DC2626] shrink-0" />
-                        <span>Outside branch location</span>
-                      </div>
-                      <span className="font-bold">{currentDistanceMeters}m away</span>
-                    </div>
-                  )}
+                {/* Distance bar */}
+                <div
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100"
+                  aria-hidden="true"
+                >
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      isInsideGeofence ? "bg-[#1E9A5A]" : "bg-red-400"
+                    }`}
+                    style={{ width: `${Math.max(distanceRatio, 3)}%` }}
+                  />
                 </div>
-              </>
-            ) : null}
 
-            {/* Test Simulation Strip */}
-            <div className="pt-2 border-t border-[#F1F3F5] flex items-center justify-between text-[10px]">
-              <span className="text-[#6B7280] flex items-center gap-1 font-mono">
-                <SlidersHorizontal className="w-3 h-3 text-[#006837]" />
-                Test Simulation:
-              </span>
-              <div className="flex items-center gap-1.5 font-mono">
+                {lowAccuracy && (
+                  <p className="text-sm text-amber-700">
+                    GPS signal is weak (±{deviceCoords.accuracy}m). Step outside or refresh for a better reading.
+                  </p>
+                )}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Dev-only simulation */}
+          {process.env.NODE_ENV === "development" && (
+            <details className="mt-4 border-t border-gray-100 pt-3">
+              <summary className="flex cursor-pointer items-center gap-1.5 text-xs text-gray-400">
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Developer tools
+              </summary>
+              <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={handleSimulateAtBranch}
-                  className="px-2 py-0.5 rounded bg-[#F1F3F5] hover:bg-[#E8F4ED] text-[#374151] hover:text-[#006837] border border-[#E5E7EB] transition-colors"
+                  className="h-9 rounded-lg border border-gray-200 px-3 text-xs text-gray-700 hover:bg-gray-50"
                 >
-                  Inside (15m)
+                  Simulate inside
                 </button>
                 <button
                   type="button"
                   onClick={handleSimulateOutsideGeofence}
-                  className="px-2 py-0.5 rounded bg-[#F1F3F5] hover:bg-[#FEE2E2] text-[#374151] hover:text-[#DC2626] border border-[#E5E7EB] transition-colors"
+                  className="h-9 rounded-lg border border-gray-200 px-3 text-xs text-gray-700 hover:bg-gray-50"
                 >
-                  Outside (450m)
+                  Simulate outside
                 </button>
                 {isSimulationMode && (
                   <button
                     type="button"
                     onClick={handleResetToRealGps}
-                    className="px-2 py-0.5 rounded bg-[#004D29] hover:bg-[#006837] text-white font-medium transition-colors"
+                    className="h-9 rounded-lg bg-gray-900 px-3 text-xs text-white"
                   >
                     Reset GPS
                   </button>
                 )}
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. PRIMARY ACTION CARDS */}
-      <div className="bg-white border border-neutral-200 rounded-md p-6">
-        <div className="max-w-xl mx-auto space-y-4 text-center">
-          <div>
-            <h3 className="text-sm font-bold text-neutral-900 uppercase font-mono tracking-wider">
-              Mark Attendance
-            </h3>
-            <p className="text-xs text-neutral-500 font-mono mt-0.5">
-              Verify your location and take a quick photo to check in or out
-            </p>
-          </div>
-
-          {/* Shift Complete Summary Card */}
-          {isShiftComplete ? (
-            <div className="p-4 rounded-md border border-neutral-200 bg-neutral-50 space-y-2">
-              <div className="flex items-center justify-center gap-2 text-neutral-800 font-mono font-bold text-sm">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                Shift Complete ({formatTimeString(todayRecord?.punchInTime)} &ndash; {formatTimeString(todayRecord?.punchOutTime)})
-              </div>
-              <p className="text-xs text-neutral-500 font-mono">
-                Both daily check-in and checkout milestones have been securely recorded.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              {/* Punch In Button Card */}
-              <div className="p-4 rounded-md border border-neutral-200 bg-neutral-50 flex flex-col justify-between space-y-3">
-                <div className="text-left font-mono">
-                  <span className="text-[11px] text-neutral-500 block uppercase">
-                    Step 1 &bull; Morning
-                  </span>
-                  <span className="font-bold text-neutral-900 text-sm">
-                    Check In
-                  </span>
-                  <p className="text-[11px] text-neutral-500 mt-0.5">
-                    Target start: 09:30 AM &bull; Photo verification required
-                  </p>
-                </div>
-
-                {hasPunchedIn ? (
-                  <div className="py-2.5 px-3 rounded-lg bg-[#E8F4ED] border border-[#A9D8BC] text-[#006837] text-xs font-mono font-bold flex items-center justify-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#006837]" />
-                    Checked In at {formatTimeString(todayRecord?.punchInTime)}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleOpenPunchModal("PUNCH_IN")}
-                    disabled={isPending || !isInsideGeofence}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-bold font-mono tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
-                  >
-                    <LogIn className="w-4 h-4 text-[#FFD200]" />
-                    CHECK IN
-                  </button>
-                )}
-              </div>
-
-              {/* Punch Out Button Card */}
-              <div className="p-4 rounded-xl border border-[#E5E7EB] bg-white shadow-2xs flex flex-col justify-between space-y-3">
-                <div className="text-left font-mono">
-                  <span className="text-[11px] text-[#6B7280] block uppercase">
-                    Step 2 &bull; Evening
-                  </span>
-                  <span className="font-bold text-[#111827] text-sm">
-                    Check Out
-                  </span>
-                  <p className="text-[11px] text-[#6B7280] mt-0.5">
-                    Requires prior check-in & photo at branch
-                  </p>
-                </div>
-
-                {!hasPunchedIn ? (
-                  <button
-                    type="button"
-                    disabled
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#F1F3F5] text-[#9CA3AF] text-xs font-bold font-mono cursor-not-allowed border border-[#E5E7EB]"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    CHECK IN FIRST
-                  </button>
-                ) : hasPunchedOut ? (
-                  <div className="py-2.5 px-3 rounded-lg bg-[#F1F3F5] border border-[#E5E7EB] text-[#374151] text-xs font-mono font-bold flex items-center justify-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#006837]" />
-                    Checked Out at {formatTimeString(todayRecord?.punchOutTime)}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleOpenPunchModal("PUNCH_OUT")}
-                    disabled={isPending || !isInsideGeofence}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-bold font-mono tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
-                  >
-                    <LogOut className="w-4 h-4 text-[#FFD200]" />
-                    CHECK OUT
-                  </button>
-                )}
-              </div>
-            </div>
+            </details>
           )}
-        </div>
+        </section>
       </div>
 
-      {/* 5. PAST 30-DAY ATTENDANCE LOG */}
+      {/* History */}
       <AttendanceHistory records={historyRecords} />
 
-      {/* CAMERA SELFIE MODAL */}
+      {/* Camera selfie modal */}
       <CameraModal
         isOpen={isCameraOpen}
         onClose={() => setIsCameraOpen(false)}
