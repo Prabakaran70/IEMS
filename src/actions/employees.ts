@@ -238,8 +238,8 @@ export async function createEmployeeAction(
       const effectivePhone = personalPhone
         ? personalPhone.replace(/\D/g, "")
         : phone
-        ? phone.replace(/\D/g, "")
-        : null;
+          ? phone.replace(/\D/g, "")
+          : null;
 
       const newUser = await tx.user.create({
         data: {
