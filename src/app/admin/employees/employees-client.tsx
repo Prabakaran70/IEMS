@@ -41,7 +41,9 @@ import {
   createEmployeeAction,
   updateEmployeeAction,
   toggleEmployeeStatusAction,
+  importEmployeesAction,
 } from "@/actions/employees";
+import { ImportEmployeeInput } from "@/lib/employee-schema";
 
 interface DesignationOption {
   id: string;
@@ -317,6 +319,13 @@ export function EmployeesClient({
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<EmployeeItem | null>(null);
 
+  // Bulk CSV Import States
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [parsedImportRows, setParsedImportRows] = useState<ImportEmployeeInput[]>([]);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
+
   // Onboard Form State & Active Step
   const [onboardStep, setOnboardStep] = useState<number>(1);
   const [onboardForm, setOnboardForm] = useState<{
@@ -575,6 +584,196 @@ export function EmployeesClient({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  // Download Sample CSV Template
+  const handleDownloadSampleCSV = () => {
+    const sampleHeaders = [
+      "Emp ID",
+      "Full Name",
+      "Email",
+      "Phone",
+      "Designation",
+      "Department",
+      "Branch Code",
+      "Status",
+    ];
+    const sampleRows = [
+      [
+        "EMP-101",
+        "John Doe",
+        "john.doe@company.com",
+        "9876543210",
+        designations[0]?.title || "Staff",
+        departments[0]?.name || "Operations",
+        branches[0]?.code || "HQ",
+        "ACTIVE",
+      ],
+      [
+        "EMP-102",
+        "Jane Smith",
+        "jane.smith@company.com",
+        "9876543211",
+        designations[1]?.title || designations[0]?.title || "Staff",
+        departments[0]?.name || "Operations",
+        branches[0]?.code || "HQ",
+        "ACTIVE",
+      ],
+    ];
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [
+        sampleHeaders.join(","),
+        ...sampleRows.map((r) => r.map((val) => `"${val}"`).join(",")),
+      ].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "employees_sample_template.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Parse Uploaded CSV File
+  const handleCSVFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setImportError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      setImportError("Please select a valid .csv file.");
+      return;
+    }
+
+    setImportFile(file);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result as string;
+      if (!text || !text.trim()) {
+        setImportError("Selected file is empty.");
+        return;
+      }
+
+      const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) {
+        setImportError("CSV file must contain a header row and at least one data row.");
+        return;
+      }
+
+      const parseLine = (line: string): string[] => {
+        const result: string[] = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const char = line[i];
+          if (char === '"' || char === "'") {
+            if (inQuotes && line[i + 1] === char) {
+              cur += char;
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (char === "," && !inQuotes) {
+            result.push(cur.trim());
+            cur = "";
+          } else {
+            cur += char;
+          }
+        }
+        result.push(cur.trim());
+        return result;
+      };
+
+      const rawHeaders = parseLine(lines[0]);
+      const normHeaders = rawHeaders.map((h) =>
+        h.toLowerCase().replace(/[^a-z0-9]/g, "")
+      );
+
+      const rows: ImportEmployeeInput[] = [];
+      for (let i = 1; i < lines.length; i++) {
+        const vals = parseLine(lines[i]);
+        if (vals.every((v) => !v)) continue;
+
+        const rowObj: Record<string, string> = {};
+        normHeaders.forEach((nh, idx) => {
+          rowObj[nh] = vals[idx] || "";
+        });
+
+        // Flexible column mapping
+        const employeeId =
+          rowObj["empid"] || rowObj["employeeid"] || rowObj["id"] || "";
+        const name =
+          rowObj["fullname"] || rowObj["name"] || rowObj["employeename"] || "";
+        const email =
+          rowObj["email"] ||
+          rowObj["corporateemail"] ||
+          rowObj["personalemail"] ||
+          "";
+        const phone =
+          rowObj["phone"] || rowObj["mobile"] || rowObj["contact"] || "";
+        const designation = rowObj["designation"] || rowObj["title"] || "";
+        const roleLevel = rowObj["rolelevel"] || rowObj["role"] || "";
+        const department = rowObj["department"] || rowObj["dept"] || "";
+        const branchCode = rowObj["branchcode"] || rowObj["branch"] || "";
+        const branchName = rowObj["branchname"] || "";
+        const cluster = rowObj["cluster"] || "";
+        const productLine = rowObj["productline"] || rowObj["product"] || "";
+        const status = rowObj["status"] || "ACTIVE";
+
+        if (name || email) {
+          rows.push({
+            employeeId,
+            name,
+            email,
+            phone,
+            designation,
+            roleLevel,
+            department,
+            branchCode,
+            branchName,
+            cluster,
+            productLine,
+            status,
+          });
+        }
+      }
+
+      if (rows.length === 0) {
+        setImportError("No valid employee records found in the CSV file.");
+      } else {
+        setParsedImportRows(rows);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  // Execute Bulk Import
+  const handleExecuteImport = async () => {
+    if (parsedImportRows.length === 0) return;
+    setIsImporting(true);
+    setImportError(null);
+    try {
+      const res = await importEmployeesAction(parsedImportRows);
+      if (res.success && res.data) {
+        toast.success(
+          `Import complete: ${res.data.imported} added, ${res.data.updated} updated.` +
+            (res.data.skipped > 0 ? ` (${res.data.skipped} skipped)` : "")
+        );
+        setIsImportModalOpen(false);
+        setImportFile(null);
+        setParsedImportRows([]);
+        router.refresh();
+      } else {
+        setImportError(res.error || "Failed to import employees.");
+      }
+    } catch (err: unknown) {
+      setImportError(
+        err instanceof Error ? err.message : "An unexpected error occurred during import."
+      );
+    } finally {
+      setIsImporting(false);
+    }
   };
 
   // Selected Designation in Onboard Form
@@ -1111,7 +1310,10 @@ export function EmployeesClient({
           <button
             type="button"
             onClick={() => {
-              toast.info("Import feature coming soon");
+              setImportError(null);
+              setImportFile(null);
+              setParsedImportRows([]);
+              setIsImportModalOpen(true);
             }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold shadow-xs transition-colors"
           >
@@ -1401,6 +1603,143 @@ export function EmployeesClient({
           <span>Role-scoped directory view</span>
         </div>
       </div>
+
+      {/* MODAL: BULK IMPORT EMPLOYEES */}
+      <Modal
+        isOpen={isImportModalOpen}
+        onClose={() => {
+          if (!isImporting) {
+            setIsImportModalOpen(false);
+            setImportFile(null);
+            setParsedImportRows([]);
+            setImportError(null);
+          }
+        }}
+        title="Import Employees from CSV"
+        description="Upload a CSV file to bulk import or update employee directory records"
+        maxWidth="max-w-2xl"
+      >
+        <div className="space-y-4">
+          {/* Download Sample Template Bar */}
+          <div className="flex items-center justify-between p-3 bg-neutral-50 rounded-lg border border-neutral-200">
+            <div>
+              <p className="text-xs font-semibold text-neutral-800">Need the standard format?</p>
+              <p className="text-[11px] text-neutral-500">Download a sample template with expected headers.</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleDownloadSampleCSV}
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#006837] bg-emerald-50 hover:bg-emerald-100 rounded-md border border-emerald-200 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Sample CSV
+            </button>
+          </div>
+
+          {/* File Picker */}
+          <div>
+            <label className="block text-xs font-medium text-neutral-700 mb-1">
+              Select CSV File
+            </label>
+            <input
+              type="file"
+              accept=".csv"
+              onChange={handleCSVFileChange}
+              disabled={isImporting}
+              className="block w-full text-xs text-neutral-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-[#006837] file:text-white hover:file:bg-[#004D29] border border-neutral-300 rounded-md p-1 cursor-pointer bg-white"
+            />
+            {importFile && (
+              <p className="text-[11px] text-neutral-500 mt-1">
+                Selected: {importFile.name} ({(importFile.size / 1024).toFixed(1)} KB)
+              </p>
+            )}
+          </div>
+
+          {/* Error notice */}
+          {importError && (
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+              <span>{importError}</span>
+            </div>
+          )}
+
+          {/* Preview Parsed Rows */}
+          {parsedImportRows.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-neutral-700">
+                  Preview ({parsedImportRows.length} record{parsedImportRows.length > 1 ? "s" : ""} detected)
+                </span>
+                <span className="text-[11px] text-emerald-600 font-medium">Ready to import</span>
+              </div>
+              <div className="max-h-48 overflow-y-auto border border-neutral-200 rounded-md">
+                <table className="w-full text-[11px] text-left">
+                  <thead className="bg-neutral-100 text-neutral-600 font-semibold sticky top-0">
+                    <tr>
+                      <th className="p-2 border-b">Emp ID</th>
+                      <th className="p-2 border-b">Name</th>
+                      <th className="p-2 border-b">Email</th>
+                      <th className="p-2 border-b">Designation</th>
+                      <th className="p-2 border-b">Branch</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100">
+                    {parsedImportRows.slice(0, 5).map((row, idx) => (
+                      <tr key={idx} className="hover:bg-neutral-50">
+                        <td className="p-2 font-mono text-neutral-500">{row.employeeId || "(Auto)"}</td>
+                        <td className="p-2 font-medium text-neutral-800">{row.name}</td>
+                        <td className="p-2 text-neutral-600">{row.email}</td>
+                        <td className="p-2 text-neutral-600">{row.designation || "(Default)"}</td>
+                        <td className="p-2 text-neutral-600">{row.branchCode || row.branchName || "HQ"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {parsedImportRows.length > 5 && (
+                <p className="text-[11px] text-neutral-400 text-center">
+                  + {parsedImportRows.length - 5} more records will be imported
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Action buttons */}
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+            <button
+              type="button"
+              disabled={isImporting}
+              onClick={() => {
+                setIsImportModalOpen(false);
+                setImportFile(null);
+                setParsedImportRows([]);
+                setImportError(null);
+              }}
+              className="px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 rounded-md transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isImporting || parsedImportRows.length === 0}
+              onClick={handleExecuteImport}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isImporting ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Importing...
+                </>
+              ) : (
+                <>
+                  <Upload className="w-3.5 h-3.5" />
+                  Import {parsedImportRows.length > 0 ? `${parsedImportRows.length} ` : ""}Employees
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       {/* MODAL: ONBOARD EMPLOYEE */}
       <Modal

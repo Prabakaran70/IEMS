@@ -6,7 +6,8 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { RoleLevel, UserStatus } from "@prisma/client";
 import { requireHRManagementSession, ActionResponse } from "@/lib/action-utils";
-import { createEmployeeSchema } from "@/lib/employee-schema";
+import { createEmployeeSchema, ImportEmployeeInput } from "@/lib/employee-schema";
+import { getNextEmployeeId } from "@/lib/super-admin-provisioning";
 
 const updateEmployeeSchema = z.object({
   id: z.string().min(1, "User ID is required"),
@@ -603,6 +604,188 @@ export async function toggleEmployeeStatusAction(
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Failed to update employee status";
+    return { success: false, error: message };
+  }
+}
+
+export async function importEmployeesAction(
+  rows: ImportEmployeeInput[]
+): Promise<ActionResponse<{ imported: number; updated: number; skipped: number; errors: string[] }>> {
+  try {
+    await requireHRManagementSession("canCreateEmployees");
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return { success: false, error: "No records found in CSV file" };
+    }
+
+    // Preload system lookups
+    const [designations, departments, branches, products] = await Promise.all([
+      prisma.designation.findMany(),
+      prisma.department.findMany(),
+      prisma.branch.findMany(),
+      prisma.product.findMany(),
+    ]);
+
+    const defaultDesignation =
+      designations.find((d) => d.roleLevel === RoleLevel.BRANCH_STAFF) ||
+      designations[0];
+    if (!defaultDesignation) {
+      return { success: false, error: "No designations configured in system" };
+    }
+
+    const defaultDepartment = departments[0] || null;
+    const defaultPasswordHash = await bcrypt.hash("Password123!", 10);
+
+    let lastGeneratedNumber: number | null = null;
+    const allocateEmployeeId = async (preferredId?: string): Promise<string> => {
+      if (preferredId && preferredId.trim()) {
+        const candidate = preferredId.trim().toUpperCase();
+        const exists = await prisma.user.findUnique({ where: { employeeId: candidate } });
+        if (!exists) return candidate;
+      }
+      if (lastGeneratedNumber === null) {
+        const nextIdStr = await getNextEmployeeId(prisma);
+        const m = /^EMP-(\d+)$/i.exec(nextIdStr);
+        lastGeneratedNumber = m ? parseInt(m[1], 10) : 1;
+      } else {
+        lastGeneratedNumber++;
+      }
+      return `EMP-${String(lastGeneratedNumber).padStart(3, "0")}`;
+    };
+
+    let imported = 0;
+    let updated = 0;
+    let skipped = 0;
+    const errors: string[] = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const rowNum = i + 1;
+
+      const name = (row.name || "").trim();
+      const rawEmail = (row.email || "").trim().toLowerCase();
+
+      if (!name) {
+        errors.push(`Row ${rowNum}: Employee name is missing`);
+        skipped++;
+        continue;
+      }
+
+      if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+        errors.push(`Row ${rowNum}: Valid email address required for "${name}"`);
+        skipped++;
+        continue;
+      }
+
+      // Match designation by title (case-insensitive) or role level
+      let matchedDesignation = defaultDesignation;
+      if (row.designation && row.designation.trim()) {
+        const dTitle = row.designation.trim().toLowerCase();
+        const found = designations.find(
+          (d) => d.title.toLowerCase() === dTitle || d.id === row.designation
+        );
+        if (found) matchedDesignation = found;
+      } else if (row.roleLevel && row.roleLevel.trim()) {
+        const rLevel = row.roleLevel.trim().toUpperCase();
+        const found = designations.find((d) => d.roleLevel === rLevel);
+        if (found) matchedDesignation = found;
+      }
+
+      // Match department by name or code
+      let matchedDepartmentId = matchedDesignation.departmentId || defaultDepartment?.id || null;
+      if (row.department && row.department.trim()) {
+        const dSearch = row.department.trim().toLowerCase();
+        const found = departments.find(
+          (d) =>
+            d.name.toLowerCase() === dSearch ||
+            d.code.toLowerCase() === dSearch ||
+            d.id === row.department
+        );
+        if (found) matchedDepartmentId = found.id;
+      }
+
+      // Match branch by code or name
+      let matchedBranchId: string | null = null;
+      if (row.branchCode && row.branchCode.trim()) {
+        const bCode = row.branchCode.trim().toLowerCase();
+        const found = branches.find((b) => b.code.toLowerCase() === bCode);
+        if (found) matchedBranchId = found.id;
+      } else if (row.branchName && row.branchName.trim()) {
+        const bName = row.branchName.trim().toLowerCase();
+        const found = branches.find((b) => b.name.toLowerCase() === bName);
+        if (found) matchedBranchId = found.id;
+      }
+
+      // Match product by name
+      let matchedProductId: string | null = null;
+      if (row.productLine && row.productLine.trim() && row.productLine.trim().toUpperCase() !== "N/A") {
+        const pSearch = row.productLine.trim().toLowerCase();
+        const found = products.find((p) => p.name.toLowerCase() === pSearch);
+        if (found) matchedProductId = found.id;
+      }
+
+      // Phone formatting
+      const cleanPhone = row.phone ? row.phone.replace(/\D/g, "") : null;
+
+      // Status
+      const status: UserStatus =
+        row.status && row.status.trim().toUpperCase() === "INACTIVE"
+          ? UserStatus.INACTIVE
+          : UserStatus.ACTIVE;
+
+      // Check existing user by email or employeeId
+      const existingUser = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { email: rawEmail },
+            ...(row.employeeId && row.employeeId.trim() ? [{ employeeId: row.employeeId.trim().toUpperCase() }] : []),
+          ],
+        },
+      });
+
+      if (existingUser) {
+        // Update basic record
+        await prisma.user.update({
+          where: { id: existingUser.id },
+          data: {
+            name,
+            phone: cleanPhone || existingUser.phone,
+            designationId: matchedDesignation.id,
+            departmentId: matchedDepartmentId,
+            branchId: matchedBranchId || existingUser.branchId,
+            productId: matchedProductId || existingUser.productId,
+            status,
+          },
+        });
+        updated++;
+      } else {
+        const empId = await allocateEmployeeId(row.employeeId);
+        await prisma.user.create({
+          data: {
+            employeeId: empId,
+            name,
+            email: rawEmail,
+            phone: cleanPhone,
+            passwordHash: defaultPasswordHash,
+            designationId: matchedDesignation.id,
+            departmentId: matchedDepartmentId,
+            branchId: matchedBranchId,
+            productId: matchedProductId,
+            status,
+          },
+        });
+        imported++;
+      }
+    }
+
+    revalidatePath("/admin/employees");
+    return {
+      success: true,
+      data: { imported, updated, skipped, errors },
+    };
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to import employees from CSV";
     return { success: false, error: message };
   }
 }

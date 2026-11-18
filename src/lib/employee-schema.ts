@@ -1,6 +1,21 @@
 import { z } from "zod";
 import { UserStatus } from "@prisma/client";
 
+export interface ImportEmployeeInput {
+  employeeId?: string;
+  name: string;
+  email: string;
+  phone?: string;
+  designation?: string;
+  roleLevel?: string;
+  department?: string;
+  branchCode?: string;
+  branchName?: string;
+  cluster?: string;
+  productLine?: string;
+  status?: string;
+}
+
 export const MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export function validateProfilePhotoSize(val?: string | null): boolean {
