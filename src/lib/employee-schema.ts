@@ -7,6 +7,7 @@ export interface ImportEmployeeInput {
   name: string;
   email?: string;
   phone?: string;
+  password?: string;
   designation?: string;
   roleLevel?: string;
   department?: string;

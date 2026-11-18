@@ -744,6 +744,10 @@ export async function importEmployeesAction(
       });
 
       let targetUserId: string;
+      const customPasswordHash =
+        row.password && row.password.trim()
+          ? await bcrypt.hash(row.password.trim(), 10)
+          : null;
 
       if (existingUser) {
         // Update basic record
@@ -752,6 +756,7 @@ export async function importEmployeesAction(
           data: {
             name,
             phone: cleanPhone || existingUser.phone,
+            ...(customPasswordHash ? { passwordHash: customPasswordHash } : {}),
             designationId: matchedDesignation.id,
             departmentId: matchedDepartmentId,
             branchId: matchedBranchId || existingUser.branchId,
@@ -769,7 +774,7 @@ export async function importEmployeesAction(
             name,
             email: rawEmail,
             phone: cleanPhone,
-            passwordHash: defaultPasswordHash,
+            passwordHash: customPasswordHash || defaultPasswordHash,
             designationId: matchedDesignation.id,
             departmentId: matchedDepartmentId,
             branchId: matchedBranchId,

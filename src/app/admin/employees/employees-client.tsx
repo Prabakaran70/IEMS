@@ -547,6 +547,7 @@ export function EmployeesClient({
       "Full Name",
       "Email",
       "Phone",
+      "Password",
       "Designation",
       "Role Level",
       "Branch Code",
@@ -561,6 +562,7 @@ export function EmployeesClient({
       `"${e.name}"`,
       e.email,
       e.phone || "",
+      "Password123!",
       `"${e.designation.title}"`,
       e.designation.roleLevel,
       e.branch?.code || "",
@@ -593,6 +595,7 @@ export function EmployeesClient({
       "Full Name",
       "Corporate Email",
       "Official Phone",
+      "Password",
       "Designation",
       "Department",
       "Work Location",
@@ -641,6 +644,7 @@ export function EmployeesClient({
         "Anand Kumar",
         "anand.kumar@rupeeapex.com",
         "9876543210",
+        "Password123!",
         designations[0]?.title || "Operation Executive",
         departments[0]?.name || "Operations",
         "BRANCH",
@@ -682,6 +686,7 @@ export function EmployeesClient({
         "Sneha Sharma",
         "sneha.sharma@rupeeapex.com",
         "9876543211",
+        "Password123!",
         designations[1]?.title || designations[0]?.title || "Assistant Manager",
         departments[0]?.name || "Operations",
         "BRANCH",
@@ -809,6 +814,11 @@ export function EmployeesClient({
           rowObj["corporateemail"] || rowObj["email"] || "";
         const officialPhone =
           rowObj["officialphone"] || rowObj["phone"] || rowObj["mobile"] || "";
+        const password =
+          rowObj["password"] ||
+          rowObj["loginpassword"] ||
+          rowObj["userpassword"] ||
+          "Password123!";
         const designation = rowObj["designation"] || rowObj["title"] || "";
         const roleLevel = rowObj["rolelevel"] || rowObj["role"] || "";
         const department = rowObj["department"] || rowObj["dept"] || "";
@@ -895,6 +905,7 @@ export function EmployeesClient({
             name,
             email: corporateEmail || personalEmail,
             phone: officialPhone || personalPhone,
+            password,
             designation,
             roleLevel,
             department,
@@ -1893,6 +1904,7 @@ export function EmployeesClient({
                       <th className="p-2 border-b">Full Name</th>
                       <th className="p-2 border-b">Email</th>
                       <th className="p-2 border-b">Phone</th>
+                      <th className="p-2 border-b">Password</th>
                       <th className="p-2 border-b">Designation</th>
                       <th className="p-2 border-b">Department</th>
                       <th className="p-2 border-b">Branch</th>
@@ -1910,6 +1922,7 @@ export function EmployeesClient({
                         <td className="p-2 font-medium text-neutral-800">{row.name}</td>
                         <td className="p-2 text-neutral-600">{row.email || row.personalEmail}</td>
                         <td className="p-2 text-neutral-600">{row.phone || row.personalPhone || "—"}</td>
+                        <td className="p-2 font-mono text-neutral-700 bg-neutral-50/70">{row.password || "Password123!"}</td>
                         <td className="p-2 text-neutral-600">{row.designation || "(Default)"}</td>
                         <td className="p-2 text-neutral-600">{row.department || "(Default)"}</td>
                         <td className="p-2 text-neutral-600">{row.branchCode || row.branchName || "HQ"}</td>
