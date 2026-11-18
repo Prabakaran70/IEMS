@@ -1110,6 +1110,16 @@ export function EmployeesClient({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => {
+              toast.info("Import feature coming soon");
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold shadow-xs transition-colors"
+          >
+            <Upload className="w-3.5 h-3.5 text-neutral-500" />
+            Import CSV
+          </button>
+          <button
+            type="button"
             onClick={handleExportCSV}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold shadow-xs transition-colors"
           >
