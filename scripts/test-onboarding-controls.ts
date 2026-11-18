@@ -1,5 +1,6 @@
 import { prisma } from "../src/lib/prisma";
-import { createEmployeeAction, createEmployeeSchema } from "../src/actions/employees";
+import { createEmployeeAction } from "../src/actions/employees";
+import { createEmployeeSchema } from "../src/lib/employee-schema";
 import { RoleLevel, UserStatus } from "@prisma/client";
 
 // Simulation of frontend stage validation logic matching employees-client.tsx
