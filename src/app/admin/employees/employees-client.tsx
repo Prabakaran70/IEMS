@@ -586,40 +586,140 @@ export function EmployeesClient({
     document.body.removeChild(link);
   };
 
-  // Download Sample CSV Template
+  // Download Comprehensive Sample CSV Template (All 5 Onboarding Steps)
   const handleDownloadSampleCSV = () => {
     const sampleHeaders = [
       "Emp ID",
       "Full Name",
-      "Email",
-      "Phone",
+      "Corporate Email",
+      "Official Phone",
       "Designation",
       "Department",
+      "Work Location",
       "Branch Code",
+      "Role Level",
       "Status",
+      // Step 1: Personal Credentials
+      "Date of Birth",
+      "Place of Birth",
+      "Gender",
+      "Nationality",
+      "Government ID Type",
+      "Government ID Number",
+      // Step 2: Contact & Emergency
+      "Personal Email",
+      "Personal Phone",
+      "Current Address",
+      "Permanent Address",
+      "Emergency Contact Name",
+      "Emergency Relationship",
+      "Emergency Phone",
+      // Step 3: Employment Hierarchy
+      "Job Title",
+      "Reporting Manager",
+      // Step 4: Compensation & Banking
+      "Base Pay",
+      "Allowance",
+      "Bank Name",
+      "Bank Account Number",
+      "Bank IFSC",
+      "Bank Account Holder",
+      "Bank Branch",
+      // Step 5: Qualification & Experience
+      "Education Degree",
+      "Education Institution",
+      "Education Year",
+      "Education Grade",
+      "Past Company",
+      "Past Designation",
+      "Past Experience Years",
     ];
+
     const sampleRows = [
       [
         "EMP-101",
-        "John Doe",
-        "john.doe@company.com",
+        "Anand Kumar",
+        "anand.kumar@rupeeapex.com",
         "9876543210",
-        designations[0]?.title || "Staff",
+        designations[0]?.title || "Operation Executive",
         departments[0]?.name || "Operations",
+        "BRANCH",
         branches[0]?.code || "HQ",
+        "BRANCH_STAFF",
         "ACTIVE",
+        "1994-06-15",
+        "Chennai, Tamil Nadu",
+        "Male",
+        "Indian",
+        "Aadhaar Card",
+        "123456789012",
+        "anand.personal@gmail.com",
+        "9876543210",
+        "12/4 Anna Nagar East, Chennai 600102",
+        "12/4 Anna Nagar East, Chennai 600102",
+        "Priya Kumar",
+        "Spouse",
+        "9876543219",
+        "Senior Executive",
+        "Rajesh (Super Admin)",
+        "35000",
+        "5000",
+        "HDFC Bank",
+        "50100234567890",
+        "HDFC0001234",
+        "Anand Kumar",
+        "Anna Nagar",
+        "B.Com (General)",
+        "Madras University",
+        "2016",
+        "First Class",
+        "Previous Finance Ltd",
+        "Junior Executive",
+        "2",
       ],
       [
         "EMP-102",
-        "Jane Smith",
-        "jane.smith@company.com",
+        "Sneha Sharma",
+        "sneha.sharma@rupeeapex.com",
         "9876543211",
-        designations[1]?.title || designations[0]?.title || "Staff",
+        designations[1]?.title || designations[0]?.title || "Assistant Manager",
         departments[0]?.name || "Operations",
+        "BRANCH",
         branches[0]?.code || "HQ",
+        "BRANCH_STAFF",
         "ACTIVE",
+        "1996-09-22",
+        "Bangalore, Karnataka",
+        "Female",
+        "Indian",
+        "Aadhaar Card",
+        "987654321012",
+        "sneha.personal@gmail.com",
+        "9876543211",
+        "45 Indira Nagar, Bangalore 560038",
+        "45 Indira Nagar, Bangalore 560038",
+        "Ramesh Sharma",
+        "Father",
+        "9876543218",
+        "Operations Specialist",
+        "Rajesh (Super Admin)",
+        "42000",
+        "6000",
+        "State Bank of India",
+        "20100987654321",
+        "SBIN0004567",
+        "Sneha Sharma",
+        "Indira Nagar",
+        "B.Sc Computer Science",
+        "Bangalore University",
+        "2018",
+        "Distinction",
+        "Apex Tech Solutions",
+        "Process Associate",
+        "3",
       ],
     ];
+
     const csvContent =
       "data:text/csv;charset=utf-8," +
       [
@@ -629,13 +729,13 @@ export function EmployeesClient({
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "employees_sample_template.csv");
+    link.setAttribute("download", "employees_onboarding_template.csv");
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
-  // Parse Uploaded CSV File
+  // Parse Uploaded CSV File across all 5 Onboarding Steps
   const handleCSVFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setImportError(null);
     const file = e.target.files?.[0];
@@ -700,41 +800,150 @@ export function EmployeesClient({
           rowObj[nh] = vals[idx] || "";
         });
 
-        // Flexible column mapping
+        // Identity & Core
         const employeeId =
           rowObj["empid"] || rowObj["employeeid"] || rowObj["id"] || "";
         const name =
           rowObj["fullname"] || rowObj["name"] || rowObj["employeename"] || "";
-        const email =
-          rowObj["email"] ||
-          rowObj["corporateemail"] ||
-          rowObj["personalemail"] ||
-          "";
-        const phone =
-          rowObj["phone"] || rowObj["mobile"] || rowObj["contact"] || "";
+        const corporateEmail =
+          rowObj["corporateemail"] || rowObj["email"] || "";
+        const officialPhone =
+          rowObj["officialphone"] || rowObj["phone"] || rowObj["mobile"] || "";
         const designation = rowObj["designation"] || rowObj["title"] || "";
         const roleLevel = rowObj["rolelevel"] || rowObj["role"] || "";
         const department = rowObj["department"] || rowObj["dept"] || "";
+        const workLocation =
+          rowObj["worklocation"] ||
+          (rowObj["branchcode"] || rowObj["branch"] ? "BRANCH" : "HEAD_OFFICE");
         const branchCode = rowObj["branchcode"] || rowObj["branch"] || "";
         const branchName = rowObj["branchname"] || "";
         const cluster = rowObj["cluster"] || "";
         const productLine = rowObj["productline"] || rowObj["product"] || "";
         const status = rowObj["status"] || "ACTIVE";
 
-        if (name || email) {
+        // Step 1: Personal Details
+        const dob = rowObj["dateofbirth"] || rowObj["dob"] || "";
+        const pob = rowObj["placeofbirth"] || rowObj["pob"] || "";
+        const gender = rowObj["gender"] || "Male";
+        const nationality = rowObj["nationality"] || "Indian";
+        const governmentIdType =
+          rowObj["governmentidtype"] || rowObj["govtidtype"] || rowObj["idtype"] || "Aadhaar Card";
+        const governmentIdNumber =
+          rowObj["governmentidnumber"] ||
+          rowObj["govtidnumber"] ||
+          rowObj["aadhaarnumber"] ||
+          rowObj["aadhaar"] ||
+          rowObj["pannumber"] ||
+          rowObj["idnumber"] ||
+          "";
+
+        // Step 2: Contact & Emergency Details
+        const personalEmail =
+          rowObj["personalemail"] || corporateEmail;
+        const personalPhone =
+          rowObj["personalphone"] || rowObj["personalmobile"] || officialPhone;
+        const currentAddress =
+          rowObj["currentaddress"] || rowObj["address"] || "";
+        const permanentAddress =
+          rowObj["permanentaddress"] || currentAddress;
+        const emergencyContactName =
+          rowObj["emergencycontactname"] || rowObj["emergencyname"] || "";
+        const emergencyRelationship =
+          rowObj["emergencyrelationship"] || rowObj["relationship"] || "";
+        const emergencyContactPhone =
+          rowObj["emergencycontactphone"] || rowObj["emergencyphone"] || "";
+
+        // Step 3: Employment Hierarchy
+        const jobTitle = rowObj["jobtitle"] || designation;
+        const reportingManager =
+          rowObj["reportingmanager"] || rowObj["manager"] || "";
+        const rfidCardNumber =
+          rowObj["rfidcardnumber"] || rowObj["rfid"] || "";
+
+        // Step 4: Compensation & Banking
+        const basePay =
+          rowObj["basepay"] || rowObj["salary"] || rowObj["basicpay"] || "";
+        const allowance = rowObj["allowance"] || "";
+        const bankName = rowObj["bankname"] || "";
+        const bankAccountNumber =
+          rowObj["bankaccountnumber"] || rowObj["accountnumber"] || rowObj["bankaccount"] || "";
+        const bankIfsc =
+          rowObj["bankifsc"] || rowObj["ifsc"] || rowObj["ifsccode"] || "";
+        const bankAccountHolder =
+          rowObj["bankaccountholder"] || rowObj["accountholdername"] || name;
+        const bankBranch = rowObj["bankbranch"] || "";
+
+        // Step 5: Qualification & Experience
+        const educationDegree =
+          rowObj["educationdegree"] || rowObj["degree"] || rowObj["qualification"] || "";
+        const educationInstitution =
+          rowObj["educationinstitution"] || rowObj["institution"] || rowObj["university"] || rowObj["college"] || "";
+        const educationYear =
+          rowObj["educationyear"] || rowObj["passingyear"] || rowObj["year"] || "";
+        const educationGrade =
+          rowObj["educationgrade"] || rowObj["grade"] || "";
+        const pastCompany =
+          rowObj["pastcompany"] || rowObj["previouscompany"] || "";
+        const pastDesignation =
+          rowObj["pastdesignation"] || rowObj["previousdesignation"] || "";
+        const pastExperienceYears =
+          rowObj["pastexperienceyears"] || rowObj["experienceyears"] || rowObj["experience"] || "";
+
+        if (name || corporateEmail || personalEmail) {
           rows.push({
             employeeId,
             name,
-            email,
-            phone,
+            email: corporateEmail || personalEmail,
+            phone: officialPhone || personalPhone,
             designation,
             roleLevel,
             department,
+            workLocation,
             branchCode,
             branchName,
             cluster,
             productLine,
             status,
+
+            // Step 1
+            dob,
+            pob,
+            gender,
+            nationality,
+            governmentIdType,
+            governmentIdNumber,
+
+            // Step 2
+            personalEmail,
+            personalPhone,
+            currentAddress,
+            permanentAddress,
+            emergencyContactName,
+            emergencyRelationship,
+            emergencyContactPhone,
+
+            // Step 3
+            jobTitle,
+            reportingManager,
+            rfidCardNumber,
+
+            // Step 4
+            basePay,
+            allowance,
+            bankName,
+            bankAccountNumber,
+            bankIfsc,
+            bankAccountHolder,
+            bankBranch,
+
+            // Step 5
+            educationDegree,
+            educationInstitution,
+            educationYear,
+            educationGrade,
+            pastCompany,
+            pastDesignation,
+            pastExperienceYears,
           });
         }
       }
@@ -1616,23 +1825,25 @@ export function EmployeesClient({
           }
         }}
         title="Import Employees from CSV"
-        description="Upload a CSV file to bulk import or update employee directory records"
-        maxWidth="max-w-2xl"
+        description="Bulk import employee directory and complete 5-stage onboarding records from CSV"
+        maxWidth="max-w-4xl"
       >
         <div className="space-y-4">
           {/* Download Sample Template Bar */}
-          <div className="flex items-center justify-between p-3 bg-neutral-50 rounded-lg border border-neutral-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-neutral-50 rounded-lg border border-neutral-200 gap-2">
             <div>
-              <p className="text-xs font-semibold text-neutral-800">Need the standard format?</p>
-              <p className="text-[11px] text-neutral-500">Download a sample template with expected headers.</p>
+              <p className="text-xs font-semibold text-neutral-800">Complete 5-Stage Onboarding Template</p>
+              <p className="text-[11px] text-neutral-500">
+                Includes Personal, Contact/Emergency, Employment/Job, Compensation/Banking, and Qualification fields.
+              </p>
             </div>
             <button
               type="button"
               onClick={handleDownloadSampleCSV}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#006837] bg-emerald-50 hover:bg-emerald-100 rounded-md border border-emerald-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#006837] bg-emerald-50 hover:bg-emerald-100 rounded-md border border-emerald-200 transition-colors shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
-              Sample CSV
+              Download Template (.csv)
             </button>
           </div>
 
@@ -1670,17 +1881,26 @@ export function EmployeesClient({
                 <span className="text-xs font-semibold text-neutral-700">
                   Preview ({parsedImportRows.length} record{parsedImportRows.length > 1 ? "s" : ""} detected)
                 </span>
-                <span className="text-[11px] text-emerald-600 font-medium">Ready to import</span>
+                <span className="text-[11px] text-emerald-600 font-medium">
+                  5 onboarding stages mapped & ready
+                </span>
               </div>
-              <div className="max-h-48 overflow-y-auto border border-neutral-200 rounded-md">
-                <table className="w-full text-[11px] text-left">
-                  <thead className="bg-neutral-100 text-neutral-600 font-semibold sticky top-0">
+              <div className="max-h-60 overflow-x-auto border border-neutral-200 rounded-md">
+                <table className="w-full text-[11px] text-left border-collapse whitespace-nowrap">
+                  <thead className="bg-neutral-100 text-neutral-700 font-semibold sticky top-0">
                     <tr>
                       <th className="p-2 border-b">Emp ID</th>
-                      <th className="p-2 border-b">Name</th>
+                      <th className="p-2 border-b">Full Name</th>
                       <th className="p-2 border-b">Email</th>
+                      <th className="p-2 border-b">Phone</th>
                       <th className="p-2 border-b">Designation</th>
+                      <th className="p-2 border-b">Department</th>
                       <th className="p-2 border-b">Branch</th>
+                      <th className="p-2 border-b">Gender / DOB</th>
+                      <th className="p-2 border-b">Govt ID</th>
+                      <th className="p-2 border-b">Base Pay</th>
+                      <th className="p-2 border-b">Bank</th>
+                      <th className="p-2 border-b">Qualification</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
@@ -1688,9 +1908,16 @@ export function EmployeesClient({
                       <tr key={idx} className="hover:bg-neutral-50">
                         <td className="p-2 font-mono text-neutral-500">{row.employeeId || "(Auto)"}</td>
                         <td className="p-2 font-medium text-neutral-800">{row.name}</td>
-                        <td className="p-2 text-neutral-600">{row.email}</td>
+                        <td className="p-2 text-neutral-600">{row.email || row.personalEmail}</td>
+                        <td className="p-2 text-neutral-600">{row.phone || row.personalPhone || "—"}</td>
                         <td className="p-2 text-neutral-600">{row.designation || "(Default)"}</td>
+                        <td className="p-2 text-neutral-600">{row.department || "(Default)"}</td>
                         <td className="p-2 text-neutral-600">{row.branchCode || row.branchName || "HQ"}</td>
+                        <td className="p-2 text-neutral-600">{row.gender || "Male"} {row.dob ? `(${row.dob})` : ""}</td>
+                        <td className="p-2 text-neutral-600">{row.governmentIdNumber ? `${row.governmentIdType || "Aadhaar"}: ${row.governmentIdNumber}` : "—"}</td>
+                        <td className="p-2 text-neutral-600">{row.basePay ? `₹${row.basePay}` : "—"}</td>
+                        <td className="p-2 text-neutral-600">{row.bankName ? `${row.bankName}` : "—"}</td>
+                        <td className="p-2 text-neutral-600">{row.educationDegree || "—"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1698,7 +1925,7 @@ export function EmployeesClient({
               </div>
               {parsedImportRows.length > 5 && (
                 <p className="text-[11px] text-neutral-400 text-center">
-                  + {parsedImportRows.length - 5} more records will be imported
+                  + {parsedImportRows.length - 5} more records will be imported with complete profile details
                 </p>
               )}
             </div>
@@ -1728,7 +1955,7 @@ export function EmployeesClient({
               {isImporting ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Importing...
+                  Importing Employees...
                 </>
               ) : (
                 <>

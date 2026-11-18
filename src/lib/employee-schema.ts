@@ -2,18 +2,60 @@ import { z } from "zod";
 import { UserStatus } from "@prisma/client";
 
 export interface ImportEmployeeInput {
+  // Identity & Core
   employeeId?: string;
   name: string;
-  email: string;
+  email?: string;
   phone?: string;
   designation?: string;
   roleLevel?: string;
   department?: string;
+  workLocation?: "HEAD_OFFICE" | "BRANCH" | string;
   branchCode?: string;
   branchName?: string;
   cluster?: string;
   productLine?: string;
   status?: string;
+
+  // Step 1: Personal Details
+  dob?: string;
+  pob?: string;
+  gender?: string;
+  nationality?: string;
+  governmentIdType?: string;
+  governmentIdNumber?: string;
+
+  // Step 2: Contact & Emergency Details
+  personalEmail?: string;
+  personalPhone?: string;
+  currentAddress?: string;
+  permanentAddress?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyRelationship?: string;
+
+  // Step 3: Employment & Hierarchy
+  jobTitle?: string;
+  reportingManager?: string;
+  rfidCardNumber?: string;
+
+  // Step 4: Compensation & Banking
+  basePay?: string;
+  allowance?: string;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankIfsc?: string;
+  bankAccountHolder?: string;
+  bankBranch?: string;
+
+  // Step 5: Qualification & Experience
+  educationDegree?: string;
+  educationInstitution?: string;
+  educationYear?: string;
+  educationGrade?: string;
+  pastCompany?: string;
+  pastDesignation?: string;
+  pastExperienceYears?: string;
 }
 
 export const MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB

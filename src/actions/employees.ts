@@ -663,7 +663,7 @@ export async function importEmployeesAction(
       const rowNum = i + 1;
 
       const name = (row.name || "").trim();
-      const rawEmail = (row.email || "").trim().toLowerCase();
+      const rawEmail = ((row.email || row.personalEmail) || "").trim().toLowerCase();
 
       if (!name) {
         errors.push(`Row ${rowNum}: Employee name is missing`);
@@ -743,9 +743,11 @@ export async function importEmployeesAction(
         },
       });
 
+      let targetUserId: string;
+
       if (existingUser) {
         // Update basic record
-        await prisma.user.update({
+        const updatedUser = await prisma.user.update({
           where: { id: existingUser.id },
           data: {
             name,
@@ -757,10 +759,11 @@ export async function importEmployeesAction(
             status,
           },
         });
+        targetUserId = updatedUser.id;
         updated++;
       } else {
         const empId = await allocateEmployeeId(row.employeeId);
-        await prisma.user.create({
+        const newUser = await prisma.user.create({
           data: {
             employeeId: empId,
             name,
@@ -774,7 +777,66 @@ export async function importEmployeesAction(
             status,
           },
         });
+        targetUserId = newUser.id;
         imported++;
+      }
+
+      // Persist full extended onboarding profile details in systemSetting (matching all 5 steps of the onboard form)
+      try {
+        const extendedProfile = {
+          dob: row.dob || null,
+          pob: row.pob || null,
+          gender: row.gender || "Male",
+          nationality: row.nationality || "Indian",
+          governmentIdType: row.governmentIdType || "Aadhaar Card",
+          governmentIdNumber: row.governmentIdNumber ? row.governmentIdNumber.replace(/\D/g, "") : null,
+          profilePicUrl: null,
+          currentAddress: row.currentAddress || null,
+          permanentAddress: row.permanentAddress || row.currentAddress || null,
+          personalEmail: row.personalEmail || rawEmail,
+          personalPhone: row.personalPhone ? row.personalPhone.replace(/\D/g, "") : cleanPhone,
+          corporateEmail: rawEmail || row.personalEmail || null,
+          officialPhone: cleanPhone || (row.personalPhone ? row.personalPhone.replace(/\D/g, "") : null),
+          emergencyContactName: row.emergencyContactName || null,
+          emergencyContactPhone: row.emergencyContactPhone ? row.emergencyContactPhone.replace(/\D/g, "") : null,
+          emergencyRelationship: row.emergencyRelationship || null,
+          rfidCardNumber: row.rfidCardNumber || null,
+          jobTitle: row.jobTitle || matchedDesignation.title,
+          reportingManager: row.reportingManager || null,
+          workLocation: row.workLocation || (matchedBranchId ? "BRANCH" : "HEAD_OFFICE"),
+          basePay: row.basePay || null,
+          allowance: row.allowance || null,
+          bankName: row.bankName || null,
+          bankAccountNumber: row.bankAccountNumber || null,
+          bankIfsc: row.bankIfsc || null,
+          bankAccountHolder: row.bankAccountHolder || name,
+          bankBranch: row.bankBranch || null,
+          educationDegree: row.educationDegree || null,
+          educationInstitution: row.educationInstitution || null,
+          educationYear: row.educationYear || null,
+          educationGrade: row.educationGrade || null,
+          pastCompany: row.pastCompany || null,
+          pastDesignation: row.pastDesignation || null,
+          pastExperienceYears: row.pastExperienceYears || null,
+          docResumeName: null,
+          docGovtIdName: null,
+          docEducationName: null,
+          docExperienceName: null,
+        };
+
+        await prisma.systemSetting.upsert({
+          where: { key: `emp_profile_${targetUserId}` },
+          create: {
+            key: `emp_profile_${targetUserId}`,
+            category: "EMPLOYEE_PROFILE",
+            value: JSON.stringify(extendedProfile),
+          },
+          update: {
+            value: JSON.stringify(extendedProfile),
+          },
+        });
+      } catch {
+        // Fallback: core user creation proceeds without failure
       }
     }
 
