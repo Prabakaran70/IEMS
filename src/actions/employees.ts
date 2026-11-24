@@ -6,279 +6,8 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { RoleLevel, UserStatus } from "@prisma/client";
 import { requireHRManagementSession, ActionResponse } from "@/lib/action-utils";
-
-const MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB
-
-function validateProfilePhotoSize(val?: string | null): boolean {
-  if (!val || typeof val !== "string") return true;
-  if (!val.startsWith("data:")) return true;
-  const commaIdx = val.indexOf(",");
-  const base64Data = commaIdx >= 0 ? val.substring(commaIdx + 1) : val;
-  let padding = 0;
-  if (base64Data.endsWith("==")) padding = 2;
-  else if (base64Data.endsWith("=")) padding = 1;
-  const byteLength = (base64Data.length * 3) / 4 - padding;
-  return byteLength <= MAX_PROFILE_PHOTO_BYTES;
-}
-
-export const createEmployeeSchema = z.object({
-  name: z
-    .string()
-    .min(2, "Full name must be at least 2 characters")
-    .max(100, "Full name cannot exceed 100 characters")
-    .transform((val) => val.trim()),
-  employeeId: z
-    .string()
-    .min(2, "Employee ID must be at least 2 characters")
-    .max(30, "Employee ID cannot exceed 30 characters")
-    .transform((val) => val.trim().toUpperCase()),
-  email: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim().toLowerCase() : null)),
-  phone: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
-  password: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : "Password123!")),
-  designationId: z.string().min(1, "Designation is required"),
-  workLocation: z.enum(["HEAD_OFFICE", "BRANCH"]).optional().default("HEAD_OFFICE"),
-  departmentId: z
-    .string({ required_error: "Corporate Department is required" })
-    .min(1, "Corporate Department is required")
-    .transform((val) => val.trim()),
-  appRoleId: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
-  branchId: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
-  clusterId: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
-  productId: z
-    .string()
-    .optional()
-    .nullable()
-    .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
-  status: z.nativeEnum(UserStatus).default(UserStatus.ACTIVE),
-
-  // Extended Onboarding Profile Fields (Optional & Safe)
-  dob: z.string().optional().nullable(),
-  pob: z.string().optional().nullable(),
-  gender: z.string().optional().nullable(),
-  nationality: z.string().optional().nullable(),
-  governmentIdType: z.string().optional().nullable(),
-  governmentIdNumber: z.string().optional().nullable(),
-  profilePicUrl: z
-    .string()
-    .optional()
-    .nullable()
-    .refine(
-      (val) => validateProfilePhotoSize(val),
-      "Profile photo size must not exceed 5 MB. Please select an image smaller than 5 MB."
-    ),
-  currentAddress: z.string().optional().nullable(),
-  permanentAddress: z.string().optional().nullable(),
-  personalEmail: z
-    .string({ required_error: "Personal email address is required" })
-    .min(1, "Personal email address is required")
-    .transform((val) => val.trim().toLowerCase()),
-  personalPhone: z
-    .string({ required_error: "Personal mobile phone is required" })
-    .min(1, "Personal mobile phone is required")
-    .transform((val) => val.trim()),
-  emergencyContactName: z.string().optional().nullable(),
-  emergencyContactPhone: z.string().optional().nullable(),
-  emergencyRelationship: z.string().optional().nullable(),
-  rfidCardNumber: z.string().optional().nullable(),
-  jobTitle: z.string().optional().nullable(),
-  reportingManager: z.string().optional().nullable(),
-  basePay: z.string().optional().nullable(),
-  allowance: z.string().optional().nullable(),
-  bankName: z.string().optional().nullable(),
-  bankAccountNumber: z.string().optional().nullable(),
-  bankIfsc: z.string().optional().nullable(),
-  bankAccountHolder: z.string().optional().nullable(),
-  bankBranch: z.string().optional().nullable(),
-  educationDegree: z.string().optional().nullable(),
-  educationInstitution: z.string().optional().nullable(),
-  educationYear: z.string().optional().nullable(),
-  educationGrade: z.string().optional().nullable(),
-  pastCompany: z.string().optional().nullable(),
-  pastDesignation: z.string().optional().nullable(),
-  pastExperienceYears: z.string().optional().nullable(),
-  docResumeName: z.string().optional().nullable(),
-  docGovtIdName: z.string().optional().nullable(),
-  docEducationName: z.string().optional().nullable(),
-  docExperienceName: z.string().optional().nullable(),
-}).superRefine((data, ctx) => {
-  // Validate Aadhaar when type is Aadhaar Card (or when Aadhaar number is provided)
-  const isAadhaar = !data.governmentIdType || data.governmentIdType === "Aadhaar Card";
-  if (isAadhaar) {
-    const aadhaar = (data.governmentIdNumber || "").trim();
-    if (!aadhaar || !/^\d{12}$/.test(aadhaar)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Aadhaar number must contain exactly 12 digits.",
-        path: ["governmentIdNumber"],
-      });
-    }
-  }
-
-  // Personal Email Address validation (Mandatory)
-  if (!data.personalEmail || data.personalEmail.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Personal email address is required",
-      path: ["personalEmail"],
-    });
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.personalEmail.trim())) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Please enter a valid personal email address",
-      path: ["personalEmail"],
-    });
-  }
-
-  // Corporate / Portal Email validation (Optional, validate format if provided)
-  if (data.email && data.email.trim().length > 0) {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Please enter a valid corporate email address",
-        path: ["email"],
-      });
-    }
-  }
-
-  // Personal Mobile Phone validation (Mandatory, 10-digit Indian mobile starting with 6,7,8,9)
-  if (!data.personalPhone || data.personalPhone.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Personal mobile phone is required",
-      path: ["personalPhone"],
-    });
-  } else {
-    const cleanedPersonal = data.personalPhone.replace(/\D/g, "");
-    if (!/^[6-9]/.test(cleanedPersonal)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Mobile number must begin with 6, 7, 8, or 9",
-        path: ["personalPhone"],
-      });
-    } else if (cleanedPersonal.length !== 10) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Mobile number must be exactly 10 digits",
-        path: ["personalPhone"],
-      });
-    }
-  }
-
-  // Official Phone Number validation (Optional, but if entered must follow Indian 10-digit rules)
-  if (data.phone && data.phone.trim().length > 0) {
-    const cleanedPhone = data.phone.replace(/\D/g, "");
-    if (!/^[6-9]/.test(cleanedPhone)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Official phone number must begin with 6, 7, 8, or 9",
-        path: ["phone"],
-      });
-    } else if (cleanedPhone.length !== 10) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Official phone number must be exactly 10 digits",
-        path: ["phone"],
-      });
-    }
-  }
-
-  // Relationship dropdown validation (Remove Child and Others)
-  if (data.emergencyRelationship && ["Child", "Other", "Others"].includes(data.emergencyRelationship)) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Selected relationship option is no longer valid",
-      path: ["emergencyRelationship"],
-    });
-  }
-
-  // Corporate Department validation (Mandatory)
-  if (!data.departmentId || data.departmentId.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Corporate Department is required",
-      path: ["departmentId"],
-    });
-  }
-
-  // Official Designation validation (Mandatory)
-  if (!data.designationId || data.designationId.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Official Designation is required",
-      path: ["designationId"],
-    });
-  }
-
-  // Branch validation if Regional Branch
-  if (data.workLocation === "BRANCH" && (!data.branchId || data.branchId.trim().length === 0)) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Branch assignment is required for branch personnel",
-      path: ["branchId"],
-    });
-  }
-
-  // All 5 stages completion checks
-  if (!data.basePay || data.basePay.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Base pay is required",
-      path: ["basePay"],
-    });
-  }
-  if (!data.bankAccountNumber || data.bankAccountNumber.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Bank account number is required",
-      path: ["bankAccountNumber"],
-    });
-  }
-  if (!data.bankIfsc || data.bankIfsc.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Bank IFSC code is required",
-      path: ["bankIfsc"],
-    });
-  }
-  if (!data.educationDegree || data.educationDegree.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Highest qualification / degree is required",
-      path: ["educationDegree"],
-    });
-  }
-  if (!data.educationInstitution || data.educationInstitution.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Institution / University is required",
-      path: ["educationInstitution"],
-    });
-  }
-});
+import { createEmployeeSchema, ImportEmployeeInput } from "@/lib/employee-schema";
+import { getNextEmployeeId } from "@/lib/super-admin-provisioning";
 
 const updateEmployeeSchema = z.object({
   id: z.string().min(1, "User ID is required"),
@@ -509,8 +238,8 @@ export async function createEmployeeAction(
       const effectivePhone = personalPhone
         ? personalPhone.replace(/\D/g, "")
         : phone
-        ? phone.replace(/\D/g, "")
-        : null;
+          ? phone.replace(/\D/g, "")
+          : null;
 
       const newUser = await tx.user.create({
         data: {
@@ -875,6 +604,255 @@ export async function toggleEmployeeStatusAction(
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Failed to update employee status";
+    return { success: false, error: message };
+  }
+}
+
+export async function importEmployeesAction(
+  rows: ImportEmployeeInput[]
+): Promise<ActionResponse<{ imported: number; updated: number; skipped: number; errors: string[] }>> {
+  try {
+    await requireHRManagementSession("canCreateEmployees");
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return { success: false, error: "No records found in CSV file" };
+    }
+
+    // Preload system lookups
+    const [designations, departments, branches, products] = await Promise.all([
+      prisma.designation.findMany(),
+      prisma.department.findMany(),
+      prisma.branch.findMany(),
+      prisma.product.findMany(),
+    ]);
+
+    const defaultDesignation =
+      designations.find((d) => d.roleLevel === RoleLevel.BRANCH_STAFF) ||
+      designations[0];
+    if (!defaultDesignation) {
+      return { success: false, error: "No designations configured in system" };
+    }
+
+    const defaultDepartment = departments[0] || null;
+    const defaultPasswordHash = await bcrypt.hash("Password123!", 10);
+
+    let lastGeneratedNumber: number | null = null;
+    const allocateEmployeeId = async (preferredId?: string): Promise<string> => {
+      if (preferredId && preferredId.trim()) {
+        const candidate = preferredId.trim().toUpperCase();
+        const exists = await prisma.user.findUnique({ where: { employeeId: candidate } });
+        if (!exists) return candidate;
+      }
+      if (lastGeneratedNumber === null) {
+        const nextIdStr = await getNextEmployeeId(prisma);
+        const m = /^EMP-(\d+)$/i.exec(nextIdStr);
+        lastGeneratedNumber = m ? parseInt(m[1], 10) : 1;
+      } else {
+        lastGeneratedNumber++;
+      }
+      return `EMP-${String(lastGeneratedNumber).padStart(3, "0")}`;
+    };
+
+    let imported = 0;
+    let updated = 0;
+    let skipped = 0;
+    const errors: string[] = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const rowNum = i + 1;
+
+      const name = (row.name || "").trim();
+      const rawEmail = ((row.email || row.personalEmail) || "").trim().toLowerCase();
+
+      if (!name) {
+        errors.push(`Row ${rowNum}: Employee name is missing`);
+        skipped++;
+        continue;
+      }
+
+      if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+        errors.push(`Row ${rowNum}: Valid email address required for "${name}"`);
+        skipped++;
+        continue;
+      }
+
+      // Match designation by title (case-insensitive) or role level
+      let matchedDesignation = defaultDesignation;
+      if (row.designation && row.designation.trim()) {
+        const dTitle = row.designation.trim().toLowerCase();
+        const found = designations.find(
+          (d) => d.title.toLowerCase() === dTitle || d.id === row.designation
+        );
+        if (found) matchedDesignation = found;
+      } else if (row.roleLevel && row.roleLevel.trim()) {
+        const rLevel = row.roleLevel.trim().toUpperCase();
+        const found = designations.find((d) => d.roleLevel === rLevel);
+        if (found) matchedDesignation = found;
+      }
+
+      // Match department by name or code
+      let matchedDepartmentId = matchedDesignation.departmentId || defaultDepartment?.id || null;
+      if (row.department && row.department.trim()) {
+        const dSearch = row.department.trim().toLowerCase();
+        const found = departments.find(
+          (d) =>
+            d.name.toLowerCase() === dSearch ||
+            d.code.toLowerCase() === dSearch ||
+            d.id === row.department
+        );
+        if (found) matchedDepartmentId = found.id;
+      }
+
+      // Match branch by code or name
+      let matchedBranchId: string | null = null;
+      if (row.branchCode && row.branchCode.trim()) {
+        const bCode = row.branchCode.trim().toLowerCase();
+        const found = branches.find((b) => b.code.toLowerCase() === bCode);
+        if (found) matchedBranchId = found.id;
+      } else if (row.branchName && row.branchName.trim()) {
+        const bName = row.branchName.trim().toLowerCase();
+        const found = branches.find((b) => b.name.toLowerCase() === bName);
+        if (found) matchedBranchId = found.id;
+      }
+
+      // Match product by name
+      let matchedProductId: string | null = null;
+      if (row.productLine && row.productLine.trim() && row.productLine.trim().toUpperCase() !== "N/A") {
+        const pSearch = row.productLine.trim().toLowerCase();
+        const found = products.find((p) => p.name.toLowerCase() === pSearch);
+        if (found) matchedProductId = found.id;
+      }
+
+      // Phone formatting
+      const cleanPhone = row.phone ? row.phone.replace(/\D/g, "") : null;
+
+      // Status
+      const status: UserStatus =
+        row.status && row.status.trim().toUpperCase() === "INACTIVE"
+          ? UserStatus.INACTIVE
+          : UserStatus.ACTIVE;
+
+      // Check existing user by email or employeeId
+      const existingUser = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { email: rawEmail },
+            ...(row.employeeId && row.employeeId.trim() ? [{ employeeId: row.employeeId.trim().toUpperCase() }] : []),
+          ],
+        },
+      });
+
+      let targetUserId: string;
+      const customPasswordHash =
+        row.password && row.password.trim()
+          ? await bcrypt.hash(row.password.trim(), 10)
+          : null;
+
+      if (existingUser) {
+        // Update basic record
+        const updatedUser = await prisma.user.update({
+          where: { id: existingUser.id },
+          data: {
+            name,
+            phone: cleanPhone || existingUser.phone,
+            ...(customPasswordHash ? { passwordHash: customPasswordHash } : {}),
+            designationId: matchedDesignation.id,
+            departmentId: matchedDepartmentId,
+            branchId: matchedBranchId || existingUser.branchId,
+            productId: matchedProductId || existingUser.productId,
+            status,
+          },
+        });
+        targetUserId = updatedUser.id;
+        updated++;
+      } else {
+        const empId = await allocateEmployeeId(row.employeeId);
+        const newUser = await prisma.user.create({
+          data: {
+            employeeId: empId,
+            name,
+            email: rawEmail,
+            phone: cleanPhone,
+            passwordHash: customPasswordHash || defaultPasswordHash,
+            designationId: matchedDesignation.id,
+            departmentId: matchedDepartmentId,
+            branchId: matchedBranchId,
+            productId: matchedProductId,
+            status,
+          },
+        });
+        targetUserId = newUser.id;
+        imported++;
+      }
+
+      // Persist full extended onboarding profile details in systemSetting (matching all 5 steps of the onboard form)
+      try {
+        const extendedProfile = {
+          dob: row.dob || null,
+          pob: row.pob || null,
+          gender: row.gender || "Male",
+          nationality: row.nationality || "Indian",
+          governmentIdType: row.governmentIdType || "Aadhaar Card",
+          governmentIdNumber: row.governmentIdNumber ? row.governmentIdNumber.replace(/\D/g, "") : null,
+          profilePicUrl: null,
+          currentAddress: row.currentAddress || null,
+          permanentAddress: row.permanentAddress || row.currentAddress || null,
+          personalEmail: row.personalEmail || rawEmail,
+          personalPhone: row.personalPhone ? row.personalPhone.replace(/\D/g, "") : cleanPhone,
+          corporateEmail: rawEmail || row.personalEmail || null,
+          officialPhone: cleanPhone || (row.personalPhone ? row.personalPhone.replace(/\D/g, "") : null),
+          emergencyContactName: row.emergencyContactName || null,
+          emergencyContactPhone: row.emergencyContactPhone ? row.emergencyContactPhone.replace(/\D/g, "") : null,
+          emergencyRelationship: row.emergencyRelationship || null,
+          rfidCardNumber: row.rfidCardNumber || null,
+          jobTitle: row.jobTitle || matchedDesignation.title,
+          reportingManager: row.reportingManager || null,
+          workLocation: row.workLocation || (matchedBranchId ? "BRANCH" : "HEAD_OFFICE"),
+          basePay: row.basePay || null,
+          allowance: row.allowance || null,
+          bankName: row.bankName || null,
+          bankAccountNumber: row.bankAccountNumber || null,
+          bankIfsc: row.bankIfsc || null,
+          bankAccountHolder: row.bankAccountHolder || name,
+          bankBranch: row.bankBranch || null,
+          educationDegree: row.educationDegree || null,
+          educationInstitution: row.educationInstitution || null,
+          educationYear: row.educationYear || null,
+          educationGrade: row.educationGrade || null,
+          pastCompany: row.pastCompany || null,
+          pastDesignation: row.pastDesignation || null,
+          pastExperienceYears: row.pastExperienceYears || null,
+          docResumeName: null,
+          docGovtIdName: null,
+          docEducationName: null,
+          docExperienceName: null,
+        };
+
+        await prisma.systemSetting.upsert({
+          where: { key: `emp_profile_${targetUserId}` },
+          create: {
+            key: `emp_profile_${targetUserId}`,
+            category: "EMPLOYEE_PROFILE",
+            value: JSON.stringify(extendedProfile),
+          },
+          update: {
+            value: JSON.stringify(extendedProfile),
+          },
+        });
+      } catch {
+        // Fallback: core user creation proceeds without failure
+      }
+    }
+
+    revalidatePath("/admin/employees");
+    return {
+      success: true,
+      data: { imported, updated, skipped, errors },
+    };
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to import employees from CSV";
     return { success: false, error: message };
   }
 }

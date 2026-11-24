@@ -7,6 +7,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
+    "postinstall": "prisma generate",
     "admin:recover-primary": "tsx prisma/recover-primary-super-admin.ts"
   },
   "dependencies": {
@@ -16,7 +17,11 @@
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "lucide-react": "^1.57.0",
+<<<<<<< HEAD
     "next": "^16.4.6",
+=======
+    "next": "16.4.6",
+>>>>>>> 4ae9994d49a0403fb91c97e752b44f3f79e0a5c0
     "next-auth": "^4.24.15",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -31,7 +36,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "eslint-config-next": "16.4.6",
     "prisma": "^6.19.3",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",

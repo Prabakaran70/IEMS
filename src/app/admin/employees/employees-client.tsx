@@ -41,7 +41,9 @@ import {
   createEmployeeAction,
   updateEmployeeAction,
   toggleEmployeeStatusAction,
+  importEmployeesAction,
 } from "@/actions/employees";
+import { ImportEmployeeInput } from "@/lib/employee-schema";
 
 interface DesignationOption {
   id: string;
@@ -317,6 +319,13 @@ export function EmployeesClient({
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<EmployeeItem | null>(null);
 
+  // Bulk CSV Import States
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [parsedImportRows, setParsedImportRows] = useState<ImportEmployeeInput[]>([]);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
+
   // Onboard Form State & Active Step
   const [onboardStep, setOnboardStep] = useState<number>(1);
   const [onboardForm, setOnboardForm] = useState<{
@@ -538,6 +547,7 @@ export function EmployeesClient({
       "Full Name",
       "Email",
       "Phone",
+      "Password",
       "Designation",
       "Role Level",
       "Branch Code",
@@ -552,6 +562,7 @@ export function EmployeesClient({
       `"${e.name}"`,
       e.email,
       e.phone || "",
+      "Password123!",
       `"${e.designation.title}"`,
       e.designation.roleLevel,
       e.branch?.code || "",
@@ -575,6 +586,414 @@ export function EmployeesClient({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  // Download Comprehensive Sample CSV Template (All 5 Onboarding Steps)
+  const handleDownloadSampleCSV = () => {
+    const sampleHeaders = [
+      "Emp ID",
+      "Full Name",
+      "Corporate Email",
+      "Official Phone",
+      "Password",
+      "Designation",
+      "Department",
+      "Work Location",
+      "Branch Code",
+      "Role Level",
+      "Status",
+      // Step 1: Personal Credentials
+      "Date of Birth",
+      "Place of Birth",
+      "Gender",
+      "Nationality",
+      "Government ID Type",
+      "Government ID Number",
+      // Step 2: Contact & Emergency
+      "Personal Email",
+      "Personal Phone",
+      "Current Address",
+      "Permanent Address",
+      "Emergency Contact Name",
+      "Emergency Relationship",
+      "Emergency Phone",
+      // Step 3: Employment Hierarchy
+      "Job Title",
+      "Reporting Manager",
+      // Step 4: Compensation & Banking
+      "Base Pay",
+      "Allowance",
+      "Bank Name",
+      "Bank Account Number",
+      "Bank IFSC",
+      "Bank Account Holder",
+      "Bank Branch",
+      // Step 5: Qualification & Experience
+      "Education Degree",
+      "Education Institution",
+      "Education Year",
+      "Education Grade",
+      "Past Company",
+      "Past Designation",
+      "Past Experience Years",
+    ];
+
+    const sampleRows = [
+      [
+        "EMP-101",
+        "Anand Kumar",
+        "anand.kumar@rupeeapex.com",
+        "9876543210",
+        "Password123!",
+        designations[0]?.title || "Operation Executive",
+        departments[0]?.name || "Operations",
+        "BRANCH",
+        branches[0]?.code || "HQ",
+        "BRANCH_STAFF",
+        "ACTIVE",
+        "1994-06-15",
+        "Chennai, Tamil Nadu",
+        "Male",
+        "Indian",
+        "Aadhaar Card",
+        "123456789012",
+        "anand.personal@gmail.com",
+        "9876543210",
+        "12/4 Anna Nagar East, Chennai 600102",
+        "12/4 Anna Nagar East, Chennai 600102",
+        "Priya Kumar",
+        "Spouse",
+        "9876543219",
+        "Senior Executive",
+        "Rajesh (Super Admin)",
+        "35000",
+        "5000",
+        "HDFC Bank",
+        "50100234567890",
+        "HDFC0001234",
+        "Anand Kumar",
+        "Anna Nagar",
+        "B.Com (General)",
+        "Madras University",
+        "2016",
+        "First Class",
+        "Previous Finance Ltd",
+        "Junior Executive",
+        "2",
+      ],
+      [
+        "EMP-102",
+        "Sneha Sharma",
+        "sneha.sharma@rupeeapex.com",
+        "9876543211",
+        "Password123!",
+        designations[1]?.title || designations[0]?.title || "Assistant Manager",
+        departments[0]?.name || "Operations",
+        "BRANCH",
+        branches[0]?.code || "HQ",
+        "BRANCH_STAFF",
+        "ACTIVE",
+        "1996-09-22",
+        "Bangalore, Karnataka",
+        "Female",
+        "Indian",
+        "Aadhaar Card",
+        "987654321012",
+        "sneha.personal@gmail.com",
+        "9876543211",
+        "45 Indira Nagar, Bangalore 560038",
+        "45 Indira Nagar, Bangalore 560038",
+        "Ramesh Sharma",
+        "Father",
+        "9876543218",
+        "Operations Specialist",
+        "Rajesh (Super Admin)",
+        "42000",
+        "6000",
+        "State Bank of India",
+        "20100987654321",
+        "SBIN0004567",
+        "Sneha Sharma",
+        "Indira Nagar",
+        "B.Sc Computer Science",
+        "Bangalore University",
+        "2018",
+        "Distinction",
+        "Apex Tech Solutions",
+        "Process Associate",
+        "3",
+      ],
+    ];
+
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [
+        sampleHeaders.join(","),
+        ...sampleRows.map((r) => r.map((val) => `"${val}"`).join(",")),
+      ].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "employees_onboarding_template.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Parse Uploaded CSV File across all 5 Onboarding Steps
+  const handleCSVFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setImportError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      setImportError("Please select a valid .csv file.");
+      return;
+    }
+
+    setImportFile(file);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result as string;
+      if (!text || !text.trim()) {
+        setImportError("Selected file is empty.");
+        return;
+      }
+
+      const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) {
+        setImportError("CSV file must contain a header row and at least one data row.");
+        return;
+      }
+
+      const parseLine = (line: string): string[] => {
+        const result: string[] = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const char = line[i];
+          if (char === '"' || char === "'") {
+            if (inQuotes && line[i + 1] === char) {
+              cur += char;
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (char === "," && !inQuotes) {
+            result.push(cur.trim());
+            cur = "";
+          } else {
+            cur += char;
+          }
+        }
+        result.push(cur.trim());
+        return result;
+      };
+
+      const rawHeaders = parseLine(lines[0]);
+      const normHeaders = rawHeaders.map((h) =>
+        h.toLowerCase().replace(/[^a-z0-9]/g, "")
+      );
+
+      const rows: ImportEmployeeInput[] = [];
+      for (let i = 1; i < lines.length; i++) {
+        const vals = parseLine(lines[i]);
+        if (vals.every((v) => !v)) continue;
+
+        const rowObj: Record<string, string> = {};
+        normHeaders.forEach((nh, idx) => {
+          rowObj[nh] = vals[idx] || "";
+        });
+
+        // Identity & Core
+        const employeeId =
+          rowObj["empid"] || rowObj["employeeid"] || rowObj["id"] || "";
+        const name =
+          rowObj["fullname"] || rowObj["name"] || rowObj["employeename"] || "";
+        const corporateEmail =
+          rowObj["corporateemail"] || rowObj["email"] || "";
+        const officialPhone =
+          rowObj["officialphone"] || rowObj["phone"] || rowObj["mobile"] || "";
+        const password =
+          rowObj["password"] ||
+          rowObj["loginpassword"] ||
+          rowObj["userpassword"] ||
+          "Password123!";
+        const designation = rowObj["designation"] || rowObj["title"] || "";
+        const roleLevel = rowObj["rolelevel"] || rowObj["role"] || "";
+        const department = rowObj["department"] || rowObj["dept"] || "";
+        const workLocation =
+          rowObj["worklocation"] ||
+          (rowObj["branchcode"] || rowObj["branch"] ? "BRANCH" : "HEAD_OFFICE");
+        const branchCode = rowObj["branchcode"] || rowObj["branch"] || "";
+        const branchName = rowObj["branchname"] || "";
+        const cluster = rowObj["cluster"] || "";
+        const productLine = rowObj["productline"] || rowObj["product"] || "";
+        const status = rowObj["status"] || "ACTIVE";
+
+        // Step 1: Personal Details
+        const dob = rowObj["dateofbirth"] || rowObj["dob"] || "";
+        const pob = rowObj["placeofbirth"] || rowObj["pob"] || "";
+        const gender = rowObj["gender"] || "Male";
+        const nationality = rowObj["nationality"] || "Indian";
+        const governmentIdType =
+          rowObj["governmentidtype"] || rowObj["govtidtype"] || rowObj["idtype"] || "Aadhaar Card";
+        const governmentIdNumber =
+          rowObj["governmentidnumber"] ||
+          rowObj["govtidnumber"] ||
+          rowObj["aadhaarnumber"] ||
+          rowObj["aadhaar"] ||
+          rowObj["pannumber"] ||
+          rowObj["idnumber"] ||
+          "";
+
+        // Step 2: Contact & Emergency Details
+        const personalEmail =
+          rowObj["personalemail"] || corporateEmail;
+        const personalPhone =
+          rowObj["personalphone"] || rowObj["personalmobile"] || officialPhone;
+        const currentAddress =
+          rowObj["currentaddress"] || rowObj["address"] || "";
+        const permanentAddress =
+          rowObj["permanentaddress"] || currentAddress;
+        const emergencyContactName =
+          rowObj["emergencycontactname"] || rowObj["emergencyname"] || "";
+        const emergencyRelationship =
+          rowObj["emergencyrelationship"] || rowObj["relationship"] || "";
+        const emergencyContactPhone =
+          rowObj["emergencycontactphone"] || rowObj["emergencyphone"] || "";
+
+        // Step 3: Employment Hierarchy
+        const jobTitle = rowObj["jobtitle"] || designation;
+        const reportingManager =
+          rowObj["reportingmanager"] || rowObj["manager"] || "";
+        const rfidCardNumber =
+          rowObj["rfidcardnumber"] || rowObj["rfid"] || "";
+
+        // Step 4: Compensation & Banking
+        const basePay =
+          rowObj["basepay"] || rowObj["salary"] || rowObj["basicpay"] || "";
+        const allowance = rowObj["allowance"] || "";
+        const bankName = rowObj["bankname"] || "";
+        const bankAccountNumber =
+          rowObj["bankaccountnumber"] || rowObj["accountnumber"] || rowObj["bankaccount"] || "";
+        const bankIfsc =
+          rowObj["bankifsc"] || rowObj["ifsc"] || rowObj["ifsccode"] || "";
+        const bankAccountHolder =
+          rowObj["bankaccountholder"] || rowObj["accountholdername"] || name;
+        const bankBranch = rowObj["bankbranch"] || "";
+
+        // Step 5: Qualification & Experience
+        const educationDegree =
+          rowObj["educationdegree"] || rowObj["degree"] || rowObj["qualification"] || "";
+        const educationInstitution =
+          rowObj["educationinstitution"] || rowObj["institution"] || rowObj["university"] || rowObj["college"] || "";
+        const educationYear =
+          rowObj["educationyear"] || rowObj["passingyear"] || rowObj["year"] || "";
+        const educationGrade =
+          rowObj["educationgrade"] || rowObj["grade"] || "";
+        const pastCompany =
+          rowObj["pastcompany"] || rowObj["previouscompany"] || "";
+        const pastDesignation =
+          rowObj["pastdesignation"] || rowObj["previousdesignation"] || "";
+        const pastExperienceYears =
+          rowObj["pastexperienceyears"] || rowObj["experienceyears"] || rowObj["experience"] || "";
+
+        if (name || corporateEmail || personalEmail) {
+          rows.push({
+            employeeId,
+            name,
+            email: corporateEmail || personalEmail,
+            phone: officialPhone || personalPhone,
+            password,
+            designation,
+            roleLevel,
+            department,
+            workLocation,
+            branchCode,
+            branchName,
+            cluster,
+            productLine,
+            status,
+
+            // Step 1
+            dob,
+            pob,
+            gender,
+            nationality,
+            governmentIdType,
+            governmentIdNumber,
+
+            // Step 2
+            personalEmail,
+            personalPhone,
+            currentAddress,
+            permanentAddress,
+            emergencyContactName,
+            emergencyRelationship,
+            emergencyContactPhone,
+
+            // Step 3
+            jobTitle,
+            reportingManager,
+            rfidCardNumber,
+
+            // Step 4
+            basePay,
+            allowance,
+            bankName,
+            bankAccountNumber,
+            bankIfsc,
+            bankAccountHolder,
+            bankBranch,
+
+            // Step 5
+            educationDegree,
+            educationInstitution,
+            educationYear,
+            educationGrade,
+            pastCompany,
+            pastDesignation,
+            pastExperienceYears,
+          });
+        }
+      }
+
+      if (rows.length === 0) {
+        setImportError("No valid employee records found in the CSV file.");
+      } else {
+        setParsedImportRows(rows);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  // Execute Bulk Import
+  const handleExecuteImport = async () => {
+    if (parsedImportRows.length === 0) return;
+    setIsImporting(true);
+    setImportError(null);
+    try {
+      const res = await importEmployeesAction(parsedImportRows);
+      if (res.success && res.data) {
+        toast.success(
+          `Import complete: ${res.data.imported} added, ${res.data.updated} updated.` +
+            (res.data.skipped > 0 ? ` (${res.data.skipped} skipped)` : "")
+        );
+        setIsImportModalOpen(false);
+        setImportFile(null);
+        setParsedImportRows([]);
+        router.refresh();
+      } else {
+        setImportError(res.error || "Failed to import employees.");
+      }
+    } catch (err: unknown) {
+      setImportError(
+        err instanceof Error ? err.message : "An unexpected error occurred during import."
+      );
+    } finally {
+      setIsImporting(false);
+    }
   };
 
   // Selected Designation in Onboard Form
@@ -1110,6 +1529,19 @@ export function EmployeesClient({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => {
+              setImportError(null);
+              setImportFile(null);
+              setParsedImportRows([]);
+              setIsImportModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold shadow-xs transition-colors"
+          >
+            <Upload className="w-3.5 h-3.5 text-neutral-500" />
+            Import CSV
+          </button>
+          <button
+            type="button"
             onClick={handleExportCSV}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-semibold shadow-xs transition-colors"
           >
@@ -1391,6 +1823,163 @@ export function EmployeesClient({
           <span>Role-scoped directory view</span>
         </div>
       </div>
+
+      {/* MODAL: BULK IMPORT EMPLOYEES */}
+      <Modal
+        isOpen={isImportModalOpen}
+        onClose={() => {
+          if (!isImporting) {
+            setIsImportModalOpen(false);
+            setImportFile(null);
+            setParsedImportRows([]);
+            setImportError(null);
+          }
+        }}
+        title="Import Employees from CSV"
+        description="Bulk import employee directory and complete 5-stage onboarding records from CSV"
+        maxWidth="max-w-4xl"
+      >
+        <div className="space-y-4">
+          {/* Download Sample Template Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-neutral-50 rounded-lg border border-neutral-200 gap-2">
+            <div>
+              <p className="text-xs font-semibold text-neutral-800">Complete 5-Stage Onboarding Template</p>
+              <p className="text-[11px] text-neutral-500">
+                Includes Personal, Contact/Emergency, Employment/Job, Compensation/Banking, and Qualification fields.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleDownloadSampleCSV}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#006837] bg-emerald-50 hover:bg-emerald-100 rounded-md border border-emerald-200 transition-colors shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download Template (.csv)
+            </button>
+          </div>
+
+          {/* File Picker */}
+          <div>
+            <label className="block text-xs font-medium text-neutral-700 mb-1">
+              Select CSV File
+            </label>
+            <input
+              type="file"
+              accept=".csv"
+              onChange={handleCSVFileChange}
+              disabled={isImporting}
+              className="block w-full text-xs text-neutral-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-[#006837] file:text-white hover:file:bg-[#004D29] border border-neutral-300 rounded-md p-1 cursor-pointer bg-white"
+            />
+            {importFile && (
+              <p className="text-[11px] text-neutral-500 mt-1">
+                Selected: {importFile.name} ({(importFile.size / 1024).toFixed(1)} KB)
+              </p>
+            )}
+          </div>
+
+          {/* Error notice */}
+          {importError && (
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+              <span>{importError}</span>
+            </div>
+          )}
+
+          {/* Preview Parsed Rows */}
+          {parsedImportRows.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-neutral-700">
+                  Preview ({parsedImportRows.length} record{parsedImportRows.length > 1 ? "s" : ""} detected)
+                </span>
+                <span className="text-[11px] text-emerald-600 font-medium">
+                  5 onboarding stages mapped & ready
+                </span>
+              </div>
+              <div className="max-h-60 overflow-x-auto border border-neutral-200 rounded-md">
+                <table className="w-full text-[11px] text-left border-collapse whitespace-nowrap">
+                  <thead className="bg-neutral-100 text-neutral-700 font-semibold sticky top-0">
+                    <tr>
+                      <th className="p-2 border-b">Emp ID</th>
+                      <th className="p-2 border-b">Full Name</th>
+                      <th className="p-2 border-b">Email</th>
+                      <th className="p-2 border-b">Phone</th>
+                      <th className="p-2 border-b">Password</th>
+                      <th className="p-2 border-b">Designation</th>
+                      <th className="p-2 border-b">Department</th>
+                      <th className="p-2 border-b">Branch</th>
+                      <th className="p-2 border-b">Gender / DOB</th>
+                      <th className="p-2 border-b">Govt ID</th>
+                      <th className="p-2 border-b">Base Pay</th>
+                      <th className="p-2 border-b">Bank</th>
+                      <th className="p-2 border-b">Qualification</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100">
+                    {parsedImportRows.slice(0, 5).map((row, idx) => (
+                      <tr key={idx} className="hover:bg-neutral-50">
+                        <td className="p-2 font-mono text-neutral-500">{row.employeeId || "(Auto)"}</td>
+                        <td className="p-2 font-medium text-neutral-800">{row.name}</td>
+                        <td className="p-2 text-neutral-600">{row.email || row.personalEmail}</td>
+                        <td className="p-2 text-neutral-600">{row.phone || row.personalPhone || "—"}</td>
+                        <td className="p-2 font-mono text-neutral-700 bg-neutral-50/70">{row.password || "Password123!"}</td>
+                        <td className="p-2 text-neutral-600">{row.designation || "(Default)"}</td>
+                        <td className="p-2 text-neutral-600">{row.department || "(Default)"}</td>
+                        <td className="p-2 text-neutral-600">{row.branchCode || row.branchName || "HQ"}</td>
+                        <td className="p-2 text-neutral-600">{row.gender || "Male"} {row.dob ? `(${row.dob})` : ""}</td>
+                        <td className="p-2 text-neutral-600">{row.governmentIdNumber ? `${row.governmentIdType || "Aadhaar"}: ${row.governmentIdNumber}` : "—"}</td>
+                        <td className="p-2 text-neutral-600">{row.basePay ? `₹${row.basePay}` : "—"}</td>
+                        <td className="p-2 text-neutral-600">{row.bankName ? `${row.bankName}` : "—"}</td>
+                        <td className="p-2 text-neutral-600">{row.educationDegree || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {parsedImportRows.length > 5 && (
+                <p className="text-[11px] text-neutral-400 text-center">
+                  + {parsedImportRows.length - 5} more records will be imported with complete profile details
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Action buttons */}
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+            <button
+              type="button"
+              disabled={isImporting}
+              onClick={() => {
+                setIsImportModalOpen(false);
+                setImportFile(null);
+                setParsedImportRows([]);
+                setImportError(null);
+              }}
+              className="px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 rounded-md transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isImporting || parsedImportRows.length === 0}
+              onClick={handleExecuteImport}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isImporting ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Importing Employees...
+                </>
+              ) : (
+                <>
+                  <Upload className="w-3.5 h-3.5" />
+                  Import {parsedImportRows.length > 0 ? `${parsedImportRows.length} ` : ""}Employees
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       {/* MODAL: ONBOARD EMPLOYEE */}
       <Modal
