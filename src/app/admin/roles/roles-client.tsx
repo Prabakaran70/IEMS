@@ -413,6 +413,12 @@ export function RolesClient({
                             Leaves{role.canApproveLeaves && " (Approve)"}
                           </span>
                         )}
+                        {(role.canManageLeavePolicies ||
+                          (role.isSystem && role.name === "Super Admin")) && (
+                          <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded text-[10px] font-medium border border-indigo-200">
+                            Leave Policies
+                          </span>
+                        )}
 
                         {role.canViewOnDuty && (
                           <span className="px-2 py-0.5 bg-purple-50 text-purple-700 rounded text-[10px] font-medium border border-purple-200">

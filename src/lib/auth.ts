@@ -97,6 +97,7 @@ export const authOptions: NextAuthOptions = {
                 canViewLeaves: true,
                 canApproveLeaves: true,
                 scopeLeavesAll: true,
+                canManageLeavePolicies: true,
                 canViewOnDuty: true,
                 canApproveOnDuty: true,
                 scopeOnDutyAll: true,

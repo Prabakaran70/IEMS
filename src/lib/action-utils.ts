@@ -30,6 +30,37 @@ export async function requireSuperAdminSession() {
   return session.user;
 }
 
+export async function hasLeavePoliciesPermission(userId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      status: true,
+      designation: { select: { roleLevel: true } },
+      appRole: { select: { canManageLeavePolicies: true } },
+    },
+  });
+
+  return Boolean(
+    user &&
+      user.status !== "INACTIVE" &&
+      (user.designation.roleLevel === RoleLevel.SUPER_ADMIN ||
+        user.appRole?.canManageLeavePolicies)
+  );
+}
+
+export async function requireLeavePoliciesSession() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    throw new Error("Unauthorized: Authentication required");
+  }
+
+  if (!(await hasLeavePoliciesPermission(session.user.id))) {
+    throw new Error("Unauthorized: Leave Policies & Quotas permission required");
+  }
+
+  return session.user;
+}
+
 export async function requirePrimarySuperAdminSession() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {

@@ -44,8 +44,8 @@ operator process.
 
 ## Production database deployments
 
-No Prisma migration files are currently checked into this repository. Do not
-run `prisma db push`, `prisma migrate reset`, seed scripts, or ad-hoc destructive
+Prisma migration files are checked into this repository. Do not run
+`prisma db push`, `prisma migrate reset`, seed scripts, or ad-hoc destructive
 SQL against production. The old sample/reset entry points are disabled.
 
 For future schema work:

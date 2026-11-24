@@ -384,6 +384,15 @@ export function AppShell({ user, children }: AppShellProps) {
             (u.appRole ? Boolean(u.appRole.canViewReports) : isHRTeam(u)),
         },
         {
+          name: "Leave Policies & Quotas",
+          href: "/admin/leave-policies",
+          icon: Sliders,
+          allowedRoles: [RoleLevel.SUPER_ADMIN],
+          permissionCheck: (u) =>
+            u.roleLevel === RoleLevel.SUPER_ADMIN ||
+            Boolean(u.appRole?.canManageLeavePolicies),
+        },
+        {
           name: "Settings",
           href: "/admin/settings",
           icon: Sliders,

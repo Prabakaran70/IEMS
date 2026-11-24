@@ -42,6 +42,7 @@ export interface SessionUserInfo {
     canViewLeaves?: boolean;
     canApproveLeaves?: boolean;
     scopeLeavesAll?: boolean;
+    canManageLeavePolicies?: boolean;
     canViewOnDuty?: boolean;
     canApproveOnDuty?: boolean;
     scopeOnDutyAll?: boolean;
@@ -326,6 +327,13 @@ export function isRouteAllowed(user?: SessionUserInfo | null, pathname?: string 
   const cleanPath = pathname.split("?")[0].replace(/\/+$/, "") || "/";
   if (cleanPath === "/dashboard" || cleanPath === "" || cleanPath === "/") {
     return true;
+  }
+
+  if (
+    cleanPath === "/admin/leave-policies" ||
+    cleanPath.startsWith("/admin/leave-policies/")
+  ) {
+    return Boolean(user?.appRole?.canManageLeavePolicies);
   }
 
   if (cleanPath.startsWith("/office-requests")) {

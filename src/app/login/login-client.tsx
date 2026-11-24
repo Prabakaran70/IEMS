@@ -71,10 +71,10 @@ export function LoginClient() {
         </div>
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8F4ED] border border-[#A9D8BC] text-[#006837] text-xs font-semibold shadow-2xs mb-1">
           <Building2 className="w-3.5 h-3.5 text-[#006837]" />
-          <span>Staff & Management Portal</span>
+          <span>Integrated Enterprise Management System</span>
         </div>
         <p className="text-xs text-[#6B7280]">
-          Sign in to access your attendance, leaves, and workspace
+          Sign in to access your enterprise workspace.
         </p>
       </div>
 
@@ -202,7 +202,7 @@ export function LoginClient() {
 
       {/* Footer Info */}
       <div className="mt-5 text-center text-xs text-[#6B7280]">
-        RupeeApex (Groups Of Companies) &bull; Enterprise HR Portal
+        RupeeApex (Groups Of Companies) &bull; Integrated Enterprise Management System &bull; Version 1.0.0
       </div>
     </div>
   );

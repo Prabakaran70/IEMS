@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireSuperAdminSession, ActionResponse } from "@/lib/action-utils";
+import { requireLeavePoliciesSession, ActionResponse } from "@/lib/action-utils";
 import {
   DEFAULT_LEAVE_TYPES,
   getOrCreateLeaveSettings,
@@ -46,7 +46,7 @@ export async function getLeaveSettingsAction(): Promise<
   ActionResponse<LeaveTypeSettingItem[]>
 > {
   try {
-    await requireSuperAdminSession();
+    await requireLeavePoliciesSession();
     const settings = await getOrCreateLeaveSettings();
     return { success: true, data: settings };
   } catch (err: unknown) {
@@ -59,7 +59,7 @@ export async function updateLeaveSettingAction(
   formData: unknown
 ): Promise<ActionResponse<LeaveTypeSettingItem>> {
   try {
-    await requireSuperAdminSession();
+    await requireLeavePoliciesSession();
 
     const parsed = updateLeaveSettingSchema.safeParse(formData);
     if (!parsed.success) {
@@ -93,6 +93,7 @@ export async function updateLeaveSettingAction(
     });
 
     revalidatePath("/admin/settings");
+    revalidatePath("/admin/leave-policies");
     revalidatePath("/leaves");
     revalidatePath("/leaves/approvals");
     revalidatePath("/dashboard");
@@ -111,7 +112,7 @@ export async function createLeaveSettingAction(
   formData: unknown
 ): Promise<ActionResponse<LeaveTypeSettingItem>> {
   try {
-    await requireSuperAdminSession();
+    await requireLeavePoliciesSession();
 
     const parsed = createLeaveSettingSchema.safeParse(formData);
     if (!parsed.success) {
@@ -150,6 +151,7 @@ export async function createLeaveSettingAction(
     });
 
     revalidatePath("/admin/settings");
+    revalidatePath("/admin/leave-policies");
     revalidatePath("/leaves");
     revalidatePath("/dashboard");
 
@@ -167,7 +169,7 @@ export async function deleteLeaveSettingAction(
   id: string
 ): Promise<ActionResponse<{ id: string }>> {
   try {
-    await requireSuperAdminSession();
+    await requireLeavePoliciesSession();
 
     const existing = await prisma.leaveTypeSetting.findUnique({
       where: { id },
@@ -191,6 +193,7 @@ export async function deleteLeaveSettingAction(
     });
 
     revalidatePath("/admin/settings");
+    revalidatePath("/admin/leave-policies");
     revalidatePath("/leaves");
     revalidatePath("/dashboard");
 
@@ -205,7 +208,7 @@ export async function resetLeaveSettingsToDefaultAction(): Promise<
   ActionResponse<LeaveTypeSettingItem[]>
 > {
   try {
-    await requireSuperAdminSession();
+    await requireLeavePoliciesSession();
 
     for (const item of DEFAULT_LEAVE_TYPES) {
       await prisma.leaveTypeSetting.upsert({
@@ -233,6 +236,7 @@ export async function resetLeaveSettingsToDefaultAction(): Promise<
     });
 
     revalidatePath("/admin/settings");
+    revalidatePath("/admin/leave-policies");
     revalidatePath("/leaves");
     revalidatePath("/dashboard");
 
