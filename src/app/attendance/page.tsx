@@ -32,36 +32,42 @@ export default async function AttendancePage() {
 
   // Find today's attendance record
   const now = new Date();
-  const todayDateOnly = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
 
-  const todayRecord = await prisma.attendance.findUnique({
-    where: {
-      userId_date: {
+    const todayRecord = await prisma.attendance.findFirst({
+      where: {
         userId: user.id,
-        date: todayDateOnly,
+        OR: [
+          { date: todayUtc },
+          { punchInTime: { gte: todayStart, lte: todayEnd } },
+        ],
       },
-    },
-  });
-
-  // Fetch past 30 days history
-  const thirtyDaysAgo = new Date();
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-  thirtyDaysAgo.setHours(0, 0, 0, 0);
-
-  const historyRecords = await prisma.attendance.findMany({
-    where: {
-      userId: user.id,
-      date: {
-        gte: thirtyDaysAgo,
+      orderBy: {
+        createdAt: "desc",
       },
-    },
-    orderBy: {
-      date: "desc",
-    },
-  });
+    });
 
-  const branchData = user.branch
-    ? {
+    // Fetch past 30 days history
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    thirtyDaysAgo.setHours(0, 0, 0, 0);
+
+    const historyRecords = await prisma.attendance.findMany({
+      where: {
+        userId: user.id,
+        date: {
+          gte: thirtyDaysAgo,
+        },
+      },
+      orderBy: {
+        date: "desc",
+      },
+    });
+
+    const branchData = user.branch
+      ? {
         id: user.branch.id,
         name: user.branch.name,
         code: user.branch.code,
@@ -69,23 +75,23 @@ export default async function AttendancePage() {
         longitude: user.branch.longitude,
         geofenceRadiusMeters: user.branch.geofenceRadiusMeters,
       }
-    : null;
+      : null;
 
-  return (
-    <AppShell user={session.user}>
-      <AttendanceClient
-        user={{
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          employeeId: user.employeeId,
-          designationTitle: user.designation.title,
-          roleLevel: session.user.roleLevel,
-        }}
-        branch={branchData}
-        todayAttendance={todayRecord as AttendanceRecordItem | null}
-        historyRecords={historyRecords as AttendanceRecordItem[]}
-      />
-    </AppShell>
+    return(
+    <AppShell user = { session.user } >
+        <AttendanceClient
+          user={{
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            employeeId: user.employeeId,
+            designationTitle: user.designation.title,
+            roleLevel: session.user.roleLevel,
+          }}
+          branch={branchData}
+          todayAttendance={todayRecord as AttendanceRecordItem | null}
+          historyRecords={historyRecords as AttendanceRecordItem[]}
+        />
+    </AppShell >
   );
 }

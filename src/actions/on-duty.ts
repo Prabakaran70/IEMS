@@ -105,152 +105,155 @@ export async function requestOnDutyAction(
 
     // Verify employee has already punched in for today
     const now = new Date();
-    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-    const todayAttendance = await prisma.attendance.findUnique({
-      where: {
-        userId_date: {
-          userId: user.id,
-          date: todayDate,
-        },
-      },
-    });
-
-    if (!todayAttendance || !todayAttendance.punchInTime) {
-      return {
-        success: false,
-        error: "You must punch in at the office before requesting an Outdoor Duty pass.",
-      };
-    }
-
-    if (todayAttendance.punchOutTime) {
-      return {
-        success: false,
-        error: "Shift already completed for today. Cannot request movement after punch out.",
-      };
-    }
-
-    // Check for existing pending or approved On-Duty requests today
+    const todayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
     const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
 
-    const existingRequest = await prisma.onDutyRequest.findFirst({
-      where: {
-        userId: user.id,
-        createdAt: {
-          gte: todayStart,
-          lte: todayEnd,
+      const todayAttendance = await prisma.attendance.findFirst({
+        where: {
+          userId: user.id,
+          OR: [
+            { date: todayUtc },
+            { punchInTime: { gte: todayStart, lte: todayEnd } },
+          ],
         },
-        status: {
-          in: [OnDutyStatus.PENDING, OnDutyStatus.APPROVED],
+        orderBy: {
+          createdAt: "desc",
         },
-      },
-    });
-
-    if (existingRequest) {
-      return {
-        success: false,
-        error: `You already have an active movement pass (${existingRequest.status}) for ${existingRequest.destination}.`,
-      };
-    }
-
-    // Resolve target approver
-    let finalApproverId: string | null = null;
-    if (approverId && approverId.trim()) {
-      const selectedApprover = await prisma.user.findUnique({
-        where: { id: approverId },
-        select: { id: true, status: true },
       });
-      if (selectedApprover && selectedApprover.status === "ACTIVE") {
-        finalApproverId = selectedApprover.id;
-      }
+
+      if(!todayAttendance || !todayAttendance.punchInTime) {
+        return {
+          success: false,
+          error: "You must punch in at the office before requesting an Outdoor Duty pass.",
+        };
+  }
+
+    if (todayAttendance.punchOutTime) {
+    return {
+      success: false,
+      error: "Shift already completed for today. Cannot request movement after punch out.",
+    };
+  }
+
+  // Check for existing pending or approved On-Duty requests today
+  const existingRequest = await prisma.onDutyRequest.findFirst({
+    where: {
+      userId: user.id,
+      createdAt: {
+        gte: todayStart,
+        lte: todayEnd,
+      },
+      status: {
+        in: [OnDutyStatus.PENDING, OnDutyStatus.APPROVED],
+      },
+    },
+  });
+
+  if (existingRequest) {
+    return {
+      success: false,
+      error: `You already have an active movement pass (${existingRequest.status}) for ${existingRequest.destination}.`,
+    };
+  }
+
+  // Resolve target approver
+  let finalApproverId: string | null = null;
+  if (approverId && approverId.trim()) {
+    const selectedApprover = await prisma.user.findUnique({
+      where: { id: approverId },
+      select: { id: true, status: true },
+    });
+    if (selectedApprover && selectedApprover.status === "ACTIVE") {
+      finalApproverId = selectedApprover.id;
+    }
+  }
+
+  if (!finalApproverId) {
+    // Default routing: Branch Manager if at branch, or Department Head if at Head Office
+    if (user.branchId && user.branch) {
+      finalApproverId =
+        user.branch.branchManagerId ||
+        user.branch.cluster?.clusterManagerId ||
+        null;
+    } else if (user.department?.departmentHeadId) {
+      finalApproverId = user.department.departmentHeadId;
     }
 
     if (!finalApproverId) {
-      // Default routing: Branch Manager if at branch, or Department Head if at Head Office
-      if (user.branchId && user.branch) {
-        finalApproverId =
-          user.branch.branchManagerId ||
-          user.branch.cluster?.clusterManagerId ||
-          null;
-      } else if (user.department?.departmentHeadId) {
-        finalApproverId = user.department.departmentHeadId;
-      }
-
-      if (!finalApproverId) {
-        // Fallback to Super Admin or HR Manager
-        const admin = await prisma.user.findFirst({
-          where: {
-            OR: [
-              { designation: { roleLevel: RoleLevel.SUPER_ADMIN } },
-              { designation: { title: { contains: "HR Manager", mode: "insensitive" } } },
-            ],
-          },
-          select: { id: true },
-        });
-        finalApproverId = admin?.id || null;
-      }
+      // Fallback to Super Admin or HR Manager
+      const admin = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { designation: { roleLevel: RoleLevel.SUPER_ADMIN } },
+            { designation: { title: { contains: "HR Manager", mode: "insensitive" } } },
+          ],
+        },
+        select: { id: true },
+      });
+      finalApproverId = admin?.id || null;
     }
-
-    const expectedReturnDateTime = parseExpectedReturnDateTime(expectedReturnTime);
-
-    const onDutyRequest = await prisma.onDutyRequest.create({
-      data: {
-        userId: user.id,
-        branchId: user.branchId || null,
-        departmentId: departmentId || user.departmentId || null,
-        currentApproverId: finalApproverId,
-        purpose,
-        destination,
-        expectedReturnTime: expectedReturnDateTime,
-        status: OnDutyStatus.PENDING,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            employeeId: true,
-            designation: true,
-          },
-        },
-        branch: {
-          select: {
-            id: true,
-            name: true,
-            code: true,
-          },
-        },
-        department: {
-          select: {
-            id: true,
-            name: true,
-            code: true,
-          },
-        },
-        currentApprover: {
-          select: {
-            id: true,
-            name: true,
-            employeeId: true,
-          },
-        },
-      },
-    });
-
-    revalidatePath("/on-duty");
-    revalidatePath("/on-duty/approvals");
-    revalidatePath("/branch/approvals");
-    revalidatePath("/attendance");
-
-    return {
-      success: true,
-      data: onDutyRequest,
-    };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to submit movement request";
-    return { success: false, error: message };
   }
+
+  const expectedReturnDateTime = parseExpectedReturnDateTime(expectedReturnTime);
+
+  const onDutyRequest = await prisma.onDutyRequest.create({
+    data: {
+      userId: user.id,
+      branchId: user.branchId || null,
+      departmentId: departmentId || user.departmentId || null,
+      currentApproverId: finalApproverId,
+      purpose,
+      destination,
+      expectedReturnTime: expectedReturnDateTime,
+      status: OnDutyStatus.PENDING,
+    },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          employeeId: true,
+          designation: true,
+        },
+      },
+      branch: {
+        select: {
+          id: true,
+          name: true,
+          code: true,
+        },
+      },
+      department: {
+        select: {
+          id: true,
+          name: true,
+          code: true,
+        },
+      },
+      currentApprover: {
+        select: {
+          id: true,
+          name: true,
+          employeeId: true,
+        },
+      },
+    },
+  });
+
+  revalidatePath("/on-duty");
+  revalidatePath("/on-duty/approvals");
+  revalidatePath("/branch/approvals");
+  revalidatePath("/attendance");
+
+  return {
+    success: true,
+    data: onDutyRequest,
+  };
+} catch (err: unknown) {
+  const message = err instanceof Error ? err.message : "Failed to submit movement request";
+  return { success: false, error: message };
+}
 }
 
 export async function approveOnDutyAction(
