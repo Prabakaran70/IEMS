@@ -22,7 +22,10 @@ interface StaffDashboardProps {
 
 export async function StaffDashboard({ user }: StaffDashboardProps) {
   const now = new Date();
-  const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const todayDate = todayUtc;
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
 
   // Past 30 days start date
   const thirtyDaysAgo = new Date();
@@ -41,43 +44,45 @@ export async function StaffDashboard({ user }: StaffDashboardProps) {
     pastLeaves,
     todayApprovedOD,
   ] = await Promise.all([
-    prisma.attendance.findUnique({
-      where: {
-        userId_date: {
+      prisma.attendance.findFirst({
+        where: {
           userId: user.id,
-          date: todayDate,
+          OR: [
+            { date: todayUtc },
+            { punchInTime: { gte: todayStart, lte: todayEnd } },
+          ],
         },
-      },
-    }),
-    prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        branch: true,
-        designation: true,
-        product: true,
-      },
-    }),
-    prisma.attendance.findMany({
-      where: {
-        userId: user.id,
-        date: { gte: thirtyDaysAgoDate },
-      },
-      orderBy: { date: "asc" },
-    }),
-    prisma.leaveRequest.findMany({
-      where: {
-        userId: user.id,
-        status: LeaveStatus.APPROVED,
-        endDate: { gte: thirtyDaysAgoDate },
-      },
-    }),
-    prisma.onDutyRequest.findFirst({
-      where: {
-        userId: user.id,
-        status: "APPROVED",
-        createdAt: { gte: todayDate },
-      },
-    }),
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.user.findUnique({
+        where: { id: user.id },
+        include: {
+          branch: true,
+          designation: true,
+          product: true,
+        },
+      }),
+      prisma.attendance.findMany({
+        where: {
+          userId: user.id,
+          date: { gte: thirtyDaysAgoDate },
+        },
+        orderBy: { date: "asc" },
+      }),
+      prisma.leaveRequest.findMany({
+        where: {
+          userId: user.id,
+          status: LeaveStatus.APPROVED,
+          endDate: { gte: thirtyDaysAgoDate },
+        },
+      }),
+      prisma.onDutyRequest.findFirst({
+        where: {
+          userId: user.id,
+          status: "APPROVED",
+          createdAt: { gte: todayDate },
+        },
+      }),
   ]);
 
   // Construct 30-day attendance timeline array

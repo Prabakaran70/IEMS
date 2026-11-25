@@ -10,6 +10,9 @@ import { BranchManagerDashboard } from "@/components/dashboards/branch-manager-d
 import { DepartmentManagerDashboard } from "@/components/dashboards/department-manager-dashboard";
 import { StaffDashboard } from "@/components/dashboards/staff-dashboard";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export const metadata = {
   title: "Operational Dashboard | RupeeApex HRMS",
 };

@@ -49,7 +49,13 @@ interface SuperAdminDashboardProps {
 
 export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
   const now = new Date();
-  const todayDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const todayY = now.getFullYear();
+  const todayM = now.getMonth();
+  const todayD = now.getDate();
+
+  const todayUtc = new Date(Date.UTC(todayY, todayM, todayD));
+  const todayStart = new Date(todayY, todayM, todayD, 0, 0, 0, 0);
+  const todayEnd = new Date(todayY, todayM, todayD, 23, 59, 59, 999);
 
   // Calculate current week Monday to Sunday
   const d = new Date(now);
@@ -57,43 +63,50 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
   const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
   const mondayDate = new Date(d);
   mondayDate.setDate(d.getDate() + diffToMonday);
-  mondayDate.setHours(0, 0, 0, 0);
 
-  const weekDays: { day: string; date: Date; dateLabel: string }[] = [];
+  const weekDays: { day: string; date: Date; dateLabel: string; dateStr: string }[] = [];
   const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
   for (let i = 0; i < 7; i++) {
     const cur = new Date(mondayDate);
     cur.setDate(mondayDate.getDate() + i);
+    const y = cur.getFullYear();
+    const m = cur.getMonth();
+    const dt = cur.getDate();
+    const utcDate = new Date(Date.UTC(y, m, dt));
+    const dateStr = `${y}-${String(m + 1).padStart(2, "0")}-${String(dt).padStart(2, "0")}`;
     weekDays.push({
       day: dayNames[i],
-      date: cur,
+      date: utcDate,
       dateLabel: cur.toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
+      dateStr,
     });
   }
 
   const weekStart = weekDays[0].date;
-  const weekEnd = new Date(weekDays[6].date);
-  weekEnd.setHours(23, 59, 59, 999);
+  const weekEnd = new Date(
+    Date.UTC(
+      weekDays[6].date.getUTCFullYear(),
+      weekDays[6].date.getUTCMonth(),
+      weekDays[6].date.getUTCDate(),
+      23,
+      59,
+      59,
+      999
+    )
+  );
 
   // Month boundary for new joiners calculation
   const startOfMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
 
   // 1. Fetch real-time company-wide metrics
+  // Execute queries in small batches to prevent database connection pool exhaustion
+  // Batch 1: Headcount & Organization Counts (4 queries)
   const [
     totalActiveUsers,
     usersJoinedThisMonth,
     totalBranches,
     totalClusters,
-    attendancesToday,
-    leavesToday,
-    leavesApprovedThisWeek,
-    pendingLeavesCount,
-    pendingODCount,
-    weeklyAttendances,
-    weeklyApprovedLeaves,
-    clustersWithBranches,
-    superAdminCount,
   ] = await Promise.all([
     // Active Headcount
     prisma.user.count({ where: { status: UserStatus.ACTIVE } }),
@@ -107,14 +120,31 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
     // Branches and Clusters counts
     prisma.branch.count(),
     prisma.cluster.count(),
-    // Today's Attendances
+  ]);
+
+  // Batch 2: Today's Attendance, Leaves & Approvals (5 queries)
+  const [
+    attendancesToday,
+    leavesToday,
+    leavesApprovedThisWeek,
+    pendingLeavesCount,
+    pendingODCount,
+  ] = await Promise.all([
+    // Today's Attendances (searches both normalized UTC date and today's punch-in timestamp)
     prisma.attendance.findMany({
-      where: { date: todayDate },
+      where: {
+        OR: [
+          { date: todayUtc },
+          { punchInTime: { gte: todayStart, lte: todayEnd } },
+        ],
+      },
       select: {
         id: true,
         userId: true,
         type: true,
         status: true,
+        punchInTime: true,
+        date: true,
         user: {
           select: {
             branchId: true,
@@ -126,8 +156,8 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
     prisma.leaveRequest.findMany({
       where: {
         status: LeaveStatus.APPROVED,
-        startDate: { lte: todayDate },
-        endDate: { gte: todayDate },
+        startDate: { lte: todayUtc },
+        endDate: { gte: todayUtc },
       },
       select: {
         id: true,
@@ -153,6 +183,15 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
     prisma.onDutyRequest.count({
       where: { status: OnDutyStatus.PENDING },
     }),
+  ]);
+
+  // Batch 3: Weekly Telemetry, Regional Clusters & Super Admin Count (4 queries)
+  const [
+    weeklyAttendances,
+    weeklyApprovedLeaves,
+    clustersWithBranches,
+    superAdminCount,
+  ] = await Promise.all([
     // Weekly Attendances for Attendance Overview chart
     prisma.attendance.findMany({
       where: {
@@ -163,9 +202,11 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
       },
       select: {
         id: true,
+        userId: true,
         date: true,
         status: true,
         type: true,
+        punchInTime: true,
       },
     }),
     // Weekly Leaves for Attendance Overview chart
@@ -222,58 +263,68 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
     }),
   ]);
 
-  // Telemetry computations
-  const totalPresentToday = attendancesToday.filter(
-    (a) =>
-      a.status === AttendanceStatus.PRESENT ||
-      a.status === AttendanceStatus.LATE ||
-      a.status === AttendanceStatus.HALF_DAY
-  ).length;
+  // Telemetry computations: deduplicate by userId to ensure unique present count
+  const uniquePresentUsers = new Set<string>();
+      for (const a of attendancesToday) {
+        if (
+          a.status === AttendanceStatus.PRESENT ||
+          a.status === AttendanceStatus.LATE ||
+          a.status === AttendanceStatus.HALF_DAY
+    ) {
+      uniquePresentUsers.add(a.userId);
+}
+  }
+const totalPresentToday = uniquePresentUsers.size;
 
-  const totalLeavesToday = leavesToday.length;
-  const totalPendingCount = pendingLeavesCount + pendingODCount;
+const totalLeavesToday = leavesToday.length;
+const totalPendingCount = pendingLeavesCount + pendingODCount;
 
-  const overallPresentPct =
-    totalActiveUsers > 0
-      ? ((totalPresentToday / totalActiveUsers) * 100).toFixed(2)
-      : "0.00";
+const overallPresentPct =
+  totalActiveUsers > 0
+    ? ((totalPresentToday / totalActiveUsers) * 100).toFixed(2)
+    : "0.00";
 
-  // Formatted display date for top-right pill (e.g., "20 May 2025, Tuesday")
-  const formattedDate = now.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    weekday: "long",
-  });
+// Formatted display date for top-right pill (e.g., "20 May 2025, Tuesday")
+const formattedDate = now.toLocaleDateString("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  weekday: "long",
+});
 
-  // Build daily data for Attendance Overview Chart
-  const hasAttendanceData = weeklyAttendances.length > 0;
-  const weeklyChartData: AttendanceDayData[] = weekDays.map(({ day, date, dateLabel }) => {
-    const dayStr = date.toISOString().split("T")[0];
-
+// Build daily data for Attendance Overview Chart
+const hasAttendanceData = weeklyAttendances.length > 0;
+  const weeklyChartData: AttendanceDayData[] = weekDays.map(({ day, date, dateLabel, dateStr }) => {
     const dayAtts = weeklyAttendances.filter((a) => {
-      const attStr = new Date(a.date).toISOString().split("T")[0];
-      return attStr === dayStr;
+      const aDate = new Date(a.date);
+      const attStr = aDate.toISOString().split("T")[0];
+      const punchInStr = a.punchInTime ? new Date(a.punchInTime).toISOString().split("T")[0] : null;
+      return attStr === dateStr || punchInStr === dateStr;
     });
 
-    const present = dayAtts.filter(
-      (a) =>
-        a.status === AttendanceStatus.PRESENT ||
-        a.status === AttendanceStatus.LATE ||
-        a.status === AttendanceStatus.HALF_DAY
-    ).length;
+    const presentUsers = new Set<string>();
+        dayAtts.forEach((a) => {
+          if (
+            a.status === AttendanceStatus.PRESENT ||
+            a.status === AttendanceStatus.LATE ||
+            a.status === AttendanceStatus.HALF_DAY
+      ) {
+          presentUsers.add(a.userId);
+        }
+      });
+    const present = presentUsers.size;
 
     const onLeave = weeklyApprovedLeaves.filter((l) => {
       const startStr = new Date(l.startDate).toISOString().split("T")[0];
       const endStr = new Date(l.endDate).toISOString().split("T")[0];
-      return dayStr >= startStr && dayStr <= endStr;
+      return dateStr >= startStr && dateStr <= endStr;
     }).length;
 
-    const isPastOrToday = date <= now;
+    const isPastOrToday = date <= todayUtc;
     const absent =
-      isPastOrToday && totalActiveUsers > 0 && dayAtts.length > 0
-        ? Math.max(0, totalActiveUsers - present - onLeave)
-        : 0;
+    isPastOrToday && totalActiveUsers > 0
+      ? Math.max(0, totalActiveUsers - present - onLeave)
+      : 0;
 
     return {
       day,
@@ -505,6 +556,7 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
             data={weeklyChartData}
             maxScale={totalActiveUsers}
             hasRealData={hasAttendanceData}
+            totalEmployees={totalActiveUsers}
           />
         </div>
 

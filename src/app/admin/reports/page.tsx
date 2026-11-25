@@ -2,13 +2,13 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { RoleLevel } from "@prisma/client";
+import { RoleLevel, UserStatus } from "@prisma/client";
 import { AppShell } from "@/components/layout/app-shell";
 import { ReportsClient } from "@/app/admin/reports/reports-client";
 import { getPayrollReportData } from "@/actions/reports";
 
 export const metadata = {
-  title: "Master Payroll & Attendance Reports | RupeeApex HRMS",
+  title: "Attendance & Payroll Reports | RupeeApex HRMS",
 };
 
 export default async function AdminReportsPage() {
@@ -24,15 +24,36 @@ export default async function AdminReportsPage() {
     redirect("/dashboard");
   }
 
-  // Fetch filter options based on role
-  let clusters: { id: string; name: string }[] = [];
-  let branches: { id: string; name: string; code: string; clusterId: string | null }[] = [];
-  let products: { id: string; name: string }[] = [];
-
-  const [productsData, clustersData, branchesData] = await Promise.all([
-    prisma.product.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+  // Fetch filter options: departments, employees, clusters, branches, products
+  const [departments, employees, products, clusters, branches] = await Promise.all([
+    prisma.department.findMany({
+      select: { id: true, name: true, code: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.user.findMany({
+      where: {
+        status: UserStatus.ACTIVE,
+        ...(roleLevel === RoleLevel.CLUSTER_MANAGER && session.user.clusterId
+          ? { branch: { clusterId: session.user.clusterId } }
+          : {}),
+      },
+      select: {
+        id: true,
+        employeeId: true,
+        name: true,
+        departmentId: true,
+      },
+      orderBy: { name: "asc" },
+    }),
+    prisma.product.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
     roleLevel === RoleLevel.SUPER_ADMIN
-      ? prisma.cluster.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } })
+      ? prisma.cluster.findMany({
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        })
       : session.user.clusterId
       ? prisma.cluster.findMany({
           where: { id: session.user.clusterId },
@@ -53,12 +74,9 @@ export default async function AdminReportsPage() {
       : [],
   ]);
 
-  products = productsData;
-  clusters = clustersData;
-  branches = branchesData;
-
   // Initial report load for current month
   const initialData = await getPayrollReportData({
+    datePreset: "This Month",
     clusterId: roleLevel === RoleLevel.CLUSTER_MANAGER ? (session.user.clusterId || undefined) : undefined,
   });
 
@@ -66,10 +84,13 @@ export default async function AdminReportsPage() {
     <AppShell user={session.user}>
       <ReportsClient
         user={session.user}
+        departments={departments}
+        employees={employees}
         clusters={clusters}
         branches={branches}
         products={products}
         initialRows={initialData.rows || []}
+        initialSummary={initialData.summary}
       />
     </AppShell>
   );

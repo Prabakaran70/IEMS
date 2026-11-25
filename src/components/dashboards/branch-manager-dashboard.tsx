@@ -97,18 +97,12 @@ export async function BranchManagerDashboard({
   const startOfMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
 
   // Fetch branch details, active roster, attendances today, leaves today, and OD passes
+  // Query batching to keep database connections low and avoid pool exhaustion
+  // Batch 1: Branch info, active staff, new joiners (3 queries)
   const [
     branch,
     activeStaff,
     usersJoinedThisMonth,
-    attendancesToday,
-    leavesToday,
-    onDutiesToday,
-    pendingLeaves,
-    pendingODs,
-    leavesApprovedThisWeek,
-    weeklyAttendances,
-    weeklyApprovedLeaves,
   ] = await Promise.all([
     prisma.branch.findUnique({
       where: { id: resolvedBranchId },
@@ -136,6 +130,16 @@ export async function BranchManagerDashboard({
         createdAt: { gte: startOfMonth },
       },
     }),
+  ]);
+
+  // Batch 2: Today's attendance, leaves, outdoor duties & approvals (5 queries)
+  const [
+    attendancesToday,
+    leavesToday,
+    onDutiesToday,
+    pendingLeaves,
+    pendingODs,
+  ] = await Promise.all([
     prisma.attendance.findMany({
       where: {
         date: todayDateOnly,
@@ -222,6 +226,14 @@ export async function BranchManagerDashboard({
         },
       },
     }),
+  ]);
+
+  // Batch 3: Weekly trends (3 queries)
+  const [
+    leavesApprovedThisWeek,
+    weeklyAttendances,
+    weeklyApprovedLeaves,
+  ] = await Promise.all([
     // Approved leaves this week in this branch
     prisma.leaveRequest.count({
       where: {
@@ -596,6 +608,7 @@ export async function BranchManagerDashboard({
             data={weeklyChartData}
             maxScale={totalStrength}
             hasRealData={hasAttendanceData}
+            totalEmployees={totalStrength}
           />
         </div>
 
