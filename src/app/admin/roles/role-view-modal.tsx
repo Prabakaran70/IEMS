@@ -83,6 +83,9 @@ export function RoleViewModal({
   // Convert RoleWithCount to RoleFormData-compatible shape for helper
   const roleFormDataShape = {
     ...role,
+    canManageLeavePolicies:
+      (role.isSystem && role.name === "Super Admin") ||
+      role.canManageLeavePolicies,
     description: role.description || "",
     accessScope: isCompanyWide ? ("COMPANY_WIDE" as const) : ("ASSIGNED" as const),
     designationId: matchedDes?.id || "",
@@ -183,7 +186,7 @@ export function RoleViewModal({
                 {PERMISSION_MODULES.map((module) => {
                   const level = getModuleAccessLevel(module, roleFormDataShape);
                   const activePerms = module.permissions.filter(
-                    (p) => role[p.key as keyof RoleWithCount]
+                    (p) => roleFormDataShape[p.key as keyof RoleWithCount]
                   );
 
                   return (

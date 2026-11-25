@@ -11,11 +11,7 @@ export const metadata = {
   title: "System Governance & Settings | RupeeApex HRMS",
 };
 
-interface AdminSettingsPageProps {
-  searchParams: Promise<{ tab?: string }>;
-}
-
-export default async function AdminSettingsPage({ searchParams }: AdminSettingsPageProps) {
+export default async function AdminSettingsPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) {
     redirect("/login");
@@ -26,7 +22,6 @@ export default async function AdminSettingsPage({ searchParams }: AdminSettingsP
     redirect("/dashboard");
   }
 
-  const { tab } = await searchParams;
   const leaveSettings = await getOrCreateLeaveSettings();
   const superAdminSummary = await getSuperAdminStatusSummary();
 
@@ -36,7 +31,7 @@ export default async function AdminSettingsPage({ searchParams }: AdminSettingsP
         initialSettings={leaveSettings}
         superAdminSummary={superAdminSummary}
         isPrimarySuperAdmin={Boolean(session.user.isPrimarySuperAdmin)}
-        initialTab={tab === "super-admin" ? "super-admin" : "leaves"}
+        view="super-admin"
       />
     </AppShell>
   );

@@ -31,6 +31,7 @@ const roleSchema = z.object({
   canViewLeaves: z.boolean().default(false),
   canApproveLeaves: z.boolean().default(false),
   scopeLeavesAll: z.boolean().default(false),
+  canManageLeavePolicies: z.boolean().default(false),
 
   canViewOnDuty: z.boolean().default(false),
   canApproveOnDuty: z.boolean().default(false),
@@ -254,6 +255,7 @@ export async function updateRoleAction(
       permissions.scopeAttendanceAll = true;
       permissions.scopeLeavesAll = true;
       permissions.scopeOnDutyAll = true;
+      permissions.canManageLeavePolicies = true;
     } else {
       // Prevent other roles from renaming to "Super Admin"
       if (name.toLowerCase() === "super admin") {

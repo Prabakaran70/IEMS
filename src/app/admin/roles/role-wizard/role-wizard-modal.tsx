@@ -102,6 +102,9 @@ export function RoleWizardModal({
         canViewLeaves: initialRole.canViewLeaves,
         canApproveLeaves: initialRole.canApproveLeaves,
         scopeLeavesAll: initialRole.scopeLeavesAll,
+        canManageLeavePolicies:
+          (initialRole.isSystem && initialRole.name === "Super Admin") ||
+          initialRole.canManageLeavePolicies,
 
         canViewOnDuty: initialRole.canViewOnDuty,
         canApproveOnDuty: initialRole.canApproveOnDuty,

@@ -17,6 +17,7 @@ export interface RoleWithCount {
   canViewLeaves: boolean;
   canApproveLeaves: boolean;
   scopeLeavesAll: boolean;
+  canManageLeavePolicies: boolean;
   canViewOnDuty: boolean;
   canApproveOnDuty: boolean;
   scopeOnDutyAll: boolean;
@@ -88,6 +89,7 @@ export interface RoleFormData {
   canViewLeaves: boolean;
   canApproveLeaves: boolean;
   scopeLeavesAll: boolean;
+  canManageLeavePolicies: boolean;
 
   // 5. Outdoor Duty (OD)
   canViewOnDuty: boolean;
@@ -134,6 +136,7 @@ export const defaultRoleFormData: RoleFormData = {
   canViewLeaves: true,
   canApproveLeaves: false,
   scopeLeavesAll: false,
+  canManageLeavePolicies: false,
 
   canViewOnDuty: true,
   canApproveOnDuty: false,
@@ -280,9 +283,9 @@ export const PERMISSION_MODULES: PermissionModuleGroup[] = [
   {
     id: "leaves_permissions",
     name: "Leaves & Permissions",
-    description: "Leave requests, short permissions, leave balance deductions, and decision workflows.",
+    description: "Leave policies, quotas, requests, and decision workflows.",
     iconName: "Calendar",
-    supportedLevels: ["NO_ACCESS", "VIEW_ONLY", "APPROVE", "CUSTOM"],
+    supportedLevels: ["NO_ACCESS", "VIEW_ONLY", "APPROVE", "MANAGE", "CUSTOM"],
     permissions: [
       {
         key: "canViewLeaves",
@@ -301,6 +304,14 @@ export const PERMISSION_MODULES: PermissionModuleGroup[] = [
         isSensitive: true,
         sensitiveWarning:
           "Elevated Scope: Allows approving leaves outside the user's assigned department.",
+      },
+      {
+        key: "canManageLeavePolicies",
+        label: "Leave Policies & Quotas",
+        description: "Configure organization-wide leave categories, policies, and quotas.",
+        isSensitive: true,
+        sensitiveWarning:
+          "Policy changes affect leave categories and quotas across the organization.",
       },
     ],
   },
@@ -485,10 +496,28 @@ export function getModuleAccessLevel(
       return "CUSTOM";
 
     case "leaves_permissions":
-      if (form.canViewLeaves && !form.canApproveLeaves && !form.scopeLeavesAll) {
+      if (
+        form.canManageLeavePolicies &&
+        !form.canViewLeaves &&
+        !form.canApproveLeaves &&
+        !form.scopeLeavesAll
+      ) {
+        return "MANAGE";
+      }
+      if (
+        form.canViewLeaves &&
+        !form.canApproveLeaves &&
+        !form.scopeLeavesAll &&
+        !form.canManageLeavePolicies
+      ) {
         return "VIEW_ONLY";
       }
-      if (form.canViewLeaves && form.canApproveLeaves && !form.scopeLeavesAll) {
+      if (
+        form.canViewLeaves &&
+        form.canApproveLeaves &&
+        !form.scopeLeavesAll &&
+        !form.canManageLeavePolicies
+      ) {
         return "APPROVE";
       }
       return "CUSTOM";
@@ -613,14 +642,22 @@ export function applyModuleAccessLevel(
         next.canViewLeaves = false;
         next.canApproveLeaves = false;
         next.scopeLeavesAll = false;
+        next.canManageLeavePolicies = false;
       } else if (level === "VIEW_ONLY") {
         next.canViewLeaves = true;
         next.canApproveLeaves = false;
         next.scopeLeavesAll = false;
+        next.canManageLeavePolicies = false;
       } else if (level === "APPROVE") {
         next.canViewLeaves = true;
         next.canApproveLeaves = true;
         next.scopeLeavesAll = false;
+        next.canManageLeavePolicies = false;
+      } else if (level === "MANAGE") {
+        next.canViewLeaves = false;
+        next.canApproveLeaves = false;
+        next.scopeLeavesAll = false;
+        next.canManageLeavePolicies = true;
       }
       break;
 
@@ -719,6 +756,7 @@ export function applyPresetToForm(
       canViewLeaves: true,
       canApproveLeaves: false,
       scopeLeavesAll: false,
+      canManageLeavePolicies: false,
 
       canViewOnDuty: true,
       canApproveOnDuty: false,
@@ -759,6 +797,7 @@ export function applyPresetToForm(
       canViewLeaves: true,
       canApproveLeaves: true,
       scopeLeavesAll: false,
+      canManageLeavePolicies: false,
 
       canViewOnDuty: true,
       canApproveOnDuty: true,
@@ -799,6 +838,7 @@ export function applyPresetToForm(
     canViewLeaves: false,
     canApproveLeaves: false,
     scopeLeavesAll: false,
+    canManageLeavePolicies: false,
 
     canViewOnDuty: false,
     canApproveOnDuty: false,
@@ -864,13 +904,14 @@ export function computePermissionStats(form: RoleFormData) {
     form.scopeAttendanceAll ||
     form.scopeLeavesAll ||
     form.scopeOnDutyAll ||
-    form.canExportReports;
+    form.canExportReports ||
+    form.canManageLeavePolicies;
 
   return {
     enabledModulesCount,
     totalModulesCount: PERMISSION_MODULES.length,
     enabledPermissionsCount,
-    totalPermissionsCount: 27,
+    totalPermissionsCount: 28,
     viewOnlyModulesCount,
     manageModulesCount,
     approveModulesCount,

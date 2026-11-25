@@ -58,6 +58,7 @@ export async function ensureSuperAdminAuthority(tx: Prisma.TransactionClient) {
     canViewLeaves: true,
     canApproveLeaves: true,
     scopeLeavesAll: true,
+    canManageLeavePolicies: true,
     canViewOnDuty: true,
     canApproveOnDuty: true,
     scopeOnDutyAll: true,

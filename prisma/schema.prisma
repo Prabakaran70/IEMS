@@ -219,6 +219,7 @@ model AppRole {
   canViewLeaves        Boolean  @default(false)
   canApproveLeaves     Boolean  @default(false)
   scopeLeavesAll       Boolean  @default(false)
+  canManageLeavePolicies Boolean @default(false)
 
   canViewOnDuty        Boolean  @default(false)
   canApproveOnDuty     Boolean  @default(false)
