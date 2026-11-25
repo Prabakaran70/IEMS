@@ -293,6 +293,7 @@ model User {
   leaveRequests          LeaveRequest[]    @relation("UserLeaves")
   leavesToApprove        LeaveRequest[]    @relation("AssignedApprover")
   actuallyApprovedLeaves LeaveRequest[]    @relation("ActionTakenBy")
+  leaveApprovals         LeaveApproval[]   @relation("UserLeaveApprovals")
 
   requestedAssetTickets  AssetTicket[]     @relation("UserAssetTickets")
   l1AssetTickets         AssetTicket[]     @relation("L1ApproverTickets")
@@ -394,26 +395,53 @@ model OnDutyRequest {
 }
 
 model LeaveRequest {
-  id                String      @id @default(uuid())
+  id                String          @id @default(uuid())
   userId            String
-  user              User        @relation("UserLeaves", fields: [userId], references: [id], onDelete: Cascade)
+  user              User            @relation("UserLeaves", fields: [userId], references: [id], onDelete: Cascade)
   leaveType         LeaveType
-  startDate         DateTime    @db.Date
-  endDate           DateTime    @db.Date
+  startDate         DateTime        @db.Date
+  endDate           DateTime        @db.Date
   reason            String
-  status            LeaveStatus @default(PENDING)
+  status            LeaveStatus     @default(PENDING)
   departmentId      String?
-  department        Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  department        Department?     @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   currentApproverId String
-  currentApprover   User        @relation("AssignedApprover", fields: [currentApproverId], references: [id])
+  currentApprover   User            @relation("AssignedApprover", fields: [currentApproverId], references: [id])
   actionTakenById   String?
-  actionTakenBy     User?       @relation("ActionTakenBy", fields: [actionTakenById], references: [id])
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  actionTakenBy     User?           @relation("ActionTakenBy", fields: [actionTakenById], references: [id])
+  approvalLevel     String?         // "Level 1", "Level 2", "Manager", "HR", "Super Admin"
+  approvedAt        DateTime?       // Timestamp when approval action occurred
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  approvals         LeaveApproval[]
 
   @@index([currentApproverId, status])
   @@index([departmentId])
+  @@index([approvedAt])
+  @@index([status, approvedAt])
   @@map("leave_requests")
+}
+
+model LeaveApproval {
+  id             String       @id @default(uuid())
+  leaveRequestId String
+  leaveRequest   LeaveRequest @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  approverId     String
+  approver       User         @relation("UserLeaveApprovals", fields: [approverId], references: [id], onDelete: Cascade)
+  approverName   String
+  approvalLevel  String       // e.g. "Level 1", "Level 2", "Manager", "HR", "Super Admin"
+  status         LeaveStatus  // APPROVED, REJECTED
+  approvedAt     DateTime     @default(now())
+  notes          String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([leaveRequestId])
+  @@index([approverId])
+  @@index([approvedAt])
+  @@index([approvalLevel, status])
+  @@map("leave_approvals")
 }
 
 model AssetTicket {

@@ -7,6 +7,7 @@ import {
   Calendar,
   Hourglass,
   Palmtree,
+  CheckCircle2,
   Download,
   FileSpreadsheet,
   ShieldCheck,
@@ -32,6 +33,12 @@ import {
   SuperAdminClusterTable,
   ClusterStat,
 } from "@/components/dashboards/super-admin-cluster-table";
+import {
+  TodayLeaveApprovalsCard,
+  TodayApprovalItem,
+  TodayApprovalsMetrics,
+} from "@/components/dashboards/today-leave-approvals-card";
+import { getTodayDateBounds } from "@/lib/leave-approval-utils";
 
 interface SuperAdminDashboardProps {
   user: {
@@ -49,6 +56,7 @@ interface SuperAdminDashboardProps {
 
 export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
   const now = new Date();
+  const todayBounds = getTodayDateBounds(now);
   const todayY = now.getFullYear();
   const todayM = now.getMonth();
   const todayD = now.getDate();
@@ -122,13 +130,14 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
     prisma.cluster.count(),
   ]);
 
-  // Batch 2: Today's Attendance, Leaves & Approvals (5 queries)
+  // Batch 2: Today's Attendance, Leaves & Approvals (6 queries)
   const [
     attendancesToday,
     leavesToday,
     leavesApprovedThisWeek,
     pendingLeavesCount,
     pendingODCount,
+    leaveApprovalsToday,
   ] = await Promise.all([
     // Today's Attendances (searches both normalized UTC date and today's punch-in timestamp)
     prisma.attendance.findMany({
@@ -182,6 +191,41 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
     }),
     prisma.onDutyRequest.count({
       where: { status: OnDutyStatus.PENDING },
+    }),
+    // Today's Leave Approvals (covers all levels: Level 1, Level 2, Manager, HR, Super Admin)
+    prisma.leaveApproval.findMany({
+      where: {
+        approvedAt: { gte: todayBounds.queryStart, lte: todayBounds.queryEnd },
+      },
+      include: {
+        leaveRequest: {
+          select: {
+            id: true,
+            leaveType: true,
+            startDate: true,
+            endDate: true,
+            reason: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                employeeId: true,
+                branch: { select: { name: true, code: true } },
+                department: { select: { name: true } },
+              },
+            },
+          },
+        },
+        approver: {
+          select: {
+            id: true,
+            name: true,
+            employeeId: true,
+            designation: { select: { title: true } },
+          },
+        },
+      },
+      orderBy: { approvedAt: "desc" },
     }),
   ]);
 
@@ -278,6 +322,69 @@ const totalPresentToday = uniquePresentUsers.size;
 
 const totalLeavesToday = leavesToday.length;
 const totalPendingCount = pendingLeavesCount + pendingODCount;
+
+// Leave approval metrics & authorization activity for today
+const rawApprovalsToday = leaveApprovalsToday.filter((a) => todayBounds.isToday(a.approvedAt));
+
+// Deduplicate by leaveRequestId + status + approvalLevel to prevent duplicate counting
+const seenApprovalKeys = new Set<string>();
+const distinctApprovalsToday: typeof rawApprovalsToday = [];
+
+for (const a of rawApprovalsToday) {
+  const key = `${a.leaveRequestId}_${a.status}_${a.approvalLevel}`;
+  if (!seenApprovalKeys.has(key)) {
+    seenApprovalKeys.add(key);
+    distinctApprovalsToday.push(a);
+  }
+}
+
+const approvedTodayList = distinctApprovalsToday.filter((a) => a.status === LeaveStatus.APPROVED);
+const rejectedTodayList = distinctApprovalsToday.filter((a) => a.status === LeaveStatus.REJECTED);
+
+const level1Count = approvedTodayList.filter((a) =>
+  a.approvalLevel.toLowerCase().includes("level 1")
+).length;
+const level2Count = approvedTodayList.filter((a) =>
+  a.approvalLevel.toLowerCase().includes("level 2")
+).length;
+const managerCount = approvedTodayList.filter(
+  (a) =>
+    a.approvalLevel.toLowerCase().includes("manager") &&
+    !a.approvalLevel.toLowerCase().includes("level")
+).length;
+const hrCount = approvedTodayList.filter((a) =>
+  a.approvalLevel.toLowerCase().includes("hr")
+).length;
+const superAdminApprovalsToday = approvedTodayList.filter((a) =>
+  a.approvalLevel.toLowerCase().includes("super admin")
+).length;
+const totalApprovedToday = approvedTodayList.length;
+
+const approvalsMetrics: TodayApprovalsMetrics = {
+  totalApprovedToday,
+  level1Count,
+  level2Count,
+  managerCount,
+  hrCount,
+  superAdminCount: superAdminApprovalsToday,
+  pendingLeavesCount,
+  rejectedTodayCount: rejectedTodayList.length,
+};
+
+const todayApprovalItems: TodayApprovalItem[] = distinctApprovalsToday.map((item) => ({
+  id: item.id,
+  leaveRequestId: item.leaveRequestId,
+  employeeName: item.leaveRequest?.user?.name || "Employee",
+  employeeId: item.leaveRequest?.user?.employeeId || "",
+  departmentName: item.leaveRequest?.user?.department?.name || null,
+  branchName: item.leaveRequest?.user?.branch?.name || null,
+  leaveType: item.leaveRequest?.leaveType || "CASUAL",
+  approvalLevel: item.approvalLevel,
+  approverName: item.approverName || item.approver?.name || "Approver",
+  status: item.status,
+  approvedAt: item.approvedAt.toISOString(),
+  notes: item.notes,
+}));
 
 const overallPresentPct =
   totalActiveUsers > 0
@@ -508,21 +615,23 @@ const hasAttendanceData = weeklyAttendances.length > 0;
           </div>
         </div>
 
-        {/* Card 3: On Leave */}
+        {/* Card 3: Leave Approved Today */}
         <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-[#FFF1B8] text-[#7A5C00] flex items-center justify-center shrink-0">
-            <Palmtree className="w-6 h-6 text-[#7A5C00]" />
+          <div className="w-12 h-12 rounded-full bg-[#E8F4ED] text-[#006837] flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-6 h-6 text-[#006837]" />
           </div>
           <div className="flex-1 min-w-0">
-            <span className="text-xs font-medium text-[#6B7280] block">On Leave</span>
+            <span className="text-xs font-medium text-[#6B7280] block">Leave Approved Today</span>
             <div className="text-2xl md:text-3xl font-bold tracking-tight text-[#111827] tabular-nums mt-0.5">
-              {totalLeavesToday.toLocaleString()}
+              {totalApprovedToday.toLocaleString()}
             </div>
-            <div className="text-xs font-medium text-[#7A5C00] mt-1 flex items-center gap-1 truncate">
-              {leavesApprovedThisWeek > 0 ? (
-                <span>↑ {leavesApprovedThisWeek} this week</span>
+            <div className="text-xs font-medium text-[#6B7280] mt-1 flex items-center gap-1 truncate">
+              {totalLeavesToday > 0 ? (
+                <span>{totalLeavesToday} staff currently on leave</span>
+              ) : leavesApprovedThisWeek > 0 ? (
+                <span>{leavesApprovedThisWeek} approved this week</span>
               ) : (
-                <span className="text-[#6B7280]">0 on leave today</span>
+                <span>0 on leave today</span>
               )}
             </div>
           </div>
@@ -570,7 +679,13 @@ const hasAttendanceData = weeklyAttendances.length > 0;
         </div>
       </div>
 
-      {/* 4. Regional Clusters & Branch Attendance Performance Table */}
+      {/* 4. Today's Leave Approvals & Workflow Hub (Level 1, Level 2, Manager, HR) */}
+      <TodayLeaveApprovalsCard
+        metrics={approvalsMetrics}
+        approvalsToday={todayApprovalItems}
+      />
+
+      {/* 5. Regional Clusters & Branch Attendance Performance Table */}
       <SuperAdminClusterTable clusters={clusterData} />
 
       {/* 5. Quick Payroll & Reports Ribbon */}

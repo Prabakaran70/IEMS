@@ -72,10 +72,10 @@ export async function getAttendanceOverviewData(
       rawPeriod === "Day" || rawPeriod === "Today"
         ? "Day"
         : rawPeriod === "Week" || rawPeriod === "This Week"
-        ? "Week"
-        : rawPeriod === "Month" || rawPeriod === "This Month" || rawPeriod === "Custom Month"
-        ? "Month"
-        : "Custom";
+          ? "Week"
+          : rawPeriod === "Month" || rawPeriod === "This Month" || rawPeriod === "Custom Month"
+            ? "Month"
+            : "Custom";
 
     // 1. DAY (Default selection: today's single stacked bar)
     if (period === "Day") {
@@ -385,17 +385,17 @@ export async function getAttendanceOverviewData(
       const summary =
         isCurrentMonth && todayInMonth
           ? {
-              present: todayInMonth.present,
-              absent: todayInMonth.absent,
-              onLeave: todayInMonth.onLeave,
-              totalEmployees,
-            }
+            present: todayInMonth.present,
+            absent: todayInMonth.absent,
+            onLeave: todayInMonth.onLeave,
+            totalEmployees,
+          }
           : {
-              present: pastDaysCount > 0 ? Math.round(sumPresent / pastDaysCount) : 0,
-              absent: pastDaysCount > 0 ? Math.round(sumAbsent / pastDaysCount) : 0,
-              onLeave: pastDaysCount > 0 ? Math.round(sumOnLeave / pastDaysCount) : 0,
-              totalEmployees,
-            };
+            present: pastDaysCount > 0 ? Math.round(sumPresent / pastDaysCount) : 0,
+            absent: pastDaysCount > 0 ? Math.round(sumAbsent / pastDaysCount) : 0,
+            onLeave: pastDaysCount > 0 ? Math.round(sumOnLeave / pastDaysCount) : 0,
+            totalEmployees,
+          };
 
       return {
         success: true,

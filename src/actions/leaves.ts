@@ -7,6 +7,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { LeaveStatus, LeaveType, RoleLevel, UserStatus } from "@prisma/client";
 import { resolveLeaveApprover } from "@/lib/leave-routing";
+import { determineApprovalLevel } from "@/lib/leave-approval-utils";
 
 export interface LeaveActionResponse<T = unknown> {
   success: boolean;
@@ -124,7 +125,8 @@ export async function applyLeaveAction(
 }
 
 export async function approveLeaveAction(
-  leaveId: string
+  leaveId: string,
+  approvalLevelOverride?: string
 ): Promise<LeaveActionResponse> {
   try {
     const session = await getServerSession(authOptions);
@@ -158,13 +160,29 @@ export async function approveLeaveAction(
       };
     }
 
+    // Fetch approver's full profile to accurately detect role level and designation
+    const approverUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      include: {
+        designation: { select: { title: true, roleLevel: true } },
+        appRole: { select: { name: true, canApproveLeaves: true } },
+        managedDepartment: { select: { id: true } },
+      },
+    });
+
     // Verification: actor must be assigned approver, Super Admin, HR Manager, or have canApproveLeaves permission
     const isApprover = leave.currentApproverId === session.user.id;
-    const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
+    const isSuperAdmin =
+      session.user.roleLevel === RoleLevel.SUPER_ADMIN ||
+      approverUser?.designation?.roleLevel === RoleLevel.SUPER_ADMIN;
     const isHR =
       (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
-      (session.user.appRole?.name || "").toLowerCase().includes("hr manager");
-    const canApproveRole = session.user.appRole?.canApproveLeaves === true;
+      (approverUser?.designation?.title || "").toLowerCase().includes("hr manager") ||
+      (session.user.appRole?.name || "").toLowerCase().includes("hr manager") ||
+      (approverUser?.appRole?.name || "").toLowerCase().includes("hr manager");
+    const canApproveRole =
+      session.user.appRole?.canApproveLeaves === true ||
+      approverUser?.appRole?.canApproveLeaves === true;
 
     if (!isApprover && !isSuperAdmin && !isHR && !canApproveRole) {
       return {
@@ -172,6 +190,18 @@ export async function approveLeaveAction(
         error: "Unauthorized: You are not authorized to approve this leave request.",
       };
     }
+
+    // Determine exact approval level (Level 1, Level 2, Manager, HR, Super Admin)
+    const approverName = approverUser?.name || session.user.name || "Authorized Approver";
+    const determinedLevel = determineApprovalLevel(
+      {
+        roleLevel: approverUser?.designation?.roleLevel || session.user.roleLevel,
+        designationTitle: approverUser?.designation?.title || session.user.designationTitle,
+        appRoleName: approverUser?.appRole?.name || session.user.appRole?.name,
+        isDeptHead: Boolean(approverUser?.managedDepartment),
+      },
+      approvalLevelOverride
+    );
 
     // Today boundaries
     const now = new Date();
@@ -182,15 +212,30 @@ export async function approveLeaveAction(
       today.getTime() <= new Date(leave.endDate).getTime();
 
     const updated = await prisma.$transaction(async (tx) => {
+      // 1. Update the leave request with status, approver, approval level, and timestamp
       const approved = await tx.leaveRequest.update({
         where: { id: leaveId },
         data: {
           status: LeaveStatus.APPROVED,
           actionTakenById: session.user.id,
+          approvalLevel: determinedLevel,
+          approvedAt: now,
         },
       });
 
-      // If leave dates include today, update employee status to ON_LEAVE
+      // 2. Insert audit record in leave_approvals table
+      await tx.leaveApproval.create({
+        data: {
+          leaveRequestId: leaveId,
+          approverId: session.user.id,
+          approverName: approverName,
+          approvalLevel: determinedLevel,
+          status: LeaveStatus.APPROVED,
+          approvedAt: now,
+        },
+      });
+
+      // 3. If leave dates include today, update employee status to ON_LEAVE
       if (isTodayIncluded) {
         await tx.user.update({
           where: { id: leave.userId },
@@ -203,11 +248,11 @@ export async function approveLeaveAction(
       return approved;
     });
 
+    revalidatePath("/dashboard");
     revalidatePath("/leaves");
     revalidatePath("/leaves/approvals");
     revalidatePath("/branch/approvals");
     revalidatePath("/admin/employees");
-    revalidatePath("/dashboard");
 
     return {
       success: true,
@@ -221,7 +266,8 @@ export async function approveLeaveAction(
 
 export async function rejectLeaveAction(
   leaveId: string,
-  reason: string
+  reason: string,
+  approvalLevelOverride?: string
 ): Promise<LeaveActionResponse> {
   try {
     const session = await getServerSession(authOptions);
@@ -259,12 +305,28 @@ export async function rejectLeaveAction(
       };
     }
 
+    // Fetch approver's full profile
+    const approverUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      include: {
+        designation: { select: { title: true, roleLevel: true } },
+        appRole: { select: { name: true, canApproveLeaves: true } },
+        managedDepartment: { select: { id: true } },
+      },
+    });
+
     const isApprover = leave.currentApproverId === session.user.id;
-    const isSuperAdmin = session.user.roleLevel === RoleLevel.SUPER_ADMIN;
+    const isSuperAdmin =
+      session.user.roleLevel === RoleLevel.SUPER_ADMIN ||
+      approverUser?.designation?.roleLevel === RoleLevel.SUPER_ADMIN;
     const isHR =
       (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
-      (session.user.appRole?.name || "").toLowerCase().includes("hr manager");
-    const canApproveRole = session.user.appRole?.canApproveLeaves === true;
+      (approverUser?.designation?.title || "").toLowerCase().includes("hr manager") ||
+      (session.user.appRole?.name || "").toLowerCase().includes("hr manager") ||
+      (approverUser?.appRole?.name || "").toLowerCase().includes("hr manager");
+    const canApproveRole =
+      session.user.appRole?.canApproveLeaves === true ||
+      approverUser?.appRole?.canApproveLeaves === true;
 
     if (!isApprover && !isSuperAdmin && !isHR && !canApproveRole) {
       return {
@@ -273,18 +335,52 @@ export async function rejectLeaveAction(
       };
     }
 
-    const updated = await prisma.leaveRequest.update({
-      where: { id: leaveId },
-      data: {
-        status: LeaveStatus.REJECTED,
-        actionTakenById: session.user.id,
+    const approverName = approverUser?.name || session.user.name || "Authorized Approver";
+    const determinedLevel = determineApprovalLevel(
+      {
+        roleLevel: approverUser?.designation?.roleLevel || session.user.roleLevel,
+        designationTitle: approverUser?.designation?.title || session.user.designationTitle,
+        appRoleName: approverUser?.appRole?.name || session.user.appRole?.name,
+        isDeptHead: Boolean(approverUser?.managedDepartment),
       },
+      approvalLevelOverride
+    );
+
+    const now = new Date();
+
+    const updated = await prisma.$transaction(async (tx) => {
+      // 1. Update leave request with status, approver, approval level, and timestamp
+      const rejected = await tx.leaveRequest.update({
+        where: { id: leaveId },
+        data: {
+          status: LeaveStatus.REJECTED,
+          actionTakenById: session.user.id,
+          approvalLevel: determinedLevel,
+          approvedAt: now,
+        },
+      });
+
+      // 2. Insert audit record in leave_approvals table
+      await tx.leaveApproval.create({
+        data: {
+          leaveRequestId: leaveId,
+          approverId: session.user.id,
+          approverName: approverName,
+          approvalLevel: determinedLevel,
+          status: LeaveStatus.REJECTED,
+          approvedAt: now,
+          notes: reason.trim(),
+        },
+      });
+
+      return rejected;
     });
 
+    revalidatePath("/dashboard");
     revalidatePath("/leaves");
     revalidatePath("/leaves/approvals");
     revalidatePath("/branch/approvals");
-    revalidatePath("/dashboard");
+    revalidatePath("/admin/employees");
 
     return {
       success: true,
