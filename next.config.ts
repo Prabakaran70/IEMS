@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  experimental: {
-    agentUpgrade: false,
-  },
   turbopack: {
     rules: {
       "*.css": {
@@ -13,7 +10,7 @@ const nextConfig: NextConfig = {
     },
   },
   experimental: {
-    agentUpgrade: "security",
+    agentUpgrade: false,
   },
 };
 
