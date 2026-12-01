@@ -45,6 +45,7 @@ import {
   getPendingApprovalsSummary,
   PendingApprovalsSummary,
 } from "@/actions/approvals-summary";
+import { PwaInstallButton } from "@/components/pwa/pwa-provider";
 
 interface AppShellProps {
   user: {
@@ -688,10 +689,10 @@ export function AppShell({ user, children }: AppShellProps) {
                     {/* Parent Navigation Item */}
                     <div
                       className={`flex items-center justify-between rounded-lg text-xs transition-all relative ${isActive && !isExpanded
-                          ? "bg-[#E8F4ED] text-[#006837] font-bold border-l-[3px] border-[#006837] shadow-2xs"
-                          : isActive
-                            ? "bg-[#E8F4ED]/50 text-[#006837] font-semibold border-l-[3px] border-[#006837]"
-                            : "text-[#374151] font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
+                        ? "bg-[#E8F4ED] text-[#006837] font-bold border-l-[3px] border-[#006837] shadow-2xs"
+                        : isActive
+                          ? "bg-[#E8F4ED]/50 text-[#006837] font-semibold border-l-[3px] border-[#006837]"
+                          : "text-[#374151] font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
                         } ${isCollapsed && !isMobile ? "justify-center px-2 py-2" : "px-3 py-2"}`}
                     >
                       <Link
@@ -768,8 +769,8 @@ export function AppShell({ user, children }: AppShellProps) {
                                 }
                               }}
                               className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[11px] transition-colors relative ${subActive
-                                  ? "bg-[#E8F4ED] text-[#006837] font-bold shadow-2xs"
-                                  : "text-[#6B7280] font-medium hover:text-[#111827] hover:bg-[#F1F3F5]"
+                                ? "bg-[#E8F4ED] text-[#006837] font-bold shadow-2xs"
+                                : "text-[#6B7280] font-medium hover:text-[#111827] hover:bg-[#F1F3F5]"
                                 }`}
                             >
                               <span
@@ -801,8 +802,8 @@ export function AppShell({ user, children }: AppShellProps) {
                   }}
                   title={isCollapsed && !isMobile ? `${item.name}${badgeCount > 0 ? ` (${badgeCount} pending)` : ""}` : undefined}
                   className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all relative ${isActive
-                      ? "bg-[#E8F4ED] text-[#006837] font-bold border-l-[3px] border-[#006837] shadow-2xs"
-                      : "text-[#374151] font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
+                    ? "bg-[#E8F4ED] text-[#006837] font-bold border-l-[3px] border-[#006837] shadow-2xs"
+                    : "text-[#374151] font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
                     } ${isCollapsed && !isMobile ? "justify-center px-2" : ""}`}
                 >
                   <Icon
@@ -906,18 +907,19 @@ export function AppShell({ user, children }: AppShellProps) {
         </div>
 
         {/* Sign Out Action Button */}
-        <div className="p-3 border-t border-[#E5E7EB] bg-[#F7F8FA]/60">
-          <button
-            type="button"
-            onClick={() => signOut({ callbackUrl: "/login" })}
-            title="Log out"
-            className={`w-full flex items-center ${isCollapsed ? "justify-center px-2 py-2.5" : "justify-center gap-2 px-3 py-2.5"
-              } rounded-lg text-xs font-semibold text-[#DC2626] hover:text-white bg-[#FEF2F2] hover:bg-[#DC2626] border border-[#FECACA] hover:border-[#DC2626] shadow-2xs transition-all cursor-pointer`}
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            {!isCollapsed && <span>Log out</span>}
-          </button>
-        </div>
+          <div className="p-3 border-t border-[#E5E7EB] bg-[#F7F8FA]/60 space-y-2">
+            <PwaInstallButton variant="sidebar" collapsed={isCollapsed} />
+            <button
+              type="button"
+              onClick={() => signOut({ callbackUrl: "/login" })}
+              title="Log out"
+              className={`w-full flex items-center ${isCollapsed ? "justify-center px-2 py-2.5" : "justify-center gap-2 px-3 py-2.5"
+                } rounded-lg text-xs font-semibold text-[#DC2626] hover:text-white bg-[#FEF2F2] hover:bg-[#DC2626] border border-[#FECACA] hover:border-[#DC2626] shadow-2xs transition-all cursor-pointer`}
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              {!isCollapsed && <span>Log out</span>}
+            </button>
+          </div>
       </aside>
 
       {/* 2. MOBILE NAVIGATION DRAWER (SLIDE-OUT) */}
@@ -954,252 +956,254 @@ export function AppShell({ user, children }: AppShellProps) {
             </div>
 
             {/* Mobile Sign Out Footer */}
-            <div className="p-4 border-t border-[#E5E7EB] bg-[#F7F8FA]">
-              <button
-                type="button"
-                onClick={() => signOut({ callbackUrl: "/login" })}
-                className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-[#FEF2F2] hover:bg-[#DC2626] text-[#DC2626] hover:text-white text-xs font-semibold border border-[#FECACA] hover:border-[#DC2626] transition-all cursor-pointer"
-              >
-                <LogOut className="w-4 h-4 shrink-0" />
-                <span>Log out</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 3. MAIN WORKSPACE / CONTENT FRAME */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
-        {/* Top Header */}
-        <header className="h-16 bg-white border-b border-[#E5E7EB] px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-10 shadow-2xs">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-            {/* Mobile Menu Trigger */}
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen(true)}
-              className="md:hidden p-2 rounded-lg text-[#6B7280] hover:text-[#006837] hover:bg-[#E8F4ED] transition-colors cursor-pointer shrink-0"
-              aria-label="Open mobile navigation"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-
-            {/* Page Title & Breadcrumb */}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="font-semibold text-sm sm:text-base text-[#111827] truncate">
-                  {getPageTitle()}
-                </span>
-                <span className="hidden sm:inline-block text-[#E5E7EB]">&bull;</span>
-                <span className="hidden sm:inline-block text-xs font-medium text-[#6B7280] truncate">
-                  Rupeeapex HR Portal
-                </span>
+              <div className="p-4 border-t border-[#E5E7EB] bg-[#F7F8FA] space-y-2">
+                <PwaInstallButton variant="sidebar" />
+                <button
+                  type="button"
+                  onClick={() => signOut({ callbackUrl: "/login" })}
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-[#FEF2F2] hover:bg-[#DC2626] text-[#DC2626] hover:text-white text-xs font-semibold border border-[#FECACA] hover:border-[#DC2626] transition-all cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span>Log out</span>
+                </button>
               </div>
             </div>
           </div>
+      )}
 
-          {/* Right Header Badges and Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
-            {/* Interactive Notification Bell & Dropdown Popover */}
-            <div className="relative" ref={notificationsRef}>
-              <button
-                type="button"
-                onClick={() => setIsNotificationsOpen((prev) => !prev)}
-                className={`p-2 rounded-lg transition-colors cursor-pointer relative ${isNotificationsOpen
-                    ? "bg-[#E8F4ED] text-[#006837]"
-                    : "text-[#6B7280] hover:text-[#006837] hover:bg-[#E8F4ED]"
-                  }`}
-                title="Pending Approvals & Notifications"
-                aria-label="Pending Approvals & Notifications"
-              >
-                <Bell className="w-4 h-4" />
-                {approvalsSummary && approvalsSummary.totalPendingCount > 0 ? (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-black text-white bg-[#DC2626] rounded-full ring-2 ring-white">
-                    {approvalsSummary.totalPendingCount}
-                  </span>
-                ) : (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#E5E7EB]" />
-                )}
-              </button>
+          {/* 3. MAIN WORKSPACE / CONTENT FRAME */}
+          <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
+            {/* Top Header */}
+            <header className="h-16 bg-white border-b border-[#E5E7EB] px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-10 shadow-2xs">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                {/* Mobile Menu Trigger */}
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(true)}
+                  className="md:hidden p-2 rounded-lg text-[#6B7280] hover:text-[#006837] hover:bg-[#E8F4ED] transition-colors cursor-pointer shrink-0"
+                  aria-label="Open mobile navigation"
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
 
-              {/* Notification Popover Dropdown */}
-              {isNotificationsOpen && (
-                <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 w-auto sm:w-96 bg-white border border-[#E5E7EB] rounded-xl shadow-xl z-50 overflow-hidden text-left">
-                  {/* Dropdown Header */}
-                  <div className="p-3.5 border-b border-[#E5E7EB] bg-[#F7F8FA] flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="p-1.5 rounded-md bg-[#E8F4ED] text-[#006837]">
-                        <CheckSquare className="w-4 h-4" />
-                      </span>
-                      <div>
-                        <h4 className="text-xs font-bold text-[#111827]">Pending Authorizations</h4>
-                        <p className="text-[10px] text-[#6B7280]">Requests waiting for your decision</p>
-                      </div>
-                    </div>
-                    {approvalsSummary && approvalsSummary.totalPendingCount > 0 ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF1B8] text-[#7A5C00] border border-[#FFD200]/50">
-                        {approvalsSummary.totalPendingCount} Action{approvalsSummary.totalPendingCount === 1 ? "" : "s"}
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
-                        All Clear
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Dropdown Content Body */}
-                  <div className="max-h-[340px] overflow-y-auto divide-y divide-[#E5E7EB]">
-                    {!approvalsSummary || approvalsSummary.totalPendingCount === 0 ? (
-                      <div className="p-6 text-center">
-                        <div className="w-10 h-10 mx-auto rounded-full bg-[#E8F4ED] text-[#006837] flex items-center justify-center mb-2">
-                          <CheckCircle2 className="w-5 h-5" />
-                        </div>
-                        <p className="text-xs font-bold text-[#111827]">All caught up!</p>
-                        <p className="text-[11px] text-[#6B7280] mt-0.5">
-                          There are no pending leaves or movement passes waiting for your action.
-                        </p>
-                      </div>
-                    ) : (
-                      <>
-                        {/* Leaves preview list */}
-                        {approvalsSummary.recentLeaves.map((leave) => (
-                          <div
-                            key={leave.id}
-                            className="p-3 hover:bg-[#F7F8FA] transition-colors flex flex-col gap-1.5"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] shrink-0" />
-                                <span className="text-xs font-bold text-[#111827] truncate">
-                                  {leave.userName}
-                                </span>
-                                <span className="text-[10px] text-[#6B7280] truncate">
-                                  ({leave.userDesignation})
-                                </span>
-                              </div>
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] uppercase shrink-0">
-                                {leave.leaveType}
-                              </span>
-                            </div>
-
-                            <p className="text-[11px] text-[#374151] line-clamp-1 italic">
-                              &ldquo;{leave.reason}&rdquo;
-                            </p>
-
-                            <div className="flex items-center justify-between pt-1">
-                              <span className="text-[10px] text-[#6B7280] flex items-center gap-1">
-                                <CalendarCheck className="w-3 h-3 text-[#006837]" />
-                                {new Date(leave.startDate).toLocaleDateString("en-US", {
-                                  month: "short",
-                                  day: "numeric",
-                                })}
-                                {leave.startDate !== leave.endDate &&
-                                  ` - ${new Date(leave.endDate).toLocaleDateString("en-US", {
-                                    month: "short",
-                                    day: "numeric",
-                                  })}`}
-                              </span>
-                              <Link
-                                href="/leaves/approvals"
-                                onClick={() => setIsNotificationsOpen(false)}
-                                className="text-[11px] font-bold text-[#006837] hover:underline flex items-center gap-0.5"
-                              >
-                                Review & Decide
-                                <ChevronRight className="w-3 h-3" />
-                              </Link>
-                            </div>
-                          </div>
-                        ))}
-
-                        {/* On-Duty preview list */}
-                        {approvalsSummary.recentODs.map((od) => (
-                          <div
-                            key={od.id}
-                            className="p-3 hover:bg-[#F7F8FA] transition-colors flex flex-col gap-1.5"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#006837] shrink-0" />
-                                <span className="text-xs font-bold text-[#111827] truncate">
-                                  {od.userName}
-                                </span>
-                                <span className="text-[10px] text-[#6B7280] truncate">
-                                  ({od.userDesignation})
-                                </span>
-                              </div>
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] shrink-0">
-                                On-Duty
-                              </span>
-                            </div>
-
-                            <p className="text-[11px] text-[#374151] line-clamp-1">
-                              To: {od.destination} • {od.purpose}
-                            </p>
-
-                            <div className="flex items-center justify-between pt-1">
-                              <span className="text-[10px] text-[#6B7280] flex items-center gap-1">
-                                <Clock className="w-3 h-3 text-[#006837]" />
-                                {new Date(od.date).toLocaleDateString("en-US", {
-                                  month: "short",
-                                  day: "numeric",
-                                })}
-                              </span>
-                              <Link
-                                href="/on-duty/approvals"
-                                onClick={() => setIsNotificationsOpen(false)}
-                                className="text-[11px] font-bold text-[#006837] hover:underline flex items-center gap-0.5"
-                              >
-                                Review & Decide
-                                <ChevronRight className="w-3 h-3" />
-                              </Link>
-                            </div>
-                          </div>
-                        ))}
-                      </>
-                    )}
-                  </div>
-
-                  {/* Dropdown Footer */}
-                  <div className="p-2.5 border-t border-[#E5E7EB] bg-[#F7F8FA] text-center">
-                    <Link
-                      href="/branch/approvals"
-                      onClick={() => setIsNotificationsOpen(false)}
-                      className="text-xs font-bold text-[#006837] hover:text-[#004D29] transition-colors inline-flex items-center gap-1"
-                    >
-                      Open Full Approvals Hub
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </Link>
+                {/* Page Title & Breadcrumb */}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-semibold text-sm sm:text-base text-[#111827] truncate">
+                      {getPageTitle()}
+                    </span>
+                    <span className="hidden sm:inline-block text-[#E5E7EB]">&bull;</span>
+                    <span className="hidden sm:inline-block text-xs font-medium text-[#6B7280] truncate">
+                      Rupeeapex HR Portal
+                    </span>
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
 
-            {/* User Quick Info */}
-            <div className="hidden sm:flex flex-col text-right">
-              <span className="text-xs font-bold text-[#111827] leading-tight">
-                {user.name || "Employee"}
-              </span>
-              <span className="text-[11px] text-[#6B7280]">
-                {user.designationTitle}
-              </span>
-            </div>
+              {/* Right Header Badges and Actions */}
+              <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
+                <PwaInstallButton variant="header" />
+                {/* Interactive Notification Bell & Dropdown Popover */}
+                <div className="relative" ref={notificationsRef}>
+                  <button
+                    type="button"
+                    onClick={() => setIsNotificationsOpen((prev) => !prev)}
+                    className={`p-2 rounded-lg transition-colors cursor-pointer relative ${isNotificationsOpen
+                      ? "bg-[#E8F4ED] text-[#006837]"
+                      : "text-[#6B7280] hover:text-[#006837] hover:bg-[#E8F4ED]"
+                      }`}
+                    title="Pending Approvals & Notifications"
+                    aria-label="Pending Approvals & Notifications"
+                  >
+                    <Bell className="w-4 h-4" />
+                    {approvalsSummary && approvalsSummary.totalPendingCount > 0 ? (
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-black text-white bg-[#DC2626] rounded-full ring-2 ring-white">
+                        {approvalsSummary.totalPendingCount}
+                      </span>
+                    ) : (
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#E5E7EB]" />
+                    )}
+                  </button>
 
-            {/* Role Chip */}
-            <span
-              className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-tight shadow-2xs truncate max-w-[105px] sm:max-w-none ${roleBadgeStyles[user.roleLevel]
-                }`}
-            >
-              {user.appRole?.name ? user.appRole.name.toUpperCase() : roleLabels[user.roleLevel]}
-            </span>
+                  {/* Notification Popover Dropdown */}
+                  {isNotificationsOpen && (
+                    <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 w-auto sm:w-96 bg-white border border-[#E5E7EB] rounded-xl shadow-xl z-50 overflow-hidden text-left">
+                      {/* Dropdown Header */}
+                      <div className="p-3.5 border-b border-[#E5E7EB] bg-[#F7F8FA] flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="p-1.5 rounded-md bg-[#E8F4ED] text-[#006837]">
+                            <CheckSquare className="w-4 h-4" />
+                          </span>
+                          <div>
+                            <h4 className="text-xs font-bold text-[#111827]">Pending Authorizations</h4>
+                            <p className="text-[10px] text-[#6B7280]">Requests waiting for your decision</p>
+                          </div>
+                        </div>
+                        {approvalsSummary && approvalsSummary.totalPendingCount > 0 ? (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF1B8] text-[#7A5C00] border border-[#FFD200]/50">
+                            {approvalsSummary.totalPendingCount} Action{approvalsSummary.totalPendingCount === 1 ? "" : "s"}
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
+                            All Clear
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Dropdown Content Body */}
+                      <div className="max-h-[340px] overflow-y-auto divide-y divide-[#E5E7EB]">
+                        {!approvalsSummary || approvalsSummary.totalPendingCount === 0 ? (
+                          <div className="p-6 text-center">
+                            <div className="w-10 h-10 mx-auto rounded-full bg-[#E8F4ED] text-[#006837] flex items-center justify-center mb-2">
+                              <CheckCircle2 className="w-5 h-5" />
+                            </div>
+                            <p className="text-xs font-bold text-[#111827]">All caught up!</p>
+                            <p className="text-[11px] text-[#6B7280] mt-0.5">
+                              There are no pending leaves or movement passes waiting for your action.
+                            </p>
+                          </div>
+                        ) : (
+                          <>
+                            {/* Leaves preview list */}
+                            {approvalsSummary.recentLeaves.map((leave) => (
+                              <div
+                                key={leave.id}
+                                className="p-3 hover:bg-[#F7F8FA] transition-colors flex flex-col gap-1.5"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] shrink-0" />
+                                    <span className="text-xs font-bold text-[#111827] truncate">
+                                      {leave.userName}
+                                    </span>
+                                    <span className="text-[10px] text-[#6B7280] truncate">
+                                      ({leave.userDesignation})
+                                    </span>
+                                  </div>
+                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] uppercase shrink-0">
+                                    {leave.leaveType}
+                                  </span>
+                                </div>
+
+                                <p className="text-[11px] text-[#374151] line-clamp-1 italic">
+                                  &ldquo;{leave.reason}&rdquo;
+                                </p>
+
+                                <div className="flex items-center justify-between pt-1">
+                                  <span className="text-[10px] text-[#6B7280] flex items-center gap-1">
+                                    <CalendarCheck className="w-3 h-3 text-[#006837]" />
+                                    {new Date(leave.startDate).toLocaleDateString("en-US", {
+                                      month: "short",
+                                      day: "numeric",
+                                    })}
+                                    {leave.startDate !== leave.endDate &&
+                                      ` - ${new Date(leave.endDate).toLocaleDateString("en-US", {
+                                        month: "short",
+                                        day: "numeric",
+                                      })}`}
+                                  </span>
+                                  <Link
+                                    href="/leaves/approvals"
+                                    onClick={() => setIsNotificationsOpen(false)}
+                                    className="text-[11px] font-bold text-[#006837] hover:underline flex items-center gap-0.5"
+                                  >
+                                    Review & Decide
+                                    <ChevronRight className="w-3 h-3" />
+                                  </Link>
+                                </div>
+                              </div>
+                            ))}
+
+                            {/* On-Duty preview list */}
+                            {approvalsSummary.recentODs.map((od) => (
+                              <div
+                                key={od.id}
+                                className="p-3 hover:bg-[#F7F8FA] transition-colors flex flex-col gap-1.5"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#006837] shrink-0" />
+                                    <span className="text-xs font-bold text-[#111827] truncate">
+                                      {od.userName}
+                                    </span>
+                                    <span className="text-[10px] text-[#6B7280] truncate">
+                                      ({od.userDesignation})
+                                    </span>
+                                  </div>
+                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] shrink-0">
+                                    On-Duty
+                                  </span>
+                                </div>
+
+                                <p className="text-[11px] text-[#374151] line-clamp-1">
+                                  To: {od.destination} • {od.purpose}
+                                </p>
+
+                                <div className="flex items-center justify-between pt-1">
+                                  <span className="text-[10px] text-[#6B7280] flex items-center gap-1">
+                                    <Clock className="w-3 h-3 text-[#006837]" />
+                                    {new Date(od.date).toLocaleDateString("en-US", {
+                                      month: "short",
+                                      day: "numeric",
+                                    })}
+                                  </span>
+                                  <Link
+                                    href="/on-duty/approvals"
+                                    onClick={() => setIsNotificationsOpen(false)}
+                                    className="text-[11px] font-bold text-[#006837] hover:underline flex items-center gap-0.5"
+                                  >
+                                    Review & Decide
+                                    <ChevronRight className="w-3 h-3" />
+                                  </Link>
+                                </div>
+                              </div>
+                            ))}
+                          </>
+                        )}
+                      </div>
+
+                      {/* Dropdown Footer */}
+                      <div className="p-2.5 border-t border-[#E5E7EB] bg-[#F7F8FA] text-center">
+                        <Link
+                          href="/branch/approvals"
+                          onClick={() => setIsNotificationsOpen(false)}
+                          className="text-xs font-bold text-[#006837] hover:text-[#004D29] transition-colors inline-flex items-center gap-1"
+                        >
+                          Open Full Approvals Hub
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* User Quick Info */}
+                <div className="hidden sm:flex flex-col text-right">
+                  <span className="text-xs font-bold text-[#111827] leading-tight">
+                    {user.name || "Employee"}
+                  </span>
+                  <span className="text-[11px] text-[#6B7280]">
+                    {user.designationTitle}
+                  </span>
+                </div>
+
+                {/* Role Chip */}
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-tight shadow-2xs truncate max-w-[105px] sm:max-w-none ${roleBadgeStyles[user.roleLevel]
+                    }`}
+                >
+                  {user.appRole?.name ? user.appRole.name.toUpperCase() : roleLabels[user.roleLevel]}
+                </span>
+              </div>
+            </header>
+
+            {/* Scrollable Content Viewport */}
+            <main className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 bg-[#F7F8FA]">
+              <div className="max-w-7xl mx-auto w-full">
+                {children}
+              </div>
+            </main>
           </div>
-        </header>
-
-        {/* Scrollable Content Viewport */}
-          <main className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 bg-[#F7F8FA]">
-            <div className="max-w-7xl mx-auto w-full">
-              {children}
-            </div>
-          </main>
-      </div>
-    </div>
-  );
+        </div>
+      );
 }
