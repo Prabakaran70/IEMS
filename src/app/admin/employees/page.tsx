@@ -70,7 +70,7 @@ export default async function AdminEmployeesPage() {
     };
   }
 
-  const [nextSuggestedEmpId, employees, designations, clusters, branches, products, appRoles, departments] = await Promise.all([
+  const [nextSuggestedEmpId, employees, designations, clusters, branches, products, appRoles, departments, empProfileSettings] = await Promise.all([
     getNextEmployeeId(prisma),
     prisma.user.findMany({
       where: employeeWhere,
@@ -156,6 +156,7 @@ export default async function AdminEmployeesPage() {
         id: true,
         name: true,
         code: true,
+        isHeadOffice: true,
         clusterId: true,
         cluster: {
           select: {
@@ -206,12 +207,51 @@ export default async function AdminEmployeesPage() {
       },
       orderBy: { name: "asc" },
     }),
+
+    prisma.systemSetting.findMany({
+      where: { category: "EMPLOYEE_PROFILE" },
+      select: { key: true, value: true },
+    }),
   ]);
+
+  const workLocationMap = new Map<string, "HEAD_OFFICE" | "ADMIN_OFFICE" | "BRANCH">();
+  for (const setting of empProfileSettings) {
+    if (!setting.key.startsWith("emp_profile_")) continue;
+    const empUid = setting.key.slice("emp_profile_".length);
+    try {
+      const parsed = JSON.parse(setting.value) as { workLocation?: string };
+      if (
+        parsed.workLocation === "ADMIN_OFFICE" ||
+        parsed.workLocation === "HEAD_OFFICE" ||
+        parsed.workLocation === "BRANCH"
+      ) {
+        workLocationMap.set(empUid, parsed.workLocation);
+      }
+    } catch {
+      // ignore malformed JSON
+    }
+  }
+
+  const enrichedEmployees = employees.map((emp) => {
+    const savedLoc = workLocationMap.get(emp.id);
+    const resolvedWorkLocation: "HEAD_OFFICE" | "ADMIN_OFFICE" | "BRANCH" =
+      savedLoc === "ADMIN_OFFICE"
+        ? "ADMIN_OFFICE"
+        : emp.branchId
+          ? savedLoc === "BRANCH"
+            ? "BRANCH"
+            : "BRANCH"
+          : savedLoc || "HEAD_OFFICE";
+    return {
+      ...emp,
+      workLocation: resolvedWorkLocation,
+    };
+  });
 
   return (
     <AppShell user={{ ...session.user, ...sessionUserInfo, designationTitle: sessionUserInfo.designationTitle }}>
       <EmployeesClient
-        employees={employees}
+        employees={enrichedEmployees}
         designations={designations}
         clusters={clusters}
         branches={branches}

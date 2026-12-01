@@ -13,6 +13,8 @@ enum RoleLevel {
   CLUSTER_MANAGER
   BRANCH_MANAGER
   BRANCH_STAFF
+  MANAGER
+  STAFF
 }
 
 enum AttendanceType {
@@ -267,6 +269,7 @@ model User {
   phone         String?
   designationId String
   designation   Designation @relation(fields: [designationId], references: [id])
+  roleLevel     RoleLevel?
   
   branchId      String?
   branch        Branch?     @relation("BranchMembers", fields: [branchId], references: [id], onDelete: SetNull)

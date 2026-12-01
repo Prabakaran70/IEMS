@@ -232,6 +232,15 @@ export function AppShell({ user, children }: AppShellProps) {
     sessionStorage.setItem("sidebar_scroll_pos", String(e.currentTarget.scrollTop));
   };
 
+  const mainMenuRoles: RoleLevel[] = [
+    RoleLevel.STAFF,
+    RoleLevel.BRANCH_STAFF,
+    RoleLevel.MANAGER,
+    RoleLevel.BRANCH_MANAGER,
+    RoleLevel.CLUSTER_MANAGER,
+    RoleLevel.SUPER_ADMIN,
+  ];
+
   const navSections: NavSection[] = [
     {
       title: "MAIN MENU",
@@ -240,56 +249,31 @@ export function AppShell({ user, children }: AppShellProps) {
           name: "Dashboard",
           href: "/dashboard",
           icon: LayoutDashboard,
-          allowedRoles: [
-            RoleLevel.BRANCH_STAFF,
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
+          allowedRoles: mainMenuRoles,
         },
         {
           name: "Attendance",
           href: "/attendance",
           icon: Clock,
-          allowedRoles: [
-            RoleLevel.BRANCH_STAFF,
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
+          allowedRoles: mainMenuRoles,
         },
         {
           name: "Leaves",
           href: "/leaves",
           icon: CalendarCheck,
-          allowedRoles: [
-            RoleLevel.BRANCH_STAFF,
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
+          allowedRoles: mainMenuRoles,
         },
         {
           name: "Outdoor Duty",
           href: "/on-duty",
           icon: Briefcase,
-          allowedRoles: [
-            RoleLevel.BRANCH_STAFF,
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
+          allowedRoles: mainMenuRoles,
         },
         {
           name: "Office Requests",
           href: "/office-requests",
           icon: ClipboardList,
-          allowedRoles: [
-            RoleLevel.BRANCH_STAFF,
-            RoleLevel.BRANCH_MANAGER,
-            RoleLevel.CLUSTER_MANAGER,
-            RoleLevel.SUPER_ADMIN,
-          ],
+          allowedRoles: mainMenuRoles,
         },
       ],
     },
@@ -538,14 +522,18 @@ export function AppShell({ user, children }: AppShellProps) {
     [RoleLevel.SUPER_ADMIN]: "bg-[#004D29] text-white",
     [RoleLevel.CLUSTER_MANAGER]: "bg-[#006837] text-white",
     [RoleLevel.BRANCH_MANAGER]: "bg-[#FFF1B8] text-[#7A5C00] border border-[#FFD200]/50",
+    [RoleLevel.MANAGER]: "bg-[#ECFDF5] text-[#004D29] border border-[#6EE7B7]",
     [RoleLevel.BRANCH_STAFF]: "bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]",
+    [RoleLevel.STAFF]: "bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]",
   };
 
   const roleLabels: Record<RoleLevel, string> = {
     [RoleLevel.SUPER_ADMIN]: "SUPER ADMIN",
     [RoleLevel.CLUSTER_MANAGER]: "CLUSTER MGR",
-    [RoleLevel.BRANCH_MANAGER]: "BRANCH MGR",
+    [RoleLevel.BRANCH_MANAGER]: "BRANCH MANAGER",
+    [RoleLevel.MANAGER]: "MANAGER",
     [RoleLevel.BRANCH_STAFF]: "STAFF",
+    [RoleLevel.STAFF]: "STAFF",
   };
 
   // Determine current page title from pathname

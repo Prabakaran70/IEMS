@@ -109,197 +109,197 @@ export async function createBranchAction(
         };
       }
 
-      if (bm.designation.roleLevel !== RoleLevel.BRANCH_MANAGER) {
-        return {
-          success: false,
-          error: "User is not designated as a Branch Manager",
-          fieldErrors: {
-            branchManagerId: "User must have a Branch Manager designation",
-          },
-        };
+        if ((bm.roleLevel ?? bm.designation.roleLevel) !== RoleLevel.BRANCH_MANAGER) {
+          return {
+            success: false,
+            error: "User is not designated as a Branch Manager",
+            fieldErrors: {
+              branchManagerId: "User must have a Branch Manager designation",
+            },
+          };
+        }
+
+        if (bm.managedBranch) {
+          return {
+            success: false,
+            error: `User is already managing branch "${bm.managedBranch.name}"`,
+            fieldErrors: {
+              branchManagerId: "User is already leading another branch",
+            },
+          };
+        }
       }
 
-      if (bm.managedBranch) {
-        return {
-          success: false,
-          error: `User is already managing branch "${bm.managedBranch.name}"`,
-          fieldErrors: {
-            branchManagerId: "User is already leading another branch",
+      const branch = await prisma.$transaction(async (tx) => {
+        const created = await tx.branch.create({
+          data: {
+            code,
+            name,
+            clusterId,
+            branchManagerId: branchManagerId || null,
+            latitude,
+            longitude,
+            geofenceRadiusMeters,
           },
-        };
-      }
-    }
+        });
 
-    const branch = await prisma.$transaction(async (tx) => {
-      const created = await tx.branch.create({
-        data: {
-          code,
-          name,
-          clusterId,
-          branchManagerId: branchManagerId || null,
-          latitude,
-          longitude,
-          geofenceRadiusMeters,
-        },
+        // If branch manager assigned, also update their branchId
+        if (branchManagerId) {
+          await tx.user.update({
+            where: { id: branchManagerId },
+            data: { branchId: created.id },
+          });
+        }
+
+        return created;
       });
 
-      // If branch manager assigned, also update their branchId
-      if (branchManagerId) {
-        await tx.user.update({
-          where: { id: branchManagerId },
-          data: { branchId: created.id },
-        });
-      }
+      revalidatePath("/admin/branches");
+      revalidatePath("/admin/employees");
 
-      return created;
-    });
-
-    revalidatePath("/admin/branches");
-    revalidatePath("/admin/employees");
-
-    return {
-      success: true,
-      data: branch,
-    };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to create branch";
-    return { success: false, error: message };
+      return {
+        success: true,
+        data: branch,
+      };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to create branch";
+      return { success: false, error: message };
+    }
   }
-}
 
 export async function updateBranchAction(
-  id: string,
-  formData: unknown
-): Promise<ActionResponse> {
-  try {
-    await requireHRManagementSession("canEditBranches");
+    id: string,
+    formData: unknown
+  ): Promise<ActionResponse> {
+    try {
+      await requireHRManagementSession("canEditBranches");
 
-    const parsed = branchSchema.safeParse(formData);
-    if (!parsed.success) {
-      const fieldErrors: Record<string, string> = {};
-      parsed.error.issues.forEach((err) => {
-        if (err.path[0]) fieldErrors[err.path[0].toString()] = err.message;
-      });
-      return { success: false, error: "Validation failed", fieldErrors };
-    }
+      const parsed = branchSchema.safeParse(formData);
+      if (!parsed.success) {
+        const fieldErrors: Record<string, string> = {};
+        parsed.error.issues.forEach((err) => {
+          if (err.path[0]) fieldErrors[err.path[0].toString()] = err.message;
+        });
+        return { success: false, error: "Validation failed", fieldErrors };
+      }
 
-    const {
-      code,
-      name,
-      clusterId,
-      branchManagerId,
-      latitude,
-      longitude,
-      geofenceRadiusMeters,
-    } = parsed.data;
-
-    // Check branch exists
-    const currentBranch = await prisma.branch.findUnique({
-      where: { id },
-    });
-    if (!currentBranch) {
-      return { success: false, error: "Branch not found" };
-    }
-
-    // Check code uniqueness
-    const existingCode = await prisma.branch.findFirst({
-      where: {
+      const {
         code,
-        NOT: { id },
-      },
-    });
-    if (existingCode) {
-      return {
-        success: false,
-        error: `Branch code "${code}" is already in use by another branch.`,
-        fieldErrors: { code: "Branch code must be unique" },
-      };
-    }
+        name,
+        clusterId,
+        branchManagerId,
+        latitude,
+        longitude,
+        geofenceRadiusMeters,
+      } = parsed.data;
 
-    // Check cluster exists if provided
-    if (clusterId) {
-      const cluster = await prisma.cluster.findUnique({
-        where: { id: clusterId },
-      });
-      if (!cluster) {
-        return {
-          success: false,
-          error: "Selected cluster not found",
-          fieldErrors: { clusterId: "Valid cluster selection is required" },
-        };
-      }
-    }
-
-    // Check branch manager if selected
-    if (branchManagerId && branchManagerId !== currentBranch.branchManagerId) {
-      const bm = await prisma.user.findUnique({
-        where: { id: branchManagerId },
-        include: { designation: true, managedBranch: true },
-      });
-
-      if (!bm) {
-        return {
-          success: false,
-          error: "Selected Branch Manager not found",
-          fieldErrors: { branchManagerId: "Manager not found" },
-        };
-      }
-
-      if (bm.designation.roleLevel !== RoleLevel.BRANCH_MANAGER) {
-        return {
-          success: false,
-          error: "User is not designated as a Branch Manager",
-          fieldErrors: {
-            branchManagerId: "User must have a Branch Manager designation",
-          },
-        };
-      }
-
-      if (bm.managedBranch && bm.managedBranch.id !== id) {
-        return {
-          success: false,
-          error: `User is already managing branch "${bm.managedBranch.name}"`,
-          fieldErrors: {
-            branchManagerId: "User is already leading another branch",
-          },
-        };
-      }
-    }
-
-    const updated = await prisma.$transaction(async (tx) => {
-      const branchRecord = await tx.branch.update({
+      // Check branch exists
+      const currentBranch = await prisma.branch.findUnique({
         where: { id },
-        data: {
+      });
+      if (!currentBranch) {
+        return { success: false, error: "Branch not found" };
+      }
+
+      // Check code uniqueness
+      const existingCode = await prisma.branch.findFirst({
+        where: {
           code,
-          name,
-          clusterId,
-          branchManagerId: branchManagerId || null,
-          latitude,
-          longitude,
-          geofenceRadiusMeters,
+          NOT: { id },
         },
       });
-
-      // If branch manager assigned, sync their branch membership
-      if (branchManagerId) {
-        await tx.user.update({
-          where: { id: branchManagerId },
-          data: { branchId: id },
-        });
+      if (existingCode) {
+        return {
+          success: false,
+          error: `Branch code "${code}" is already in use by another branch.`,
+          fieldErrors: { code: "Branch code must be unique" },
+        };
       }
 
-      return branchRecord;
-    });
+      // Check cluster exists if provided
+      if (clusterId) {
+        const cluster = await prisma.cluster.findUnique({
+          where: { id: clusterId },
+        });
+        if (!cluster) {
+          return {
+            success: false,
+            error: "Selected cluster not found",
+            fieldErrors: { clusterId: "Valid cluster selection is required" },
+          };
+        }
+      }
 
-    revalidatePath("/admin/branches");
-    revalidatePath("/admin/employees");
+      // Check branch manager if selected
+      if (branchManagerId && branchManagerId !== currentBranch.branchManagerId) {
+        const bm = await prisma.user.findUnique({
+          where: { id: branchManagerId },
+          include: { designation: true, managedBranch: true },
+        });
 
-    return {
-      success: true,
-      data: updated,
-    };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to update branch";
-    return { success: false, error: message };
-  }
-}
+        if (!bm) {
+          return {
+            success: false,
+            error: "Selected Branch Manager not found",
+            fieldErrors: { branchManagerId: "Manager not found" },
+          };
+        }
+
+          if ((bm.roleLevel ?? bm.designation.roleLevel) !== RoleLevel.BRANCH_MANAGER) {
+            return {
+              success: false,
+              error: "User is not designated as a Branch Manager",
+              fieldErrors: {
+                branchManagerId: "User must have a Branch Manager designation",
+              },
+            };
+          }
+
+          if (bm.managedBranch && bm.managedBranch.id !== id) {
+            return {
+              success: false,
+              error: `User is already managing branch "${bm.managedBranch.name}"`,
+              fieldErrors: {
+                branchManagerId: "User is already leading another branch",
+              },
+            };
+          }
+        }
+
+        const updated = await prisma.$transaction(async (tx) => {
+          const branchRecord = await tx.branch.update({
+            where: { id },
+            data: {
+              code,
+              name,
+              clusterId,
+              branchManagerId: branchManagerId || null,
+              latitude,
+              longitude,
+              geofenceRadiusMeters,
+            },
+          });
+
+          // If branch manager assigned, sync their branch membership
+          if (branchManagerId) {
+            await tx.user.update({
+              where: { id: branchManagerId },
+              data: { branchId: id },
+            });
+          }
+
+          return branchRecord;
+        });
+
+        revalidatePath("/admin/branches");
+        revalidatePath("/admin/employees");
+
+        return {
+          success: true,
+          data: updated,
+        };
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Failed to update branch";
+        return { success: false, error: message };
+      }
+    }

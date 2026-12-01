@@ -172,9 +172,14 @@ export async function approveLeaveAction(
 
     // Verification: actor must be assigned approver, Super Admin, HR Manager, or have canApproveLeaves permission
     const isApprover = leave.currentApproverId === session.user.id;
+    const approverEffectiveRole =
+      approverUser?.designation?.roleLevel === RoleLevel.SUPER_ADMIN ||
+        approverUser?.roleLevel === RoleLevel.SUPER_ADMIN
+        ? RoleLevel.SUPER_ADMIN
+        : approverUser?.roleLevel ?? approverUser?.designation?.roleLevel ?? session.user.roleLevel;
     const isSuperAdmin =
       session.user.roleLevel === RoleLevel.SUPER_ADMIN ||
-      approverUser?.designation?.roleLevel === RoleLevel.SUPER_ADMIN;
+    approverEffectiveRole === RoleLevel.SUPER_ADMIN;
     const isHR =
       (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
       (approverUser?.designation?.title || "").toLowerCase().includes("hr manager") ||
@@ -195,7 +200,7 @@ export async function approveLeaveAction(
     const approverName = approverUser?.name || session.user.name || "Authorized Approver";
     const determinedLevel = determineApprovalLevel(
       {
-        roleLevel: approverUser?.designation?.roleLevel || session.user.roleLevel,
+        roleLevel: approverEffectiveRole,
         designationTitle: approverUser?.designation?.title || session.user.designationTitle,
         appRoleName: approverUser?.appRole?.name || session.user.appRole?.name,
         isDeptHead: Boolean(approverUser?.managedDepartment),
@@ -316,9 +321,14 @@ export async function rejectLeaveAction(
     });
 
     const isApprover = leave.currentApproverId === session.user.id;
+    const approverEffectiveRole =
+      approverUser?.designation?.roleLevel === RoleLevel.SUPER_ADMIN ||
+        approverUser?.roleLevel === RoleLevel.SUPER_ADMIN
+        ? RoleLevel.SUPER_ADMIN
+        : approverUser?.roleLevel ?? approverUser?.designation?.roleLevel ?? session.user.roleLevel;
     const isSuperAdmin =
       session.user.roleLevel === RoleLevel.SUPER_ADMIN ||
-      approverUser?.designation?.roleLevel === RoleLevel.SUPER_ADMIN;
+    approverEffectiveRole === RoleLevel.SUPER_ADMIN;
     const isHR =
       (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
       (approverUser?.designation?.title || "").toLowerCase().includes("hr manager") ||
@@ -338,7 +348,7 @@ export async function rejectLeaveAction(
     const approverName = approverUser?.name || session.user.name || "Authorized Approver";
     const determinedLevel = determineApprovalLevel(
       {
-        roleLevel: approverUser?.designation?.roleLevel || session.user.roleLevel,
+        roleLevel: approverEffectiveRole,
         designationTitle: approverUser?.designation?.title || session.user.designationTitle,
         appRoleName: approverUser?.appRole?.name || session.user.appRole?.name,
         isDeptHead: Boolean(approverUser?.managedDepartment),

@@ -76,50 +76,56 @@ export const authOptions: NextAuthOptions = {
         const resolvedDepartmentName =
           user.department?.name ?? user.managedDepartment?.name ?? null;
 
+        const effectiveRoleLevel =
+          user.designation.roleLevel === RoleLevel.SUPER_ADMIN ||
+            user.roleLevel === RoleLevel.SUPER_ADMIN
+            ? RoleLevel.SUPER_ADMIN
+            : (user.roleLevel ?? user.designation.roleLevel);
+
         // Super Admin guarantees 100% permissions across all modules
         const effectiveAppRole =
-          user.designation.roleLevel === RoleLevel.SUPER_ADMIN
-            ? {
-                ...(user.appRole || {}),
-                id: user.appRole?.id || "super-admin-role",
-                name: "Super Admin",
-                canViewEmployees: true,
-                canCreateEmployees: true,
-                canEditEmployees: true,
-                canDeleteEmployees: true,
-                canViewBranches: true,
-                canCreateBranches: true,
-                canEditBranches: true,
-                canDeleteBranches: true,
-                canViewAttendance: true,
-                canExportAttendance: true,
-                scopeAttendanceAll: true,
-                canViewLeaves: true,
-                canApproveLeaves: true,
-                scopeLeavesAll: true,
-                canManageLeavePolicies: true,
-                canViewOnDuty: true,
-                canApproveOnDuty: true,
-                scopeOnDutyAll: true,
-                canViewReports: true,
-                canExportReports: true,
-                canManageRoles: true,
-                canManageDepartments: true,
-                canViewAssets: true,
-                canRequestAssets: true,
-                canApproveL1Assets: true,
-                canApproveL2Assets: true,
-                canManageAssetPayments: true,
-                canManageInventory: true,
-              }
-            : user.appRole || null;
+        effectiveRoleLevel === RoleLevel.SUPER_ADMIN
+          ? {
+            ...(user.appRole || {}),
+            id: user.appRole?.id || "super-admin-role",
+            name: "Super Admin",
+            canViewEmployees: true,
+            canCreateEmployees: true,
+            canEditEmployees: true,
+            canDeleteEmployees: true,
+            canViewBranches: true,
+            canCreateBranches: true,
+            canEditBranches: true,
+            canDeleteBranches: true,
+            canViewAttendance: true,
+            canExportAttendance: true,
+            scopeAttendanceAll: true,
+            canViewLeaves: true,
+            canApproveLeaves: true,
+            scopeLeavesAll: true,
+            canManageLeavePolicies: true,
+            canViewOnDuty: true,
+            canApproveOnDuty: true,
+            scopeOnDutyAll: true,
+            canViewReports: true,
+            canExportReports: true,
+            canManageRoles: true,
+            canManageDepartments: true,
+            canViewAssets: true,
+            canRequestAssets: true,
+            canApproveL1Assets: true,
+            canApproveL2Assets: true,
+            canManageAssetPayments: true,
+            canManageInventory: true,
+          }
+          : user.appRole || null;
 
         return {
           id: user.id,
           name: user.name,
           email: user.email,
           employeeId: user.employeeId,
-          roleLevel: user.designation.roleLevel,
+          roleLevel: effectiveRoleLevel,
           designationTitle: user.designation.title,
           branchId: resolvedBranchId,
           clusterId: resolvedClusterId,

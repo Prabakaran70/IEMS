@@ -18,12 +18,13 @@ export async function requireSuperAdminSession() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { status: true, designation: { select: { roleLevel: true } } },
+    select: { status: true, roleLevel: true, designation: { select: { roleLevel: true } } },
   });
   if (
     !user ||
     user.status === "INACTIVE" ||
-    user.designation.roleLevel !== RoleLevel.SUPER_ADMIN
+    (user.roleLevel !== RoleLevel.SUPER_ADMIN &&
+      user.designation.roleLevel !== RoleLevel.SUPER_ADMIN)
   ) {
     throw new Error("Unauthorized: Super Admin permissions required");
   }
@@ -35,6 +36,7 @@ export async function hasLeavePoliciesPermission(userId: string): Promise<boolea
     where: { id: userId },
     select: {
       status: true,
+      roleLevel: true,
       designation: { select: { roleLevel: true } },
       appRole: { select: { canManageLeavePolicies: true } },
     },
@@ -42,9 +44,10 @@ export async function hasLeavePoliciesPermission(userId: string): Promise<boolea
 
   return Boolean(
     user &&
-      user.status !== "INACTIVE" &&
-      (user.designation.roleLevel === RoleLevel.SUPER_ADMIN ||
-        user.appRole?.canManageLeavePolicies)
+    user.status !== "INACTIVE" &&
+    (user.roleLevel === RoleLevel.SUPER_ADMIN ||
+      user.designation.roleLevel === RoleLevel.SUPER_ADMIN ||
+      user.appRole?.canManageLeavePolicies)
   );
 }
 
@@ -131,6 +134,7 @@ export async function requireHRManagementSession(requiredPermission?: HRActionPe
     where: { id: session.user.id },
     select: {
       status: true,
+      roleLevel: true,
       department: { select: { name: true, code: true } },
       designation: { select: { title: true, roleLevel: true } },
       appRole: true,
@@ -140,7 +144,10 @@ export async function requireHRManagementSession(requiredPermission?: HRActionPe
     throw new Error("Unauthorized: Active user account required");
   }
 
-  if (user.designation?.roleLevel === RoleLevel.SUPER_ADMIN) {
+  if (
+    user.roleLevel === RoleLevel.SUPER_ADMIN ||
+    user.designation?.roleLevel === RoleLevel.SUPER_ADMIN
+  ) {
     return session.user;
   }
 

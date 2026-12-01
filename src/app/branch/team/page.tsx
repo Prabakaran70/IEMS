@@ -199,8 +199,8 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
     scopeType === "DEPARTMENT" && selectedDepartmentId
       ? { departmentId: selectedDepartmentId }
       : scopeType === "BRANCH" && selectedBranchId
-      ? { branchId: selectedBranchId }
-      : null;
+        ? { branchId: selectedBranchId }
+        : null;
 
   if (queryCondition) {
     const rawStaff = await prisma.user.findMany({
@@ -268,37 +268,37 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
         designation: {
           id: s.designation.id,
           title: s.designation.title,
-          roleLevel: s.designation.roleLevel,
+          roleLevel: s.designation.roleLevel === RoleLevel.SUPER_ADMIN ? RoleLevel.SUPER_ADMIN : (s.roleLevel ?? s.designation.roleLevel),
         },
         product: s.product
           ? {
-              id: s.product.id,
-              name: s.product.name,
-            }
+            id: s.product.id,
+            name: s.product.name,
+          }
           : null,
         branch: s.branch
           ? {
-              name: s.branch.name,
-              code: s.branch.code,
-            }
+            name: s.branch.name,
+            code: s.branch.code,
+          }
           : null,
         attendanceToday: att
           ? {
-              type: att.type,
-              punchInTime: att.punchInTime ? att.punchInTime.toISOString() : null,
-              punchOutTime: att.punchOutTime ? att.punchOutTime.toISOString() : null,
-            }
+            type: att.type,
+            punchInTime: att.punchInTime ? att.punchInTime.toISOString() : null,
+            punchOutTime: att.punchOutTime ? att.punchOutTime.toISOString() : null,
+          }
           : null,
         activeOD: od
           ? {
-              destination: od.destination,
-              purpose: od.purpose,
-            }
+            destination: od.destination,
+            purpose: od.purpose,
+          }
           : null,
         activeLeave: lv
           ? {
-              leaveType: lv.leaveType,
-            }
+            leaveType: lv.leaveType,
+          }
           : null,
       };
     });
