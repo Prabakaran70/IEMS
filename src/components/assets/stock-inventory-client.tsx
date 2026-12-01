@@ -274,100 +274,100 @@ export function StockInventoryClient({
   return (
     <div className="space-y-6 w-full">
       {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
-                Consumables & Bulk Tracking
-              </span>
-              <span className="text-xs text-[#6B7280]">{items.length} total SKUs</span>
-            </div>
-            <h1 className="text-xl md:text-2xl font-bold text-[#111827] mt-1.5">
-              Stock Inventory Management
-            </h1>
-            <p className="text-xs text-[#6B7280] mt-0.5">
-              Quantity-based tracking for peripherals, cables, adapters, connectors, and consumables with minimum reorder thresholds.
-            </p>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
+              Consumables & Bulk Tracking
+            </span>
+            <span className="text-xs text-[#6B7280]">{items.length} total SKUs</span>
           </div>
+          <h1 className="text-xl md:text-2xl font-bold text-[#111827] mt-1.5">
+            Stock Inventory Management
+          </h1>
+          <p className="text-xs text-[#6B7280] mt-0.5">
+            Quantity-based tracking for peripherals, cables, adapters, connectors, and consumables with minimum reorder thresholds.
+          </p>
+        </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={handleExportCSV}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E5E7EB] bg-white text-xs font-semibold text-[#111827] hover:bg-[#F7F8FA] transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-[#6B7280]" />
+            <span>Export CSV</span>
+          </button>
+
+          {canManageStockInwarding(user as any) && (
             <button
-              onClick={handleExportCSV}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E5E7EB] bg-white text-xs font-semibold text-[#111827] hover:bg-[#F7F8FA] transition-colors"
+              onClick={() => setIsCreateModalOpen(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#006837] text-xs font-semibold text-white hover:bg-[#004D29] transition-colors shadow-xs"
             >
-              <Download className="w-3.5 h-3.5 text-[#6B7280]" />
-              <span>Export CSV</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Stock Item</span>
             </button>
+          )}
+        </div>
+      </div>
 
-            {canManageStockInwarding(user as any) && (
-              <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#006837] text-xs font-semibold text-white hover:bg-[#004D29] transition-colors shadow-xs"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Stock Item</span>
-              </button>
-            )}
+      {/* Inventory Summary Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs">
+          <span className="text-xs text-[#6B7280] font-semibold">Total Stock SKUs</span>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl font-bold text-[#111827]">{items.length}</span>
+            <span className="text-xs text-[#6B7280]">catalog items</span>
           </div>
         </div>
 
-        {/* Inventory Summary Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs">
-            <span className="text-xs text-[#6B7280] font-semibold">Total Stock SKUs</span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold text-[#111827]">{items.length}</span>
-              <span className="text-xs text-[#6B7280]">catalog items</span>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs">
-            <span className="text-xs text-[#6B7280] font-semibold">Total Physical Units</span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold text-[#006837]">{totalUnits.toLocaleString()}</span>
-              <span className="text-xs text-[#6B7280]">on-hand</span>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs">
-            <span className="text-xs text-[#6B7280] font-semibold">Low-Stock Items</span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className={`text-2xl font-bold ${lowCount > 0 ? "text-[#DC2626]" : "text-[#006837]"}`}>
-                {lowCount}
-              </span>
-              <span className="text-xs text-[#6B7280]">below minimum</span>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs">
-            <span className="text-xs text-[#6B7280] font-semibold">Total Valuation</span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold text-[#111827]">
-                ₹{totalValuation.toLocaleString()}
-              </span>
-              <span className="text-xs text-[#6B7280]">inventory cost</span>
-            </div>
+        <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs">
+          <span className="text-xs text-[#6B7280] font-semibold">Total Physical Units</span>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl font-bold text-[#006837]">{totalUnits.toLocaleString()}</span>
+            <span className="text-xs text-[#6B7280]">on-hand</span>
           </div>
         </div>
 
-        {/* Filters & Search */}
-        <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by SKU, item name, vendor, storage location..."
-              className="w-full pl-9 pr-4 py-2 rounded-lg border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#006837] bg-white placeholder-[#9CA3AF]"
-            />
+        <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs">
+          <span className="text-xs text-[#6B7280] font-semibold">Low-Stock Items</span>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className={`text-2xl font-bold ${lowCount > 0 ? "text-[#DC2626]" : "text-[#006837]"}`}>
+              {lowCount}
+            </span>
+            <span className="text-xs text-[#6B7280]">below minimum</span>
           </div>
+        </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+        <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs">
+          <span className="text-xs text-[#6B7280] font-semibold">Total Valuation</span>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="text-2xl font-bold text-[#111827]">
+              ₹{totalValuation.toLocaleString()}
+            </span>
+            <span className="text-xs text-[#6B7280]">inventory cost</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Filters & Search */}
+      <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by SKU, item name, vendor, storage location..."
+            className="w-full pl-9 pr-4 py-2 rounded-lg border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#006837] bg-white placeholder-[#9CA3AF]"
+          />
+        </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-wrap">
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#006837] bg-white font-medium"
+              className="w-full sm:w-auto px-3 py-2 rounded-lg border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#006837] bg-white font-medium"
             >
               <option value="ALL">All Categories</option>
               {categories.map((c) => (
@@ -378,7 +378,7 @@ export function StockInventoryClient({
             <select
               value={stockLevelFilter}
               onChange={(e) => setStockLevelFilter(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#006837] bg-white font-medium"
+              className="w-full sm:w-auto px-3 py-2 rounded-lg border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#006837] bg-white font-medium"
             >
               <option value="ALL">All Stock Levels</option>
               <option value="LOW">Low Stock Only</option>
@@ -398,7 +398,7 @@ export function StockInventoryClient({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
+              <table className="w-full min-w-[860px] text-xs text-left border-collapse">
                 <thead>
                   <tr className="bg-[#F7F8FA] border-b border-[#E5E7EB] text-[#6B7280] font-bold">
                     <th className="p-3 pl-4">SKU & Item Name</th>
@@ -459,13 +459,12 @@ export function StockInventoryClient({
 
                         <td className="p-3 text-center">
                           <span
-                            className={`font-bold px-2 py-0.5 rounded-full text-[11px] ${
-                              isLow
-                                ? "bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]"
-                                : isReorder
+                            className={`font-bold px-2 py-0.5 rounded-full text-[11px] ${isLow
+                              ? "bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]"
+                              : isReorder
                                 ? "bg-[#FFFBEB] text-[#B45309] border border-[#FECACA]"
                                 : "bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]"
-                            }`}
+                              }`}
                           >
                             {item.availableQuantity} {item.uom}
                           </span>
@@ -523,9 +522,9 @@ export function StockInventoryClient({
 
         {/* Create Stock Item Modal */}
         {isCreateModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/40 backdrop-blur-xs">
-            <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
-              <div className="px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-neutral-900/40 backdrop-blur-xs">
+            <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xl w-full max-w-xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
+              <div className="px-4 sm:px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-bold text-[#111827]">Create New Stock Item</h3>
                   <p className="text-xs text-[#6B7280]">Register consumable or bulk hardware item for inventory tracking.</p>
@@ -535,14 +534,14 @@ export function StockInventoryClient({
                 </button>
               </div>
 
-              <form onSubmit={handleCreateItem} className="p-6 overflow-y-auto space-y-4 text-xs">
+              <form onSubmit={handleCreateItem} className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs">
                 {createError && (
                   <div className="p-3 rounded-lg bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] font-medium">
                     {createError}
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-[#111827] block mb-1">Item Name *</label>
                     <input
@@ -568,7 +567,7 @@ export function StockInventoryClient({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-[#111827] block mb-1">Category *</label>
                     <input
@@ -594,7 +593,7 @@ export function StockInventoryClient({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="font-bold text-[#111827] block mb-1">Initial Stock</label>
                     <input
@@ -631,7 +630,7 @@ export function StockInventoryClient({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-[#111827] block mb-1">Storage Location</label>
                     <input
@@ -689,8 +688,8 @@ export function StockInventoryClient({
 
         {/* Adjust Stock Balance Modal */}
         {adjustingItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/40 backdrop-blur-xs">
-            <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xl w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-neutral-900/40 backdrop-blur-xs">
+            <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xl w-full max-w-md p-4 sm:p-6 max-h-[92dvh] overflow-y-auto space-y-4 animate-in fade-in zoom-in-95">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-[#111827]">Stock Balance Adjustment</h3>
@@ -767,8 +766,8 @@ export function StockInventoryClient({
 
         {/* Record Damaged Stock Modal */}
         {damagingItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/40 backdrop-blur-xs">
-            <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xl w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-neutral-900/40 backdrop-blur-xs">
+            <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xl w-full max-w-md p-4 sm:p-6 max-h-[92dvh] overflow-y-auto space-y-4 animate-in fade-in zoom-in-95">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-full bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
                   <ShieldAlert className="w-5 h-5" />
@@ -842,6 +841,6 @@ export function StockInventoryClient({
             </div>
           </div>
         )}
-    </div>
-  );
+      </div>
+      );
 }

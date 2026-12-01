@@ -43,6 +43,8 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { SlideOver } from "@/components/ui/slide-over";
+import { ResponsiveSelect } from "@/components/ui/responsive-select";
+import { ResponsiveDateInput } from "@/components/ui/responsive-date-input";
 import { toast } from "@/components/ui/toast";
 import {
   submitOfficeRequestAction,
@@ -732,7 +734,7 @@ export function OfficeRequestsClient({
       {/* 1. CLEAN HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E5E7EB]">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl font-bold tracking-tight text-[#111827]">
               Office Requisitions & Procurement
             </h1>
@@ -745,7 +747,7 @@ export function OfficeRequestsClient({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Notifications Button */}
           <button
             type="button"
@@ -808,9 +810,8 @@ export function OfficeRequestsClient({
         <button
           type="button"
           onClick={() => setActiveTab("admin_proposals")}
-          className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${
-            activeTab === "admin_proposals" ? "border-[#F59E0B] ring-2 ring-[#FEF3C7] bg-[#FFFBEB]/30" : "border-[#E5E7EB]"
-          }`}
+          className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${activeTab === "admin_proposals" ? "border-[#F59E0B] ring-2 ring-[#FEF3C7] bg-[#FFFBEB]/30" : "border-[#E5E7EB]"
+            }`}
         >
           <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#B45309] uppercase">
             <span>Stage 1</span>
@@ -830,9 +831,8 @@ export function OfficeRequestsClient({
         <button
           type="button"
           onClick={() => setActiveTab("accounts_budget")}
-          className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${
-            activeTab === "accounts_budget" ? "border-[#2563EB] ring-2 ring-[#DBEAFE] bg-[#EFF6FF]/30" : "border-[#E5E7EB]"
-          }`}
+          className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${activeTab === "accounts_budget" ? "border-[#2563EB] ring-2 ring-[#DBEAFE] bg-[#EFF6FF]/30" : "border-[#E5E7EB]"
+            }`}
         >
           <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#1D4ED8] uppercase">
             <span>Stage 2</span>
@@ -852,9 +852,8 @@ export function OfficeRequestsClient({
         <button
           type="button"
           onClick={() => setActiveTab("admin_purchases")}
-          className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${
-            activeTab === "admin_purchases" ? "border-[#4F46E5] ring-2 ring-[#E0E7FF] bg-[#EEF2FF]/30" : "border-[#E5E7EB]"
-          }`}
+          className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${activeTab === "admin_purchases" ? "border-[#4F46E5] ring-2 ring-[#E0E7FF] bg-[#EEF2FF]/30" : "border-[#E5E7EB]"
+            }`}
         >
           <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#4338CA] uppercase">
             <span>Stage 3</span>
@@ -874,9 +873,8 @@ export function OfficeRequestsClient({
         <button
           type="button"
           onClick={() => setActiveTab("accounts_stock")}
-          className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${
-            activeTab === "accounts_stock" ? "border-[#7C3AED] ring-2 ring-[#EDE9FE] bg-[#F5F3FF]/30" : "border-[#E5E7EB]"
-          }`}
+          className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${activeTab === "accounts_stock" ? "border-[#7C3AED] ring-2 ring-[#EDE9FE] bg-[#F5F3FF]/30" : "border-[#E5E7EB]"
+            }`}
         >
           <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#6D28D9] uppercase">
             <span>Stage 4</span>
@@ -896,9 +894,8 @@ export function OfficeRequestsClient({
         <button
           type="button"
           onClick={() => setActiveTab("completed")}
-          className={`p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${
-            activeTab === "completed" ? "border-[#006837] ring-2 ring-[#E8F4ED] bg-[#E8F4ED]/30" : "border-[#E5E7EB]"
-          }`}
+          className={`col-span-2 lg:col-span-1 p-3.5 bg-white rounded-xl border text-left transition-all hover:shadow-xs cursor-pointer ${activeTab === "completed" ? "border-[#006837] ring-2 ring-[#E8F4ED] bg-[#E8F4ED]/30" : "border-[#E5E7EB]"
+            }`}
         >
           <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#006837] uppercase">
             <span>Closed</span>
@@ -918,8 +915,8 @@ export function OfficeRequestsClient({
 
       {/* 3. ACTIONABLE DESK BANNERS (Shown ONLY when there is actual pending work) */}
       {isAdminManager && (counters.admin_proposals > 0 || counters.admin_purchases > 0) && (
-        <div className="p-3 bg-[#FFFBEB] border border-[#FDE68A] rounded-xl flex items-center justify-between text-xs text-[#92400E] shadow-2xs">
-          <div className="flex items-center gap-2.5">
+        <div className="p-3 bg-[#FFFBEB] border border-[#FDE68A] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-[#92400E] shadow-2xs">
+          <div className="flex items-start sm:items-center gap-2.5">
             <div className="w-6 h-6 rounded-full bg-[#FEF3C7] flex items-center justify-center shrink-0 text-[#B45309]">
               <Building2 className="w-3.5 h-3.5" />
             </div>
@@ -932,7 +929,7 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={() => setActiveTab(counters.admin_proposals > 0 ? "admin_proposals" : "admin_purchases")}
-            className="px-2.5 py-1 text-xs font-semibold rounded-md bg-[#D97706] text-white hover:bg-[#B45309] transition-colors shrink-0 cursor-pointer"
+            className="self-start sm:self-auto px-2.5 py-1 text-xs font-semibold rounded-md bg-[#D97706] text-white hover:bg-[#B45309] transition-colors shrink-0 cursor-pointer"
           >
             Review Now
           </button>
@@ -940,8 +937,8 @@ export function OfficeRequestsClient({
       )}
 
       {isAccountsAdmin && (counters.accounts_budget > 0 || counters.accounts_stock > 0) && (
-        <div className="p-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl flex items-center justify-between text-xs text-[#1E40AF] shadow-2xs">
-          <div className="flex items-center gap-2.5">
+        <div className="p-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-[#1E40AF] shadow-2xs">
+          <div className="flex items-start sm:items-center gap-2.5">
             <div className="w-6 h-6 rounded-full bg-[#DBEAFE] flex items-center justify-center shrink-0 text-[#1D4ED8]">
               <DollarSign className="w-3.5 h-3.5" />
             </div>
@@ -954,7 +951,7 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={() => setActiveTab(counters.accounts_budget > 0 ? "accounts_budget" : "accounts_stock")}
-            className="px-2.5 py-1 text-xs font-semibold rounded-md bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shrink-0 cursor-pointer"
+            className="self-start sm:self-auto px-2.5 py-1 text-xs font-semibold rounded-md bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors shrink-0 cursor-pointer"
           >
             Review Now
           </button>
@@ -967,16 +964,14 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={() => setActiveTab("all")}
-            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-              activeTab === "all"
+            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${activeTab === "all"
                 ? "border-[#006837] text-[#006837] font-bold"
                 : "border-transparent text-[#6B7280] hover:text-[#111827]"
-            }`}
+              }`}
           >
             <span>All Requests</span>
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-              activeTab === "all" ? "bg-[#E8F4ED] text-[#006837]" : "bg-neutral-100 text-[#6B7280]"
-            }`}>
+            <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === "all" ? "bg-[#E8F4ED] text-[#006837]" : "bg-neutral-100 text-[#6B7280]"
+              }`}>
               {counters.all}
             </span>
           </button>
@@ -986,16 +981,14 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={() => setActiveTab("my_department")}
-            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-              activeTab === "my_department"
+            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${activeTab === "my_department"
                 ? "border-[#006837] text-[#006837] font-bold"
                 : "border-transparent text-[#6B7280] hover:text-[#111827]"
-            }`}
+              }`}
           >
             <span>My Department</span>
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-              activeTab === "my_department" ? "bg-[#E8F4ED] text-[#006837]" : "bg-neutral-100 text-[#6B7280]"
-            }`}>
+            <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === "my_department" ? "bg-[#E8F4ED] text-[#006837]" : "bg-neutral-100 text-[#6B7280]"
+              }`}>
               {counters.my_department}
             </span>
           </button>
@@ -1006,11 +999,10 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={() => setActiveTab("admin_proposals")}
-            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-              activeTab === "admin_proposals"
+            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${activeTab === "admin_proposals"
                 ? "border-[#F59E0B] text-[#92400E] font-bold"
                 : "border-transparent text-[#6B7280] hover:text-[#111827]"
-            }`}
+              }`}
           >
             <span>1. Awaiting Proposal</span>
             {counters.admin_proposals > 0 && (
@@ -1026,11 +1018,10 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={() => setActiveTab("accounts_budget")}
-            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-              activeTab === "accounts_budget"
+            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${activeTab === "accounts_budget"
                 ? "border-[#2563EB] text-[#1E40AF] font-bold"
                 : "border-transparent text-[#6B7280] hover:text-[#111827]"
-            }`}
+              }`}
           >
             <span>2. Budget Approvals</span>
             {counters.accounts_budget > 0 && (
@@ -1046,11 +1037,10 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={() => setActiveTab("admin_purchases")}
-            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-              activeTab === "admin_purchases"
+            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${activeTab === "admin_purchases"
                 ? "border-[#4F46E5] text-[#3730A3] font-bold"
                 : "border-transparent text-[#6B7280] hover:text-[#111827]"
-            }`}
+              }`}
           >
             <span>3. Purchase & Bill</span>
             {counters.admin_purchases > 0 && (
@@ -1066,11 +1056,10 @@ export function OfficeRequestsClient({
           <button
             type="button"
             onClick={() => setActiveTab("accounts_stock")}
-            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-              activeTab === "accounts_stock"
+            className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${activeTab === "accounts_stock"
                 ? "border-[#7C3AED] text-[#5B21B6] font-bold"
                 : "border-transparent text-[#6B7280] hover:text-[#111827]"
-            }`}
+              }`}
           >
             <span>4. Stock Verification</span>
             {counters.accounts_stock > 0 && (
@@ -1084,16 +1073,14 @@ export function OfficeRequestsClient({
         <button
           type="button"
           onClick={() => setActiveTab("completed")}
-          className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-            activeTab === "completed"
+          className={`px-3 py-2.5 border-b-2 transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${activeTab === "completed"
               ? "border-[#006837] text-[#006837] font-bold"
               : "border-transparent text-[#6B7280] hover:text-[#111827]"
-          }`}
+            }`}
         >
           <span>Completed</span>
-          <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-            activeTab === "completed" ? "bg-[#E8F4ED] text-[#006837]" : "bg-neutral-100 text-[#6B7280]"
-          }`}>
+          <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === "completed" ? "bg-[#E8F4ED] text-[#006837]" : "bg-neutral-100 text-[#6B7280]"
+            }`}>
             {counters.completed}
           </span>
         </button>
@@ -1112,11 +1099,12 @@ export function OfficeRequestsClient({
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <select
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          <ResponsiveSelect
+            label="Category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white text-[#111827] font-medium focus:outline-none focus:border-[#006837]"
+            className="w-full sm:w-auto px-3 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white text-[#111827] font-medium focus:outline-none focus:border-[#006837]"
           >
             <option value="ALL">All Categories</option>
             {Object.entries(CATEGORY_LABELS).map(([cat, label]) => (
@@ -1124,12 +1112,13 @@ export function OfficeRequestsClient({
                 {label}
               </option>
             ))}
-          </select>
+          </ResponsiveSelect>
 
-          <select
+          <ResponsiveSelect
+            label="Department"
             value={departmentFilter}
             onChange={(e) => setDepartmentFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white text-[#111827] font-medium focus:outline-none focus:border-[#006837]"
+            className="w-full sm:w-auto px-3 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white text-[#111827] font-medium focus:outline-none focus:border-[#006837]"
           >
             <option value="ALL">All Departments</option>
             {departments.map((d) => (
@@ -1137,1115 +1126,1114 @@ export function OfficeRequestsClient({
                 {d.name}
               </option>
             ))}
-          </select>
+          </ResponsiveSelect>
         </div>
       </div>
 
       {/* 6. REQUESTS TABLE */}
       <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-2xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-[#E5E7EB] bg-[#F1F3F5] text-[10px] font-bold uppercase tracking-wider text-[#6B7280] h-10">
-                <th className="px-4 py-2.5 font-bold">Ticket & Requisition</th>
-                <th className="px-4 py-2.5 font-bold">Department</th>
-                <th className="px-4 py-2.5 font-bold">Category & Qty</th>
-                <th className="px-4 py-2.5 font-bold">Status & Stage</th>
-                <th className="px-4 py-2.5 font-bold">Financials</th>
-                <th className="px-4 py-2.5 font-bold text-right">Actions</th>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[780px] text-left border-collapse text-xs">
+          <thead>
+            <tr className="border-b border-[#E5E7EB] bg-[#F1F3F5] text-[10px] font-bold uppercase tracking-wider text-[#6B7280] h-10">
+              <th className="px-4 py-2.5 font-bold">Ticket & Requisition</th>
+              <th className="px-4 py-2.5 font-bold">Department</th>
+              <th className="px-4 py-2.5 font-bold">Category & Qty</th>
+              <th className="px-4 py-2.5 font-bold">Status & Stage</th>
+              <th className="px-4 py-2.5 font-bold">Financials</th>
+              <th className="px-4 py-2.5 font-bold text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E5E7EB]">
+            {filteredRequests.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-16 text-center text-[#6B7280]">
+                  <div className="w-12 h-12 rounded-full bg-[#F1F3F5] border border-[#E5E7EB] flex items-center justify-center mx-auto mb-2.5 text-[#6B7280]">
+                    <Package className="w-5 h-5 text-[#6B7280]" />
+                  </div>
+                  <p className="font-bold text-sm text-[#111827]">No requisitions in this stage</p>
+                  <p className="text-xs text-[#6B7280] mt-0.5">
+                    {searchQuery
+                      ? "Try refining your search keyword or filters."
+                      : "There are currently no items requiring attention in this tab."}
+                  </p>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E5E7EB]">
-              {filteredRequests.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-16 text-center text-[#6B7280]">
-                    <div className="w-12 h-12 rounded-full bg-[#F1F3F5] border border-[#E5E7EB] flex items-center justify-center mx-auto mb-2.5 text-[#6B7280]">
-                      <Package className="w-5 h-5 text-[#6B7280]" />
-                    </div>
-                    <p className="font-bold text-sm text-[#111827]">No requisitions in this stage</p>
-                    <p className="text-xs text-[#6B7280] mt-0.5">
-                      {searchQuery
-                        ? "Try refining your search keyword or filters."
-                        : "There are currently no items requiring attention in this tab."}
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                filteredRequests.map((req) => {
-                  const statusConf = STATUS_CONFIG[req.status];
-                  const StatusIcon = statusConf.icon;
+            ) : (
+              filteredRequests.map((req) => {
+                const statusConf = STATUS_CONFIG[req.status];
+                const StatusIcon = statusConf.icon;
 
-                  return (
-                    <tr key={req.id} className="hover:bg-neutral-50/80 transition-colors">
-                      {/* Ticket & Title */}
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono font-bold text-neutral-900 text-xs">
-                            {req.requestNumber}
-                          </span>
-                          <span className={`px-1.5 py-0.2 rounded text-[10px] font-semibold border ${PRIORITY_CONFIG[req.priority].badge}`}>
-                            {PRIORITY_CONFIG[req.priority].label}
-                          </span>
-                        </div>
-                        <div className="font-semibold text-neutral-900 mt-0.5 line-clamp-1">
-                          {req.title}
-                        </div>
-                        <div className="text-[11px] text-neutral-500 font-mono mt-0.5">
-                          Raised by {req.requester.name} on {new Date(req.createdAt).toLocaleDateString()}
-                        </div>
-                      </td>
-
-                      {/* Department */}
-                      <td className="px-4 py-3">
-                        <span className="inline-flex items-center gap-1 font-medium text-neutral-800">
-                          <Building2 className="w-3.5 h-3.5 text-neutral-500" />
-                          {req.department.name}
+                return (
+                  <tr key={req.id} className="hover:bg-neutral-50/80 transition-colors">
+                    {/* Ticket & Title */}
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono font-bold text-neutral-900 text-xs">
+                          {req.requestNumber}
                         </span>
-                        {req.branch && (
-                          <div className="text-[10px] text-neutral-500 mt-0.5">
-                            Branch: {req.branch.name}
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Category & Quantity */}
-                      <td className="px-4 py-3">
-                        <div className="text-neutral-800 font-medium">
-                          {CATEGORY_LABELS[req.category]}
-                        </div>
-                        <div className="text-neutral-500 font-mono text-[11px] mt-0.5">
-                          {req.quantity} {req.unit}
-                        </div>
-                      </td>
-
-                      {/* Status & Stage */}
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border ${statusConf.badge}`}>
-                          <StatusIcon className="w-3 h-3" />
-                          {statusConf.label}
+                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-semibold border ${PRIORITY_CONFIG[req.priority].badge}`}>
+                          {PRIORITY_CONFIG[req.priority].label}
                         </span>
-                        <div className="text-[10px] text-neutral-500 font-mono mt-1">
-                          {statusConf.stage}
+                      </div>
+                      <div className="font-semibold text-neutral-900 mt-0.5 line-clamp-1">
+                        {req.title}
+                      </div>
+                      <div className="text-[11px] text-neutral-500 font-mono mt-0.5">
+                        Raised by {req.requester.name} on {new Date(req.createdAt).toLocaleDateString()}
+                      </div>
+                    </td>
+
+                    {/* Department */}
+                    <td className="px-4 py-3">
+                      <span className="inline-flex items-center gap-1 font-medium text-neutral-800">
+                        <Building2 className="w-3.5 h-3.5 text-neutral-500" />
+                        {req.department.name}
+                      </span>
+                      {req.branch && (
+                        <div className="text-[10px] text-neutral-500 mt-0.5">
+                          Branch: {req.branch.name}
                         </div>
-                      </td>
+                      )}
+                    </td>
 
-                      {/* Financials / Vendor */}
-                      <td className="px-4 py-3">
-                        {req.estimatedCost ? (
-                          <div>
-                            <div className="font-mono font-bold text-neutral-900">
-                              ₹{req.estimatedCost.toLocaleString("en-IN")}
-                            </div>
-                            <div className="text-[10px] text-neutral-500 truncate max-w-[140px]">
-                              Vendor: {req.vendorName || "Quoted"}
-                            </div>
-                            {req.actualAmount && (
-                              <div className="text-[10px] text-emerald-700 font-mono font-semibold">
-                                Actual: ₹{req.actualAmount.toLocaleString("en-IN")}
-                              </div>
-                            )}
+                    {/* Category & Quantity */}
+                    <td className="px-4 py-3">
+                      <div className="text-neutral-800 font-medium">
+                        {CATEGORY_LABELS[req.category]}
+                      </div>
+                      <div className="text-neutral-500 font-mono text-[11px] mt-0.5">
+                        {req.quantity} {req.unit}
+                      </div>
+                    </td>
+
+                    {/* Status & Stage */}
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border ${statusConf.badge}`}>
+                        <StatusIcon className="w-3 h-3" />
+                        {statusConf.label}
+                      </span>
+                      <div className="text-[10px] text-neutral-500 font-mono mt-1">
+                        {statusConf.stage}
+                      </div>
+                    </td>
+
+                    {/* Financials / Vendor */}
+                    <td className="px-4 py-3">
+                      {req.estimatedCost ? (
+                        <div>
+                          <div className="font-mono font-bold text-neutral-900">
+                            ₹{req.estimatedCost.toLocaleString("en-IN")}
                           </div>
-                        ) : (
-                          <span className="text-[11px] text-neutral-400 font-mono">
-                            Awaiting Quote
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Role Actions */}
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {/* STAGE 2 ACTION: Admin Manager Prepares Proposal */}
-                          {isAdminManager && req.status === OfficeRequestStatus.PENDING_ADMIN_PROPOSAL && (
-                            <button
-                              type="button"
-                              onClick={() => openProposalModal(req)}
-                              className="px-2.5 py-1 text-[11px] font-semibold rounded bg-neutral-900 text-white hover:bg-neutral-800 shadow-2xs transition-colors"
-                            >
-                              Prepare Proposal
-                            </button>
+                          <div className="text-[10px] text-neutral-500 truncate max-w-[140px]">
+                            Vendor: {req.vendorName || "Quoted"}
+                          </div>
+                          {req.actualAmount && (
+                            <div className="text-[10px] text-emerald-700 font-mono font-semibold">
+                              Actual: ₹{req.actualAmount.toLocaleString("en-IN")}
+                            </div>
                           )}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-neutral-400 font-mono">
+                          Awaiting Quote
+                        </span>
+                      )}
+                    </td>
 
-                          {/* STAGE 3 ACTION: Accounts Admin Accepts Budget */}
-                          {isAccountsAdmin && req.status === OfficeRequestStatus.PENDING_ACCOUNTS_APPROVAL && (
-                            <button
-                              type="button"
-                              onClick={() => openBudgetModal(req)}
-                              className="px-2.5 py-1 text-[11px] font-semibold rounded bg-blue-600 text-white hover:bg-blue-700 shadow-2xs transition-colors"
-                            >
-                              Sanction Budget
-                            </button>
-                          )}
-
-                          {/* STAGE 4 ACTION: Admin Manager Uploads Bill */}
-                          {isAdminManager && req.status === OfficeRequestStatus.PURCHASE_AUTHORIZED && (
-                            <button
-                              type="button"
-                              onClick={() => openReceiptModal(req)}
-                              className="px-2.5 py-1 text-[11px] font-semibold rounded bg-indigo-600 text-white hover:bg-indigo-700 shadow-2xs transition-colors flex items-center gap-1"
-                            >
-                              <UploadCloud className="w-3 h-3" />
-                              Upload Bill
-                            </button>
-                          )}
-
-                          {/* STAGE 5 ACTION: Accounts Admin Verifies Stock */}
-                          {isAccountsAdmin && req.status === OfficeRequestStatus.RECEIPT_SUBMITTED && (
-                            <button
-                              type="button"
-                              onClick={() => openStockModal(req)}
-                              className="px-2.5 py-1 text-[11px] font-semibold rounded bg-emerald-600 text-white hover:bg-emerald-700 shadow-2xs transition-colors flex items-center gap-1"
-                            >
-                              <CheckCircle2 className="w-3 h-3" />
-                              Verify Stock
-                            </button>
-                          )}
-
-                          {/* Rejection Button (Admin Manager or Accounts Admin) */}
-                          {(isAdminManager || isAccountsAdmin) &&
-                            (req.status === OfficeRequestStatus.PENDING_ADMIN_PROPOSAL ||
-                              req.status === OfficeRequestStatus.PENDING_ACCOUNTS_APPROVAL ||
-                              req.status === OfficeRequestStatus.RECEIPT_SUBMITTED) && (
-                              <button
-                                type="button"
-                                onClick={() => openRejectModal(req)}
-                                className="px-2 py-1 text-[11px] font-medium rounded border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors"
-                                title="Reject Request"
-                              >
-                                Reject
-                              </button>
-                            )}
-
-                          {/* Cancel Button (Requester) */}
-                          {(req.requester?.id === currentUser.id || req.requesterId === currentUser.id) &&
-                            req.status === OfficeRequestStatus.PENDING_ADMIN_PROPOSAL && (
-                              <button
-                                type="button"
-                                onClick={() => handleCancelRequest(req)}
-                                className="px-2 py-1 text-[11px] font-medium rounded border border-neutral-200 text-neutral-600 hover:bg-neutral-100 transition-colors"
-                              >
-                                Cancel
-                              </button>
-                            )}
-
-                          {/* View Details Drawer */}
+                    {/* Role Actions */}
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {/* STAGE 2 ACTION: Admin Manager Prepares Proposal */}
+                        {isAdminManager && req.status === OfficeRequestStatus.PENDING_ADMIN_PROPOSAL && (
                           <button
                             type="button"
-                            onClick={() => setSelectedRequest(req)}
-                            className="p-1.5 rounded border border-neutral-200 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
-                            title="View Full Dossier"
+                            onClick={() => openProposalModal(req)}
+                            className="px-2.5 py-1 text-[11px] font-semibold rounded bg-neutral-900 text-white hover:bg-neutral-800 shadow-2xs transition-colors"
                           >
-                            <Eye className="w-3.5 h-3.5" />
+                            Prepare Proposal
                           </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                        )}
+
+                        {/* STAGE 3 ACTION: Accounts Admin Accepts Budget */}
+                        {isAccountsAdmin && req.status === OfficeRequestStatus.PENDING_ACCOUNTS_APPROVAL && (
+                          <button
+                            type="button"
+                            onClick={() => openBudgetModal(req)}
+                            className="px-2.5 py-1 text-[11px] font-semibold rounded bg-blue-600 text-white hover:bg-blue-700 shadow-2xs transition-colors"
+                          >
+                            Sanction Budget
+                          </button>
+                        )}
+
+                        {/* STAGE 4 ACTION: Admin Manager Uploads Bill */}
+                        {isAdminManager && req.status === OfficeRequestStatus.PURCHASE_AUTHORIZED && (
+                          <button
+                            type="button"
+                            onClick={() => openReceiptModal(req)}
+                            className="px-2.5 py-1 text-[11px] font-semibold rounded bg-indigo-600 text-white hover:bg-indigo-700 shadow-2xs transition-colors flex items-center gap-1"
+                          >
+                            <UploadCloud className="w-3 h-3" />
+                            Upload Bill
+                          </button>
+                        )}
+
+                        {/* STAGE 5 ACTION: Accounts Admin Verifies Stock */}
+                        {isAccountsAdmin && req.status === OfficeRequestStatus.RECEIPT_SUBMITTED && (
+                          <button
+                            type="button"
+                            onClick={() => openStockModal(req)}
+                            className="px-2.5 py-1 text-[11px] font-semibold rounded bg-emerald-600 text-white hover:bg-emerald-700 shadow-2xs transition-colors flex items-center gap-1"
+                          >
+                            <CheckCircle2 className="w-3 h-3" />
+                            Verify Stock
+                          </button>
+                        )}
+
+                        {/* Rejection Button (Admin Manager or Accounts Admin) */}
+                        {(isAdminManager || isAccountsAdmin) &&
+                          (req.status === OfficeRequestStatus.PENDING_ADMIN_PROPOSAL ||
+                            req.status === OfficeRequestStatus.PENDING_ACCOUNTS_APPROVAL ||
+                            req.status === OfficeRequestStatus.RECEIPT_SUBMITTED) && (
+                            <button
+                              type="button"
+                              onClick={() => openRejectModal(req)}
+                              className="px-2 py-1 text-[11px] font-medium rounded border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors"
+                              title="Reject Request"
+                            >
+                              Reject
+                            </button>
+                          )}
+
+                        {/* Cancel Button (Requester) */}
+                        {(req.requester?.id === currentUser.id || req.requesterId === currentUser.id) &&
+                          req.status === OfficeRequestStatus.PENDING_ADMIN_PROPOSAL && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancelRequest(req)}
+                              className="px-2 py-1 text-[11px] font-medium rounded border border-neutral-200 text-neutral-600 hover:bg-neutral-100 transition-colors"
+                            >
+                              Cancel
+                            </button>
+                          )}
+
+                        {/* View Details Drawer */}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRequest(req)}
+                          className="p-1.5 rounded border border-neutral-200 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+                          title="View Full Dossier"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+      </div >
+
+    {/* ======================================================== */ }
+  {/* MODAL 1: NEW REQUISITION (DEPARTMENT MANAGER)            */ }
+  {/* ======================================================== */ }
+  <SlideOver
+    isOpen={isNewModalOpen}
+    onClose={() => setIsNewModalOpen(false)}
+    title="Raise Department Office Requisition"
+    description="Initiate procurement for stationery, facilities, or departmental non-IT consumables."
+  >
+    <form onSubmit={handleNewSubmit} className="space-y-4">
+      {/* IT Asset Detection Warning */}
+      {itWarning && (
+        <div className="p-3 bg-amber-50 border border-amber-200 rounded-md flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+          <div className="text-xs text-amber-800 leading-relaxed">
+            <strong>IT Hardware Detected ({itWarning})</strong>: Laptops, monitors, and peripherals must be requested through{" "}
+            <span className="font-semibold underline">IT Asset Management &rarr; Asset Tickets</span>.
+          </div>
+        </div>
+      )}
+
+      <div>
+        <label className="block text-xs font-semibold text-neutral-700 mb-1">
+          Requisition Title <span className="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          value={newForm.title}
+          onChange={(e) => {
+            setNewForm({ ...newForm, title: e.target.value });
+            handleTitleOrDetailsChange(e.target.value, newForm.itemDetails);
+          }}
+          placeholder="e.g. 10 Boxes of A4 Printing Paper for HR Department"
+          className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
+          required
+        />
+        {newErrors.title && <p className="text-[11px] text-red-600 mt-1">{newErrors.title}</p>}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Category <span className="text-red-500">*</span>
+          </label>
+          <select
+            value={newForm.category}
+            onChange={(e) =>
+              setNewForm({ ...newForm, category: e.target.value as OfficeRequestCategory })
+            }
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400"
+          >
+            {Object.entries(CATEGORY_LABELS).map(([cat, label]) => (
+              <option key={cat} value={cat}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Corporate Department <span className="text-red-500">*</span>
+          </label>
+          {currentUser.roleLevel !== RoleLevel.SUPER_ADMIN && currentUser.departmentId ? (
+            <div className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-neutral-50 text-neutral-800 font-medium flex items-center justify-between">
+              <span>{currentUser.departmentName || "Your Department"}</span>
+              <span className="text-[10px] text-neutral-500 font-mono bg-neutral-200 px-1.5 py-0.5 rounded">
+                Your Department
+              </span>
+            </div>
+          ) : (
+            <select
+              value={newForm.departmentId}
+              onChange={(e) => setNewForm({ ...newForm, departmentId: e.target.value })}
+              className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400"
+              required
+            >
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.code} - {d.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 
-      {/* ======================================================== */}
-      {/* MODAL 1: NEW REQUISITION (DEPARTMENT MANAGER)            */}
-      {/* ======================================================== */}
-      <SlideOver
-        isOpen={isNewModalOpen}
-        onClose={() => setIsNewModalOpen(false)}
-        title="Raise Department Office Requisition"
-        description="Initiate procurement for stationery, facilities, or departmental non-IT consumables."
-      >
-        <form onSubmit={handleNewSubmit} className="space-y-4">
-          {/* IT Asset Detection Warning */}
-          {itWarning && (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-md flex items-start gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-              <div className="text-xs text-amber-800 leading-relaxed">
-                <strong>IT Hardware Detected ({itWarning})</strong>: Laptops, monitors, and peripherals must be requested through{" "}
-                <span className="font-semibold underline">IT Asset Management &rarr; Asset Tickets</span>.
-              </div>
-            </div>
-          )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Quantity <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="number"
+            min="1"
+            value={newForm.quantity}
+            onChange={(e) => setNewForm({ ...newForm, quantity: Number(e.target.value) })}
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400 font-mono"
+            required
+          />
+        </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Requisition Title <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={newForm.title}
-              onChange={(e) => {
-                setNewForm({ ...newForm, title: e.target.value });
-                handleTitleOrDetailsChange(e.target.value, newForm.itemDetails);
-              }}
-              placeholder="e.g. 10 Boxes of A4 Printing Paper for HR Department"
-              className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
-              required
-            />
-            {newErrors.title && <p className="text-[11px] text-red-600 mt-1">{newErrors.title}</p>}
-          </div>
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Unit of Measure <span className="text-red-500">*</span>
+          </label>
+          <select
+            value={newForm.unit}
+            onChange={(e) => setNewForm({ ...newForm, unit: e.target.value })}
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400"
+          >
+            {UNIT_OPTIONS.map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Category <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={newForm.category}
-                onChange={(e) =>
-                  setNewForm({ ...newForm, category: e.target.value as OfficeRequestCategory })
-                }
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400"
-              >
-                {Object.entries(CATEGORY_LABELS).map(([cat, label]) => (
-                  <option key={cat} value={cat}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
+      <div>
+        <label className="block text-xs font-semibold text-neutral-700 mb-1">
+          Item Details & Specifications <span className="text-red-500">*</span>
+        </label>
+        <textarea
+          rows={3}
+          value={newForm.itemDetails}
+          onChange={(e) => {
+            setNewForm({ ...newForm, itemDetails: e.target.value });
+            handleTitleOrDetailsChange(newForm.title, e.target.value);
+          }}
+          placeholder="Describe brands, model, dimensions, paper GSM, color, or exact usage requirement..."
+          className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
+          required
+        />
+        {newErrors.itemDetails && <p className="text-[11px] text-red-600 mt-1">{newErrors.itemDetails}</p>}
+      </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Corporate Department <span className="text-red-500">*</span>
-              </label>
-              {currentUser.roleLevel !== RoleLevel.SUPER_ADMIN && currentUser.departmentId ? (
-                <div className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-neutral-50 text-neutral-800 font-medium flex items-center justify-between">
-                  <span>{currentUser.departmentName || "Your Department"}</span>
-                  <span className="text-[10px] text-neutral-500 font-mono bg-neutral-200 px-1.5 py-0.5 rounded">
-                    Your Department
-                  </span>
-                </div>
-              ) : (
-                <select
-                  value={newForm.departmentId}
-                  onChange={(e) => setNewForm({ ...newForm, departmentId: e.target.value })}
-                  className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400"
-                  required
-                >
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.code} - {d.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Priority
+          </label>
+          <select
+            value={newForm.priority}
+            onChange={(e) =>
+              setNewForm({ ...newForm, priority: e.target.value as OfficeRequestPriority })
+            }
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400"
+          >
+            {Object.keys(PRIORITY_CONFIG).map((p) => (
+              <option key={p} value={p}>
+                {PRIORITY_CONFIG[p as OfficeRequestPriority].label}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Quantity <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="number"
-                min="1"
-                value={newForm.quantity}
-                onChange={(e) => setNewForm({ ...newForm, quantity: Number(e.target.value) })}
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400 font-mono"
-                required
-              />
-            </div>
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Required By Date (Optional)
+          </label>
+          <ResponsiveDateInput
+            label="Required By Date"
+            value={newForm.requiredByDate}
+            onChange={(e) => setNewForm({ ...newForm, requiredByDate: e.target.value })}
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400"
+          />
+        </div>
+      </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Unit of Measure <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={newForm.unit}
-                onChange={(e) => setNewForm({ ...newForm, unit: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400"
-              >
-                {UNIT_OPTIONS.map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Item Details & Specifications <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              rows={3}
-              value={newForm.itemDetails}
-              onChange={(e) => {
-                setNewForm({ ...newForm, itemDetails: e.target.value });
-                handleTitleOrDetailsChange(newForm.title, e.target.value);
-              }}
-              placeholder="Describe brands, model, dimensions, paper GSM, color, or exact usage requirement..."
-              className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
-              required
-            />
-            {newErrors.itemDetails && <p className="text-[11px] text-red-600 mt-1">{newErrors.itemDetails}</p>}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Priority
-              </label>
-              <select
-                value={newForm.priority}
-                onChange={(e) =>
-                  setNewForm({ ...newForm, priority: e.target.value as OfficeRequestPriority })
-                }
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400"
-              >
-                {Object.keys(PRIORITY_CONFIG).map((p) => (
-                  <option key={p} value={p}>
-                    {PRIORITY_CONFIG[p as OfficeRequestPriority].label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Required By Date (Optional)
-              </label>
-              <input
-                type="date"
-                value={newForm.requiredByDate}
-                onChange={(e) => setNewForm({ ...newForm, requiredByDate: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Sample Photo / Specification Document (Optional)
-            </label>
-            <input
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg"
-              onChange={(e) =>
-                handleFileUpload(e, (base64, name) => {
-                  setNewForm({ ...newForm, attachmentBase64: base64, attachmentName: name });
-                })
-              }
-              className="w-full text-xs text-neutral-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border file:border-neutral-200 file:text-xs file:font-medium file:bg-neutral-50 hover:file:bg-neutral-100"
-            />
-            {newForm.attachmentName && (
-              <p className="text-[11px] text-emerald-700 mt-1">Attached: {newForm.attachmentName}</p>
-            )}
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">
-            <button
-              type="button"
-              onClick={() => setIsNewModalOpen(false)}
-              className="px-3 py-2 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="px-4 py-2 text-xs font-semibold rounded-md bg-neutral-900 text-white hover:bg-neutral-800 disabled:opacity-50 flex items-center gap-1.5"
-            >
-              {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Submit to Admin Manager
-            </button>
-          </div>
-        </form>
-      </SlideOver>
-
-      {/* ======================================================== */}
-      {/* MODAL 2: STAGE 2 - ADMIN MANAGER PROPOSAL                */}
-      {/* ======================================================== */}
-      <Modal
-        isOpen={isProposalModalOpen}
-        onClose={() => setIsProposalModalOpen(false)}
-        title="Stage 2: Prepare Procurement Proposal"
-        description="Verify requirement, source vendor quote, and submit proposal to Accounts Admin for budget sanction."
-      >
-        {actionTarget && (
-          <form onSubmit={handleProposalSubmit} className="space-y-4">
-            <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 text-xs">
-              <div className="font-bold text-neutral-900">
-                {actionTarget.requestNumber}: {actionTarget.title}
-              </div>
-              <div className="text-neutral-500 mt-1">
-                Requested: {actionTarget.quantity} {actionTarget.unit} for {actionTarget.department.name}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Vendor / Supplier Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={proposalForm.vendorName}
-                onChange={(e) => setProposalForm({ ...proposalForm, vendorName: e.target.value })}
-                placeholder="e.g. Reliable Office Supplies Pvt Ltd"
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
-                required
-              />
-              {proposalErrors.vendorName && (
-                <p className="text-[11px] text-red-600 mt-1">{proposalErrors.vendorName}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Estimated Total Cost (₹) <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="1"
-                value={proposalForm.estimatedCost}
-                onChange={(e) => setProposalForm({ ...proposalForm, estimatedCost: e.target.value })}
-                placeholder="e.g. 4500.00"
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md font-mono focus:outline-none focus:ring-1 focus:ring-neutral-400"
-                required
-              />
-              {proposalErrors.estimatedCost && (
-                <p className="text-[11px] text-red-600 mt-1">{proposalErrors.estimatedCost}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Vendor Quotation Document (PDF or Image)
-              </label>
-              <input
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg"
-                onChange={(e) =>
-                  handleFileUpload(e, (base64, name) => {
-                    setProposalForm({
-                      ...proposalForm,
-                      proposalDocBase64: base64,
-                      proposalDocName: name,
-                    });
-                  })
-                }
-                className="w-full text-xs text-neutral-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border file:border-neutral-200 file:text-xs file:font-medium file:bg-neutral-50"
-              />
-              {proposalForm.proposalDocName && (
-                <p className="text-[11px] text-emerald-700 mt-1">Attached: {proposalForm.proposalDocName}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Proposal Remarks / Justification
-              </label>
-              <textarea
-                rows={2}
-                value={proposalForm.proposalNotes}
-                onChange={(e) => setProposalForm({ ...proposalForm, proposalNotes: e.target.value })}
-                placeholder="Notes on vendor discount, warranty, delivery timeline..."
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
-              <button
-                type="button"
-                onClick={() => setIsProposalModalOpen(false)}
-                className="px-3 py-1.5 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isPending}
-                className="px-4 py-1.5 text-xs font-semibold rounded-md bg-neutral-900 text-white hover:bg-neutral-800 disabled:opacity-50 flex items-center gap-1.5"
-              >
-                {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Forward Proposal to Accounts
-              </button>
-            </div>
-          </form>
+      <div>
+        <label className="block text-xs font-semibold text-neutral-700 mb-1">
+          Sample Photo / Specification Document (Optional)
+        </label>
+        <input
+          type="file"
+          accept=".pdf,.png,.jpg,.jpeg"
+          onChange={(e) =>
+            handleFileUpload(e, (base64, name) => {
+              setNewForm({ ...newForm, attachmentBase64: base64, attachmentName: name });
+            })
+          }
+          className="w-full text-xs text-neutral-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border file:border-neutral-200 file:text-xs file:font-medium file:bg-neutral-50 hover:file:bg-neutral-100"
+        />
+        {newForm.attachmentName && (
+          <p className="text-[11px] text-emerald-700 mt-1">Attached: {newForm.attachmentName}</p>
         )}
-      </Modal>
+      </div>
 
-      {/* ======================================================== */}
-      {/* MODAL 3: STAGE 3 - ACCOUNTS ADMIN BUDGET APPROVAL        */}
-      {/* ======================================================== */}
-      <Modal
-        isOpen={isBudgetModalOpen}
-        onClose={() => setIsBudgetModalOpen(false)}
-        title="Stage 3: Accounts Financial Sanction"
-        description="Verify vendor proposal and authorize the procurement budget."
-      >
-        {actionTarget && (
-          <form onSubmit={handleBudgetSubmit} className="space-y-4">
-            <div className="p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 text-xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-neutral-900">{actionTarget.requestNumber}</span>
-                <span className="font-mono font-bold text-base text-neutral-900">
-                  ₹{(actionTarget.estimatedCost || 0).toLocaleString("en-IN")}
-                </span>
-              </div>
-              <div className="text-neutral-700">
-                <strong>Item:</strong> {actionTarget.title} ({actionTarget.quantity} {actionTarget.unit})
-              </div>
-              <div className="text-neutral-700">
-                <strong>Vendor:</strong> {actionTarget.vendorName}
-              </div>
-              {actionTarget.proposalNotes && (
-                <div className="text-neutral-600 bg-white p-2 rounded border border-neutral-200 text-[11px]">
-                  <strong>Admin Notes:</strong> {actionTarget.proposalNotes}
-                </div>
-              )}
-              {actionTarget.proposalDocUrl && (
-                <div>
-                  <a
-                    href={actionTarget.proposalDocUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                    View Vendor Quotation Document
-                  </a>
-                </div>
-              )}
-            </div>
+      <div className="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">
+        <button
+          type="button"
+          onClick={() => setIsNewModalOpen(false)}
+          className="px-3 py-2 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={isPending}
+          className="px-4 py-2 text-xs font-semibold rounded-md bg-neutral-900 text-white hover:bg-neutral-800 disabled:opacity-50 flex items-center gap-1.5"
+        >
+          {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+          Submit to Admin Manager
+        </button>
+      </div>
+    </form>
+  </SlideOver>
 
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Accounts Approval Remarks (Optional)
-              </label>
-              <textarea
-                rows={2}
-                value={budgetNotes}
-                onChange={(e) => setBudgetNotes(e.target.value)}
-                placeholder="e.g. Budget sanctioned under Q3 General Administration expense..."
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
-              <button
-                type="button"
-                onClick={() => setIsBudgetModalOpen(false)}
-                className="px-3 py-1.5 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isPending}
-                className="px-4 py-1.5 text-xs font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 flex items-center gap-1.5"
-              >
-                {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Authorize Purchase Budget
-              </button>
-            </div>
-          </form>
-        )}
-      </Modal>
-
-      {/* ======================================================== */}
-      {/* MODAL 4: STAGE 4 - ADMIN MANAGER UPLOADS BILL / RECEIPT  */}
-      {/* ======================================================== */}
-      <Modal
-        isOpen={isReceiptModalOpen}
-        onClose={() => setIsReceiptModalOpen(false)}
-        title="Stage 4: Upload Purchase Receipt & Vendor Bill"
-        description="Submit official tax invoice and actual purchase amount for Accounts audit."
-      >
-        {actionTarget && (
-          <form onSubmit={handleReceiptSubmit} className="space-y-4">
-            <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 text-xs">
-              <div className="font-bold text-neutral-900">{actionTarget.requestNumber}: {actionTarget.title}</div>
-              <div className="text-neutral-600 mt-1">
-                Vendor: <strong>{actionTarget.vendorName}</strong> | Sanctioned Budget:{" "}
-                <strong className="font-mono">₹{(actionTarget.estimatedCost || 0).toLocaleString("en-IN")}</strong>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Invoice / Bill Number <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={receiptForm.invoiceNumber}
-                onChange={(e) => setReceiptForm({ ...receiptForm, invoiceNumber: e.target.value })}
-                placeholder="e.g. INV-2026-9842"
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400 font-mono"
-                required
-              />
-              {receiptErrors.invoiceNumber && (
-                <p className="text-[11px] text-red-600 mt-1">{receiptErrors.invoiceNumber}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Actual Billed Amount (₹) <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="1"
-                value={receiptForm.actualAmount}
-                onChange={(e) => setReceiptForm({ ...receiptForm, actualAmount: e.target.value })}
-                placeholder="e.g. 4450.00"
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md font-mono focus:outline-none focus:ring-1 focus:ring-neutral-400"
-                required
-              />
-              {receiptErrors.actualAmount && (
-                <p className="text-[11px] text-red-600 mt-1">{receiptErrors.actualAmount}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Upload Vendor Bill / Tax Invoice Receipt (PDF or Image) <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg"
-                onChange={(e) =>
-                  handleFileUpload(e, (base64, name) => {
-                    setReceiptForm({ ...receiptForm, receiptBase64: base64, receiptName: name });
-                  })
-                }
-                className="w-full text-xs text-neutral-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border file:border-neutral-200 file:text-xs file:font-medium file:bg-neutral-50"
-                required
-              />
-              {receiptForm.receiptName && (
-                <p className="text-[11px] text-emerald-700 mt-1">Selected: {receiptForm.receiptName}</p>
-              )}
-              {receiptErrors.receipt && (
-                <p className="text-[11px] text-red-600 mt-1">{receiptErrors.receipt}</p>
-              )}
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
-              <button
-                type="button"
-                onClick={() => setIsReceiptModalOpen(false)}
-                className="px-3 py-1.5 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isPending}
-                className="px-4 py-1.5 text-xs font-semibold rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-1.5"
-              >
-                {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Submit Receipt to Accounts
-              </button>
-            </div>
-          </form>
-        )}
-      </Modal>
-
-      {/* ======================================================== */}
-      {/* MODAL 5: STAGE 5 - ACCOUNTS ADMIN VERIFIES & ACCEPTS STOCK*/}
-      {/* ======================================================== */}
-      <Modal
-        isOpen={isStockModalOpen}
-        onClose={() => setIsStockModalOpen(false)}
-        title="Stage 5: Final Invoice & Stock Delivery Verification"
-        description="Verify uploaded vendor invoice against sanctioned budget, confirm stock delivery, and close ticket."
-      >
-        {actionTarget && (
-          <form onSubmit={handleStockSubmit} className="space-y-4">
-            <div className="p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 text-xs space-y-2">
-              <div className="font-bold text-neutral-900">{actionTarget.requestNumber}: {actionTarget.title}</div>
-              <div className="grid grid-cols-2 gap-2 pt-1 font-mono">
-                <div>
-                  <span className="text-neutral-500 text-[10px] block">Approved Budget</span>
-                  <span className="font-bold text-neutral-900">₹{(actionTarget.estimatedCost || 0).toLocaleString("en-IN")}</span>
-                </div>
-                <div>
-                  <span className="text-neutral-500 text-[10px] block">Actual Billed Amount</span>
-                  <span className="font-bold text-emerald-700">₹{(actionTarget.actualAmount || 0).toLocaleString("en-IN")}</span>
-                </div>
-              </div>
-              <div className="text-neutral-700 pt-1">
-                <strong>Vendor:</strong> {actionTarget.vendorName} | <strong>Invoice #:</strong> {actionTarget.invoiceNumber}
-              </div>
-              {actionTarget.receiptUrl && (
-                <div className="pt-1">
-                  <a
-                    href={actionTarget.receiptUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    Inspect Uploaded Vendor Bill / Invoice
-                  </a>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Stock Verification Remarks (Optional)
-              </label>
-              <textarea
-                rows={2}
-                value={stockRemarks}
-                onChange={(e) => setStockRemarks(e.target.value)}
-                placeholder="e.g. Items physically inspected and handed over to HR Department staff..."
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
-              <button
-                type="button"
-                onClick={() => setIsStockModalOpen(false)}
-                className="px-3 py-1.5 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isPending}
-                className="px-4 py-1.5 text-xs font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 flex items-center gap-1.5"
-              >
-                {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Confirm Stock Received & Close Ticket
-              </button>
-            </div>
-          </form>
-        )}
-      </Modal>
-
-      {/* ======================================================== */}
-      {/* MODAL: REJECT REQUISITION                                */}
-      {/* ======================================================== */}
-      <Modal
-        isOpen={isRejectModalOpen}
-        onClose={() => setIsRejectModalOpen(false)}
-        title="Disapprove Requisition"
-        description="Provide a clear business reason for rejecting this procurement request."
-      >
-        {actionTarget && (
-          <form onSubmit={handleRejectSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Rejection Reason <span className="text-red-500">*</span>
-              </label>
-              <textarea
-                rows={3}
-                value={rejectionReason}
-                onChange={(e) => {
-                  setRejectionReason(e.target.value);
-                  setRejectError("");
-                }}
-                placeholder="State reason: over-budget, item currently in central stock, requires alternative vendor..."
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
-                required
-              />
-              {rejectError && <p className="text-[11px] text-red-600 mt-1">{rejectError}</p>}
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
-              <button
-                type="button"
-                onClick={() => setIsRejectModalOpen(false)}
-                className="px-3 py-1.5 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isPending}
-                className="px-4 py-1.5 text-xs font-semibold rounded-md bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50"
-              >
-                Confirm Rejection
-              </button>
-            </div>
-          </form>
-        )}
-      </Modal>
-
-      {/* ======================================================== */}
-      {/* DRAWER: FULL REQUISITION & AUDIT DOSSIER                */}
-      {/* ======================================================== */}
-      <SlideOver
-        isOpen={Boolean(selectedRequest)}
-        onClose={() => setSelectedRequest(null)}
-        title={selectedRequest ? `Requisition Dossier: ${selectedRequest.requestNumber}` : "Dossier"}
-        description="Complete multi-stage procurement lifecycle records, documents, and audit logs."
-      >
-        {selectedRequest && (
-          <div className="space-y-5">
-            {/* STAGE STEPPER */}
-            <div className="p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 space-y-2">
-              <div className="text-[11px] font-bold text-neutral-700 uppercase tracking-wider">
-                Procurement Pipeline
-              </div>
-              <div className="grid grid-cols-5 gap-1 text-center text-[10px]">
-                <div className={`p-1.5 rounded font-semibold ${selectedRequest.status !== OfficeRequestStatus.REJECTED && selectedRequest.status !== OfficeRequestStatus.CANCELLED ? "bg-emerald-100 text-emerald-800" : "bg-neutral-100 text-neutral-600"}`}>
-                  1. Raised
-                </div>
-                <div className={`p-1.5 rounded font-semibold ${selectedRequest.proposedAt ? "bg-emerald-100 text-emerald-800" : selectedRequest.status === OfficeRequestStatus.PENDING_ADMIN_PROPOSAL ? "bg-amber-100 text-amber-800" : "bg-neutral-100 text-neutral-400"}`}>
-                  2. Proposal
-                </div>
-                <div className={`p-1.5 rounded font-semibold ${selectedRequest.budgetApprovedAt ? "bg-emerald-100 text-emerald-800" : selectedRequest.status === OfficeRequestStatus.PENDING_ACCOUNTS_APPROVAL ? "bg-blue-100 text-blue-800" : "bg-neutral-100 text-neutral-400"}`}>
-                  3. Budget
-                </div>
-                <div className={`p-1.5 rounded font-semibold ${selectedRequest.receiptUploadedAt ? "bg-emerald-100 text-emerald-800" : selectedRequest.status === OfficeRequestStatus.PURCHASE_AUTHORIZED ? "bg-indigo-100 text-indigo-800" : "bg-neutral-100 text-neutral-400"}`}>
-                  4. Billed
-                </div>
-                <div className={`p-1.5 rounded font-semibold ${selectedRequest.status === OfficeRequestStatus.STOCK_RECEIVED ? "bg-emerald-600 text-white font-bold" : selectedRequest.status === OfficeRequestStatus.RECEIPT_SUBMITTED ? "bg-purple-100 text-purple-800" : "bg-neutral-100 text-neutral-400"}`}>
-                  5. Received
-                </div>
-              </div>
-            </div>
-
-            {/* Core Details */}
-            <div className="space-y-3">
-              <div>
-                <span className="text-[11px] text-neutral-500 font-mono block">Item Title</span>
-                <span className="text-sm font-bold text-neutral-900">{selectedRequest.title}</span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <span className="text-[11px] text-neutral-500 font-mono block">Category</span>
-                  <span className="font-semibold text-neutral-800">{CATEGORY_LABELS[selectedRequest.category]}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-neutral-500 font-mono block">Quantity</span>
-                  <span className="font-semibold text-neutral-800">{selectedRequest.quantity} {selectedRequest.unit}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-neutral-500 font-mono block">Department</span>
-                  <span className="font-semibold text-neutral-800">{selectedRequest.department.name}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-neutral-500 font-mono block">Requester</span>
-                  <span className="font-semibold text-neutral-800">{selectedRequest.requester.name}</span>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-[11px] text-neutral-500 font-mono block">Specifications</span>
-                <p className="text-xs text-neutral-700 bg-neutral-50 p-2.5 rounded border border-neutral-200 mt-1 whitespace-pre-wrap">
-                  {selectedRequest.itemDetails}
-                </p>
-              </div>
-
-              {selectedRequest.attachmentUrl && (
-                <div>
-                  <span className="text-[11px] text-neutral-500 font-mono block mb-1">Requester Sample File</span>
-                  <a
-                    href={selectedRequest.attachmentUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-neutral-200 bg-neutral-50 text-xs text-neutral-700 hover:bg-neutral-100"
-                  >
-                    <Paperclip className="w-3.5 h-3.5 text-neutral-500" />
-                    {selectedRequest.attachmentName || "View Attachment"}
-                  </a>
-                </div>
-              )}
-            </div>
-
-            {/* Procurement & Accounts Financials */}
-            <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 space-y-2.5 text-xs">
-              <span className="text-xs font-bold text-neutral-900 block">Financial & Vendor Records</span>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="text-[11px] text-neutral-500 font-mono block">Vendor</span>
-                  <span className="font-medium text-neutral-800">{selectedRequest.vendorName || "—"}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-neutral-500 font-mono block">Sanctioned Budget</span>
-                  <span className="font-mono font-bold text-neutral-900">
-                    {selectedRequest.estimatedCost ? `₹${selectedRequest.estimatedCost.toLocaleString("en-IN")}` : "—"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-neutral-500 font-mono block">Invoice #</span>
-                  <span className="font-mono font-medium text-neutral-800">{selectedRequest.invoiceNumber || "—"}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-neutral-500 font-mono block">Actual Paid Amount</span>
-                  <span className="font-mono font-bold text-emerald-700">
-                    {selectedRequest.actualAmount ? `₹${selectedRequest.actualAmount.toLocaleString("en-IN")}` : "—"}
-                  </span>
-                </div>
-              </div>
-
-              {selectedRequest.proposalDocUrl && (
-                <div className="pt-1">
-                  <a
-                    href={selectedRequest.proposalDocUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-blue-600 hover:underline"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    View Admin Manager Quotation Document
-                  </a>
-                </div>
-              )}
-
-              {selectedRequest.receiptUrl && (
-                <div className="pt-1">
-                  <a
-                    href={selectedRequest.receiptUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-indigo-600 hover:underline font-semibold"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    View Official Vendor Invoice Receipt
-                  </a>
-                </div>
-              )}
-            </div>
-
-            {/* Rejection notice if any */}
-            {selectedRequest.rejectionReason && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-md text-xs text-rose-800">
-                <strong>Rejection Reason:</strong> {selectedRequest.rejectionReason}
-              </div>
-            )}
-
-            {/* Audit History Timeline */}
-            <div className="space-y-2 pt-2 border-t border-neutral-200">
-              <span className="text-xs font-bold text-neutral-900 block">Audit Log Timeline</span>
-              <div className="space-y-2">
-                {selectedRequest.history.map((h) => (
-                  <div key={h.id} className="text-xs border-l-2 border-neutral-300 pl-3 py-0.5 space-y-0.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-neutral-800">{h.action.replace(/_/g, " ")}</span>
-                      <span className="text-[10px] text-neutral-400 font-mono">
-                        {new Date(h.createdAt).toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="text-neutral-600 text-[11px]">{h.notes}</div>
-                    <div className="text-[10px] text-neutral-400">By: {h.performedBy.name}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
+  {/* ======================================================== */ }
+  {/* MODAL 2: STAGE 2 - ADMIN MANAGER PROPOSAL                */ }
+  {/* ======================================================== */ }
+  <Modal
+    isOpen={isProposalModalOpen}
+    onClose={() => setIsProposalModalOpen(false)}
+    title="Stage 2: Prepare Procurement Proposal"
+    description="Verify requirement, source vendor quote, and submit proposal to Accounts Admin for budget sanction."
+  >
+    {actionTarget && (
+      <form onSubmit={handleProposalSubmit} className="space-y-4">
+        <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 text-xs">
+          <div className="font-bold text-neutral-900">
+            {actionTarget.requestNumber}: {actionTarget.title}
           </div>
-        )}
-      </SlideOver>
+          <div className="text-neutral-500 mt-1">
+            Requested: {actionTarget.quantity} {actionTarget.unit} for {actionTarget.department.name}
+          </div>
+        </div>
 
-      {/* ======================================================== */}
-      {/* NOTIFICATIONS DRAWER                                     */}
-      {/* ======================================================== */}
-      <SlideOver
-        isOpen={isNotificationsOpen}
-        onClose={() => setIsNotificationsOpen(false)}
-        title="Procurement Notifications"
-        description="Real-time alerts for proposals, budget approvals, and receipt verification."
-      >
-        <div className="space-y-3">
-          {notifications.length > 0 && (
-            <div className="flex items-center justify-between pb-3 mb-1 border-b border-neutral-200">
-              <span className="text-xs font-semibold text-neutral-600">
-                {unreadCount > 0 ? (
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-blue-600 inline-block" />
-                    {unreadCount} unread alert{unreadCount > 1 ? "s" : ""}
-                  </span>
-                ) : (
-                  <span className="text-neutral-500 font-normal">All caught up</span>
-                )}
-              </span>
-
-              <div className="flex items-center gap-3">
-                {unreadCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
-                      await markAllOfficeNotificationsReadAction();
-                    }}
-                    className="text-xs font-semibold text-[#006837] hover:text-[#004D29] hover:underline cursor-pointer"
-                  >
-                    Mark all read
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setNotifications([]);
-                    await clearAllOfficeNotificationsAction();
-                  }}
-                  className="text-xs font-semibold text-[#DC2626] hover:text-[#B91C1C] hover:underline cursor-pointer flex items-center gap-1"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Clear all
-                </button>
-              </div>
-            </div>
-          )}
-
-          {notifications.length === 0 ? (
-            <div className="text-center text-xs text-[#6B7280] py-12">
-              <div className="w-10 h-10 rounded-full bg-[#F1F3F5] flex items-center justify-center mx-auto mb-2 text-[#9CA3AF]">
-                <Bell className="w-5 h-5" />
-              </div>
-              <p className="font-semibold text-[#374151]">No notifications</p>
-              <p className="text-[11px] text-[#9CA3AF] mt-0.5">All procurement alerts have been cleared.</p>
-            </div>
-          ) : (
-            notifications.map((n) => (
-              <div
-                key={n.id}
-                onClick={() => {
-                  if (!n.isRead) {
-                    markOfficeNotificationReadAction(n.id);
-                    setNotifications((prev) =>
-                      prev.map((item) => (item.id === n.id ? { ...item, isRead: true } : item))
-                    );
-                  }
-                }}
-                className={`p-3 rounded-lg border text-xs cursor-pointer transition-all hover:shadow-xs relative group ${
-                  n.isRead
-                    ? "bg-white border-[#E5E7EB] text-[#6B7280] hover:border-[#D1D5DB]"
-                    : "bg-[#E8F4ED]/40 border-[#A9D8BC] text-[#111827] font-medium hover:border-[#006837]"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    {!n.isRead && <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />}
-                    <span className="font-bold text-xs text-neutral-900 leading-snug">{n.title}</span>
-                  </div>
-
-                  {/* Dismiss individual notification button */}
-                  <button
-                    type="button"
-                    title="Dismiss"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setNotifications((prev) => prev.filter((item) => item.id !== n.id));
-                      deleteOfficeNotificationAction(n.id);
-                    }}
-                    className="p-1 rounded text-neutral-400 hover:text-red-600 hover:bg-neutral-100 transition-colors opacity-70 group-hover:opacity-100 cursor-pointer shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <p className="text-neutral-600 mt-1 text-[11px] leading-relaxed">{n.message}</p>
-                <span className="text-[10px] text-neutral-400 font-mono mt-1.5 block">
-                  {new Date(n.createdAt).toLocaleString()}
-                </span>
-              </div>
-            ))
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Vendor / Supplier Name <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={proposalForm.vendorName}
+            onChange={(e) => setProposalForm({ ...proposalForm, vendorName: e.target.value })}
+            placeholder="e.g. Reliable Office Supplies Pvt Ltd"
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
+            required
+          />
+          {proposalErrors.vendorName && (
+            <p className="text-[11px] text-red-600 mt-1">{proposalErrors.vendorName}</p>
           )}
         </div>
-      </SlideOver>
+
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Estimated Total Cost (₹) <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="number"
+            step="0.01"
+            min="1"
+            value={proposalForm.estimatedCost}
+            onChange={(e) => setProposalForm({ ...proposalForm, estimatedCost: e.target.value })}
+            placeholder="e.g. 4500.00"
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md font-mono focus:outline-none focus:ring-1 focus:ring-neutral-400"
+            required
+          />
+          {proposalErrors.estimatedCost && (
+            <p className="text-[11px] text-red-600 mt-1">{proposalErrors.estimatedCost}</p>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Vendor Quotation Document (PDF or Image)
+          </label>
+          <input
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg"
+            onChange={(e) =>
+              handleFileUpload(e, (base64, name) => {
+                setProposalForm({
+                  ...proposalForm,
+                  proposalDocBase64: base64,
+                  proposalDocName: name,
+                });
+              })
+            }
+            className="w-full text-xs text-neutral-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border file:border-neutral-200 file:text-xs file:font-medium file:bg-neutral-50"
+          />
+          {proposalForm.proposalDocName && (
+            <p className="text-[11px] text-emerald-700 mt-1">Attached: {proposalForm.proposalDocName}</p>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Proposal Remarks / Justification
+          </label>
+          <textarea
+            rows={2}
+            value={proposalForm.proposalNotes}
+            onChange={(e) => setProposalForm({ ...proposalForm, proposalNotes: e.target.value })}
+            placeholder="Notes on vendor discount, warranty, delivery timeline..."
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+          <button
+            type="button"
+            onClick={() => setIsProposalModalOpen(false)}
+            className="px-3 py-1.5 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isPending}
+            className="px-4 py-1.5 text-xs font-semibold rounded-md bg-neutral-900 text-white hover:bg-neutral-800 disabled:opacity-50 flex items-center gap-1.5"
+          >
+            {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            Forward Proposal to Accounts
+          </button>
+        </div>
+      </form>
+    )}
+  </Modal>
+
+  {/* ======================================================== */ }
+  {/* MODAL 3: STAGE 3 - ACCOUNTS ADMIN BUDGET APPROVAL        */ }
+  {/* ======================================================== */ }
+  <Modal
+    isOpen={isBudgetModalOpen}
+    onClose={() => setIsBudgetModalOpen(false)}
+    title="Stage 3: Accounts Financial Sanction"
+    description="Verify vendor proposal and authorize the procurement budget."
+  >
+    {actionTarget && (
+      <form onSubmit={handleBudgetSubmit} className="space-y-4">
+        <div className="p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 text-xs space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-neutral-900">{actionTarget.requestNumber}</span>
+            <span className="font-mono font-bold text-base text-neutral-900">
+              ₹{(actionTarget.estimatedCost || 0).toLocaleString("en-IN")}
+            </span>
+          </div>
+          <div className="text-neutral-700">
+            <strong>Item:</strong> {actionTarget.title} ({actionTarget.quantity} {actionTarget.unit})
+          </div>
+          <div className="text-neutral-700">
+            <strong>Vendor:</strong> {actionTarget.vendorName}
+          </div>
+          {actionTarget.proposalNotes && (
+            <div className="text-neutral-600 bg-white p-2 rounded border border-neutral-200 text-[11px]">
+              <strong>Admin Notes:</strong> {actionTarget.proposalNotes}
+            </div>
+          )}
+          {actionTarget.proposalDocUrl && (
+            <div>
+              <a
+                href={actionTarget.proposalDocUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
+              >
+                <ExternalLink className="w-3 h-3" />
+                View Vendor Quotation Document
+              </a>
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Accounts Approval Remarks (Optional)
+          </label>
+          <textarea
+            rows={2}
+            value={budgetNotes}
+            onChange={(e) => setBudgetNotes(e.target.value)}
+            placeholder="e.g. Budget sanctioned under Q3 General Administration expense..."
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+          <button
+            type="button"
+            onClick={() => setIsBudgetModalOpen(false)}
+            className="px-3 py-1.5 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isPending}
+            className="px-4 py-1.5 text-xs font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 flex items-center gap-1.5"
+          >
+            {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            Authorize Purchase Budget
+          </button>
+        </div>
+      </form>
+    )}
+  </Modal>
+
+  {/* ======================================================== */ }
+  {/* MODAL 4: STAGE 4 - ADMIN MANAGER UPLOADS BILL / RECEIPT  */ }
+  {/* ======================================================== */ }
+  <Modal
+    isOpen={isReceiptModalOpen}
+    onClose={() => setIsReceiptModalOpen(false)}
+    title="Stage 4: Upload Purchase Receipt & Vendor Bill"
+    description="Submit official tax invoice and actual purchase amount for Accounts audit."
+  >
+    {actionTarget && (
+      <form onSubmit={handleReceiptSubmit} className="space-y-4">
+        <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 text-xs">
+          <div className="font-bold text-neutral-900">{actionTarget.requestNumber}: {actionTarget.title}</div>
+          <div className="text-neutral-600 mt-1">
+            Vendor: <strong>{actionTarget.vendorName}</strong> | Sanctioned Budget:{" "}
+            <strong className="font-mono">₹{(actionTarget.estimatedCost || 0).toLocaleString("en-IN")}</strong>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Invoice / Bill Number <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={receiptForm.invoiceNumber}
+            onChange={(e) => setReceiptForm({ ...receiptForm, invoiceNumber: e.target.value })}
+            placeholder="e.g. INV-2026-9842"
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400 font-mono"
+            required
+          />
+          {receiptErrors.invoiceNumber && (
+            <p className="text-[11px] text-red-600 mt-1">{receiptErrors.invoiceNumber}</p>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Actual Billed Amount (₹) <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="number"
+            step="0.01"
+            min="1"
+            value={receiptForm.actualAmount}
+            onChange={(e) => setReceiptForm({ ...receiptForm, actualAmount: e.target.value })}
+            placeholder="e.g. 4450.00"
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md font-mono focus:outline-none focus:ring-1 focus:ring-neutral-400"
+            required
+          />
+          {receiptErrors.actualAmount && (
+            <p className="text-[11px] text-red-600 mt-1">{receiptErrors.actualAmount}</p>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Upload Vendor Bill / Tax Invoice Receipt (PDF or Image) <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg"
+            onChange={(e) =>
+              handleFileUpload(e, (base64, name) => {
+                setReceiptForm({ ...receiptForm, receiptBase64: base64, receiptName: name });
+              })
+            }
+            className="w-full text-xs text-neutral-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border file:border-neutral-200 file:text-xs file:font-medium file:bg-neutral-50"
+            required
+          />
+          {receiptForm.receiptName && (
+            <p className="text-[11px] text-emerald-700 mt-1">Selected: {receiptForm.receiptName}</p>
+          )}
+          {receiptErrors.receipt && (
+            <p className="text-[11px] text-red-600 mt-1">{receiptErrors.receipt}</p>
+          )}
+        </div>
+
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+          <button
+            type="button"
+            onClick={() => setIsReceiptModalOpen(false)}
+            className="px-3 py-1.5 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isPending}
+            className="px-4 py-1.5 text-xs font-semibold rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-1.5"
+          >
+            {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            Submit Receipt to Accounts
+          </button>
+        </div>
+      </form>
+    )}
+  </Modal>
+
+  {/* ======================================================== */ }
+  {/* MODAL 5: STAGE 5 - ACCOUNTS ADMIN VERIFIES & ACCEPTS STOCK*/ }
+  {/* ======================================================== */ }
+  <Modal
+    isOpen={isStockModalOpen}
+    onClose={() => setIsStockModalOpen(false)}
+    title="Stage 5: Final Invoice & Stock Delivery Verification"
+    description="Verify uploaded vendor invoice against sanctioned budget, confirm stock delivery, and close ticket."
+  >
+    {actionTarget && (
+      <form onSubmit={handleStockSubmit} className="space-y-4">
+        <div className="p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 text-xs space-y-2">
+          <div className="font-bold text-neutral-900">{actionTarget.requestNumber}: {actionTarget.title}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 font-mono">
+            <div>
+              <span className="text-neutral-500 text-[10px] block">Approved Budget</span>
+              <span className="font-bold text-neutral-900">₹{(actionTarget.estimatedCost || 0).toLocaleString("en-IN")}</span>
+            </div>
+            <div>
+              <span className="text-neutral-500 text-[10px] block">Actual Billed Amount</span>
+              <span className="font-bold text-emerald-700">₹{(actionTarget.actualAmount || 0).toLocaleString("en-IN")}</span>
+            </div>
+          </div>
+          <div className="text-neutral-700 pt-1">
+            <strong>Vendor:</strong> {actionTarget.vendorName} | <strong>Invoice #:</strong> {actionTarget.invoiceNumber}
+          </div>
+          {actionTarget.receiptUrl && (
+            <div className="pt-1">
+              <a
+                href={actionTarget.receiptUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                Inspect Uploaded Vendor Bill / Invoice
+              </a>
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Stock Verification Remarks (Optional)
+          </label>
+          <textarea
+            rows={2}
+            value={stockRemarks}
+            onChange={(e) => setStockRemarks(e.target.value)}
+            placeholder="e.g. Items physically inspected and handed over to HR Department staff..."
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+          <button
+            type="button"
+            onClick={() => setIsStockModalOpen(false)}
+            className="px-3 py-1.5 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isPending}
+            className="px-4 py-1.5 text-xs font-semibold rounded-md bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 flex items-center gap-1.5"
+          >
+            {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            Confirm Stock Received & Close Ticket
+          </button>
+        </div>
+      </form>
+    )}
+  </Modal>
+
+  {/* ======================================================== */ }
+  {/* MODAL: REJECT REQUISITION                                */ }
+  {/* ======================================================== */ }
+  <Modal
+    isOpen={isRejectModalOpen}
+    onClose={() => setIsRejectModalOpen(false)}
+    title="Disapprove Requisition"
+    description="Provide a clear business reason for rejecting this procurement request."
+  >
+    {actionTarget && (
+      <form onSubmit={handleRejectSubmit} className="space-y-4">
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Rejection Reason <span className="text-red-500">*</span>
+          </label>
+          <textarea
+            rows={3}
+            value={rejectionReason}
+            onChange={(e) => {
+              setRejectionReason(e.target.value);
+              setRejectError("");
+            }}
+            placeholder="State reason: over-budget, item currently in central stock, requires alternative vendor..."
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md focus:outline-none focus:ring-1 focus:ring-neutral-400"
+            required
+          />
+          {rejectError && <p className="text-[11px] text-red-600 mt-1">{rejectError}</p>}
+        </div>
+
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+          <button
+            type="button"
+            onClick={() => setIsRejectModalOpen(false)}
+            className="px-3 py-1.5 text-xs font-medium rounded-md border border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isPending}
+            className="px-4 py-1.5 text-xs font-semibold rounded-md bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50"
+          >
+            Confirm Rejection
+          </button>
+        </div>
+      </form>
+    )}
+  </Modal>
+
+  {/* ======================================================== */ }
+  {/* DRAWER: FULL REQUISITION & AUDIT DOSSIER                */ }
+  {/* ======================================================== */ }
+  <SlideOver
+    isOpen={Boolean(selectedRequest)}
+    onClose={() => setSelectedRequest(null)}
+    title={selectedRequest ? `Requisition Dossier: ${selectedRequest.requestNumber}` : "Dossier"}
+    description="Complete multi-stage procurement lifecycle records, documents, and audit logs."
+  >
+    {selectedRequest && (
+      <div className="space-y-5">
+        {/* STAGE STEPPER */}
+        <div className="p-3.5 bg-neutral-50 rounded-lg border border-neutral-200 space-y-2">
+          <div className="text-[11px] font-bold text-neutral-700 uppercase tracking-wider">
+            Procurement Pipeline
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-center text-[10px]">
+            <div className={`p-1.5 rounded font-semibold ${selectedRequest.status !== OfficeRequestStatus.REJECTED && selectedRequest.status !== OfficeRequestStatus.CANCELLED ? "bg-emerald-100 text-emerald-800" : "bg-neutral-100 text-neutral-600"}`}>
+              1. Raised
+            </div>
+            <div className={`p-1.5 rounded font-semibold ${selectedRequest.proposedAt ? "bg-emerald-100 text-emerald-800" : selectedRequest.status === OfficeRequestStatus.PENDING_ADMIN_PROPOSAL ? "bg-amber-100 text-amber-800" : "bg-neutral-100 text-neutral-400"}`}>
+              2. Proposal
+            </div>
+            <div className={`p-1.5 rounded font-semibold ${selectedRequest.budgetApprovedAt ? "bg-emerald-100 text-emerald-800" : selectedRequest.status === OfficeRequestStatus.PENDING_ACCOUNTS_APPROVAL ? "bg-blue-100 text-blue-800" : "bg-neutral-100 text-neutral-400"}`}>
+              3. Budget
+            </div>
+            <div className={`p-1.5 rounded font-semibold ${selectedRequest.receiptUploadedAt ? "bg-emerald-100 text-emerald-800" : selectedRequest.status === OfficeRequestStatus.PURCHASE_AUTHORIZED ? "bg-indigo-100 text-indigo-800" : "bg-neutral-100 text-neutral-400"}`}>
+              4. Billed
+            </div>
+            <div className={`col-span-2 sm:col-span-1 p-1.5 rounded font-semibold ${selectedRequest.status === OfficeRequestStatus.STOCK_RECEIVED ? "bg-emerald-600 text-white font-bold" : selectedRequest.status === OfficeRequestStatus.RECEIPT_SUBMITTED ? "bg-purple-100 text-purple-800" : "bg-neutral-100 text-neutral-400"}`}>
+              5. Received
+            </div>
+          </div>
+        </div>
+
+        {/* Core Details */}
+        <div className="space-y-3">
+          <div>
+            <span className="text-[11px] text-neutral-500 font-mono block">Item Title</span>
+            <span className="text-sm font-bold text-neutral-900">{selectedRequest.title}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <span className="text-[11px] text-neutral-500 font-mono block">Category</span>
+              <span className="font-semibold text-neutral-800">{CATEGORY_LABELS[selectedRequest.category]}</span>
+            </div>
+            <div>
+              <span className="text-[11px] text-neutral-500 font-mono block">Quantity</span>
+              <span className="font-semibold text-neutral-800">{selectedRequest.quantity} {selectedRequest.unit}</span>
+            </div>
+            <div>
+              <span className="text-[11px] text-neutral-500 font-mono block">Department</span>
+              <span className="font-semibold text-neutral-800">{selectedRequest.department.name}</span>
+            </div>
+            <div>
+              <span className="text-[11px] text-neutral-500 font-mono block">Requester</span>
+              <span className="font-semibold text-neutral-800">{selectedRequest.requester.name}</span>
+            </div>
+          </div>
+
+          <div>
+            <span className="text-[11px] text-neutral-500 font-mono block">Specifications</span>
+            <p className="text-xs text-neutral-700 bg-neutral-50 p-2.5 rounded border border-neutral-200 mt-1 whitespace-pre-wrap">
+              {selectedRequest.itemDetails}
+            </p>
+          </div>
+
+          {selectedRequest.attachmentUrl && (
+            <div>
+              <span className="text-[11px] text-neutral-500 font-mono block mb-1">Requester Sample File</span>
+              <a
+                href={selectedRequest.attachmentUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-neutral-200 bg-neutral-50 text-xs text-neutral-700 hover:bg-neutral-100"
+              >
+                <Paperclip className="w-3.5 h-3.5 text-neutral-500" />
+                {selectedRequest.attachmentName || "View Attachment"}
+              </a>
+            </div>
+          )}
+        </div>
+
+        {/* Procurement & Accounts Financials */}
+        <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 space-y-2.5 text-xs">
+          <span className="text-xs font-bold text-neutral-900 block">Financial & Vendor Records</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <span className="text-[11px] text-neutral-500 font-mono block">Vendor</span>
+              <span className="font-medium text-neutral-800">{selectedRequest.vendorName || "—"}</span>
+            </div>
+            <div>
+              <span className="text-[11px] text-neutral-500 font-mono block">Sanctioned Budget</span>
+              <span className="font-mono font-bold text-neutral-900">
+                {selectedRequest.estimatedCost ? `₹${selectedRequest.estimatedCost.toLocaleString("en-IN")}` : "—"}
+              </span>
+            </div>
+            <div>
+              <span className="text-[11px] text-neutral-500 font-mono block">Invoice #</span>
+              <span className="font-mono font-medium text-neutral-800">{selectedRequest.invoiceNumber || "—"}</span>
+            </div>
+            <div>
+              <span className="text-[11px] text-neutral-500 font-mono block">Actual Paid Amount</span>
+              <span className="font-mono font-bold text-emerald-700">
+                {selectedRequest.actualAmount ? `₹${selectedRequest.actualAmount.toLocaleString("en-IN")}` : "—"}
+              </span>
+            </div>
+          </div>
+
+          {selectedRequest.proposalDocUrl && (
+            <div className="pt-1">
+              <a
+                href={selectedRequest.proposalDocUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-blue-600 hover:underline"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                View Admin Manager Quotation Document
+              </a>
+            </div>
+          )}
+
+          {selectedRequest.receiptUrl && (
+            <div className="pt-1">
+              <a
+                href={selectedRequest.receiptUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-indigo-600 hover:underline font-semibold"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                View Official Vendor Invoice Receipt
+              </a>
+            </div>
+          )}
+        </div>
+
+        {/* Rejection notice if any */}
+        {selectedRequest.rejectionReason && (
+          <div className="p-3 bg-rose-50 border border-rose-200 rounded-md text-xs text-rose-800">
+            <strong>Rejection Reason:</strong> {selectedRequest.rejectionReason}
+          </div>
+        )}
+
+        {/* Audit History Timeline */}
+        <div className="space-y-2 pt-2 border-t border-neutral-200">
+          <span className="text-xs font-bold text-neutral-900 block">Audit Log Timeline</span>
+          <div className="space-y-2">
+            {selectedRequest.history.map((h) => (
+              <div key={h.id} className="text-xs border-l-2 border-neutral-300 pl-3 py-0.5 space-y-0.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-neutral-800">{h.action.replace(/_/g, " ")}</span>
+                  <span className="text-[10px] text-neutral-400 font-mono">
+                    {new Date(h.createdAt).toLocaleString()}
+                  </span>
+                </div>
+                <div className="text-neutral-600 text-[11px]">{h.notes}</div>
+                <div className="text-[10px] text-neutral-400">By: {h.performedBy.name}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    )}
+  </SlideOver>
+
+  {/* ======================================================== */ }
+  {/* NOTIFICATIONS DRAWER                                     */ }
+  {/* ======================================================== */ }
+  <SlideOver
+    isOpen={isNotificationsOpen}
+    onClose={() => setIsNotificationsOpen(false)}
+    title="Procurement Notifications"
+    description="Real-time alerts for proposals, budget approvals, and receipt verification."
+  >
+    <div className="space-y-3">
+      {notifications.length > 0 && (
+        <div className="flex items-center justify-between pb-3 mb-1 border-b border-neutral-200">
+          <span className="text-xs font-semibold text-neutral-600">
+            {unreadCount > 0 ? (
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-blue-600 inline-block" />
+                {unreadCount} unread alert{unreadCount > 1 ? "s" : ""}
+              </span>
+            ) : (
+              <span className="text-neutral-500 font-normal">All caught up</span>
+            )}
+          </span>
+
+          <div className="flex items-center gap-3">
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
+                  await markAllOfficeNotificationsReadAction();
+                }}
+                className="text-xs font-semibold text-[#006837] hover:text-[#004D29] hover:underline cursor-pointer"
+              >
+                Mark all read
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={async () => {
+                setNotifications([]);
+                await clearAllOfficeNotificationsAction();
+              }}
+              className="text-xs font-semibold text-[#DC2626] hover:text-[#B91C1C] hover:underline cursor-pointer flex items-center gap-1"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Clear all
+            </button>
+          </div>
+        </div>
+      )}
+
+      {notifications.length === 0 ? (
+        <div className="text-center text-xs text-[#6B7280] py-12">
+          <div className="w-10 h-10 rounded-full bg-[#F1F3F5] flex items-center justify-center mx-auto mb-2 text-[#9CA3AF]">
+            <Bell className="w-5 h-5" />
+          </div>
+          <p className="font-semibold text-[#374151]">No notifications</p>
+          <p className="text-[11px] text-[#9CA3AF] mt-0.5">All procurement alerts have been cleared.</p>
+        </div>
+      ) : (
+        notifications.map((n) => (
+          <div
+            key={n.id}
+            onClick={() => {
+              if (!n.isRead) {
+                markOfficeNotificationReadAction(n.id);
+                setNotifications((prev) =>
+                  prev.map((item) => (item.id === n.id ? { ...item, isRead: true } : item))
+                );
+              }
+            }}
+            className={`p-3 rounded-lg border text-xs cursor-pointer transition-all hover:shadow-xs relative group ${n.isRead
+                ? "bg-white border-[#E5E7EB] text-[#6B7280] hover:border-[#D1D5DB]"
+                : "bg-[#E8F4ED]/40 border-[#A9D8BC] text-[#111827] font-medium hover:border-[#006837]"
+              }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {!n.isRead && <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />}
+                <span className="font-bold text-xs text-neutral-900 leading-snug">{n.title}</span>
+              </div>
+
+              {/* Dismiss individual notification button */}
+              <button
+                type="button"
+                title="Dismiss"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setNotifications((prev) => prev.filter((item) => item.id !== n.id));
+                  deleteOfficeNotificationAction(n.id);
+                }}
+                className="p-1 rounded text-neutral-400 hover:text-red-600 hover:bg-neutral-100 transition-colors opacity-70 group-hover:opacity-100 cursor-pointer shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <p className="text-neutral-600 mt-1 text-[11px] leading-relaxed">{n.message}</p>
+            <span className="text-[10px] text-neutral-400 font-mono mt-1.5 block">
+              {new Date(n.createdAt).toLocaleString()}
+            </span>
+          </div>
+        ))
+      )}
     </div>
+  </SlideOver>
+    </div >
   );
 }

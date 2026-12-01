@@ -86,9 +86,9 @@ export function ClusterApprovalsStrip({
 
   if (totalPending === 0) {
     return (
-      <div className="bg-white border border-neutral-200 rounded-md p-3.5 shadow-xs flex items-center justify-between">
+      <div className="bg-white border border-neutral-200 rounded-md p-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center">
+          <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-4 h-4" />
           </div>
           <div>
@@ -100,7 +100,7 @@ export function ClusterApprovalsStrip({
             </span>
           </div>
         </div>
-        <span className="text-[11px] px-2 py-0.5 rounded bg-neutral-100 border border-neutral-200 text-neutral-600 font-medium font-sans">
+        <span className="self-start sm:self-auto text-[11px] px-2 py-0.5 rounded bg-neutral-100 border border-neutral-200 text-neutral-600 font-medium font-sans shrink-0">
           Up to date
         </span>
       </div>
@@ -139,8 +139,8 @@ export function ClusterApprovalsStrip({
               className="bg-white border border-amber-200/80 rounded p-3 flex flex-col justify-between shadow-2xs"
             >
               <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-neutral-900">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs mb-1">
+                  <div className="flex flex-wrap items-center gap-1.5 font-semibold text-neutral-900">
                     <CalendarCheck className="w-3.5 h-3.5 text-amber-700" />
                     <span>{leave.user.name}</span>
                     <span className="text-[10px] text-neutral-400 font-mono">({leave.user.employeeId})</span>
@@ -186,8 +186,8 @@ export function ClusterApprovalsStrip({
             className="bg-white border border-amber-200/80 rounded p-3 flex flex-col justify-between shadow-2xs"
           >
             <div>
-              <div className="flex items-center justify-between text-xs mb-1">
-                <div className="flex items-center gap-1.5 font-semibold text-neutral-900">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs mb-1">
+                <div className="flex flex-wrap items-center gap-1.5 font-semibold text-neutral-900">
                   <Briefcase className="w-3.5 h-3.5 text-blue-700" />
                   <span>{od.user.name}</span>
                   <span className="text-[10px] text-neutral-400 font-mono">({od.user.employeeId})</span>

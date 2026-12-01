@@ -651,25 +651,25 @@ export function AppShell({ user, children }: AppShellProps) {
                 item.href === "/assets"
                   ? pathname === "/assets"
                   : item.href === "/assets/register"
-                  ? pathname.startsWith("/assets/register") ||
+                    ? pathname.startsWith("/assets/register") ||
                     pathname.startsWith("/assets/assignments") ||
                     pathname.startsWith("/assets/maintenance") ||
                     pathname.startsWith("/assets/tickets")
-                  : item.href === "/assets/inventory"
-                  ? pathname.startsWith("/assets/inventory") ||
-                    pathname.startsWith("/assets/stock") ||
-                    pathname.startsWith("/assets/receipts") ||
-                    pathname.startsWith("/assets/movements")
-                  : item.href === "/assets/reports"
-                  ? pathname.startsWith("/assets/reports") ||
-                    pathname.startsWith("/assets/alerts") ||
-                    pathname.startsWith("/assets/settings")
-                  : false;
+                    : item.href === "/assets/inventory"
+                      ? pathname.startsWith("/assets/inventory") ||
+                      pathname.startsWith("/assets/stock") ||
+                      pathname.startsWith("/assets/receipts") ||
+                      pathname.startsWith("/assets/movements")
+                      : item.href === "/assets/reports"
+                        ? pathname.startsWith("/assets/reports") ||
+                        pathname.startsWith("/assets/alerts") ||
+                        pathname.startsWith("/assets/settings")
+                        : false;
 
               const isActive = item.href.startsWith("/assets")
                 ? isAssetMatch
                 : pathname === item.href ||
-                  (item.href !== "/dashboard" && pathname.startsWith(item.href));
+                (item.href !== "/dashboard" && pathname.startsWith(item.href));
 
               let badgeCount = 0;
               if (item.name === "Leaves") {
@@ -687,13 +687,12 @@ export function AppShell({ user, children }: AppShellProps) {
                   <div key={item.name} className="space-y-0.5">
                     {/* Parent Navigation Item */}
                     <div
-                      className={`flex items-center justify-between rounded-lg text-xs transition-all relative ${
-                        isActive && !isExpanded
+                      className={`flex items-center justify-between rounded-lg text-xs transition-all relative ${isActive && !isExpanded
                           ? "bg-[#E8F4ED] text-[#006837] font-bold border-l-[3px] border-[#006837] shadow-2xs"
                           : isActive
-                          ? "bg-[#E8F4ED]/50 text-[#006837] font-semibold border-l-[3px] border-[#006837]"
-                          : "text-[#374151] font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
-                      } ${isCollapsed && !isMobile ? "justify-center px-2 py-2" : "px-3 py-2"}`}
+                            ? "bg-[#E8F4ED]/50 text-[#006837] font-semibold border-l-[3px] border-[#006837]"
+                            : "text-[#374151] font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
+                        } ${isCollapsed && !isMobile ? "justify-center px-2 py-2" : "px-3 py-2"}`}
                     >
                       <Link
                         href={item.href}
@@ -719,9 +718,8 @@ export function AppShell({ user, children }: AppShellProps) {
                         title={isCollapsed && !isMobile ? item.name : undefined}
                       >
                         <Icon
-                          className={`w-4 h-4 shrink-0 transition-colors ${
-                            isActive ? "text-[#006837]" : "text-[#6B7280]"
-                          }`}
+                          className={`w-4 h-4 shrink-0 transition-colors ${isActive ? "text-[#006837]" : "text-[#6B7280]"
+                            }`}
                         />
                         {(!isCollapsed || isMobile) && (
                           <span className="truncate flex-1">{item.name}</span>
@@ -740,9 +738,8 @@ export function AppShell({ user, children }: AppShellProps) {
                           aria-label={`Toggle ${item.name}`}
                         >
                           <ChevronDown
-                            className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                              isExpanded ? "rotate-0 text-[#006837]" : "-rotate-90 text-[#9CA3AF]"
-                            }`}
+                            className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? "rotate-0 text-[#006837]" : "-rotate-90 text-[#9CA3AF]"
+                              }`}
                           />
                         </button>
                       )}
@@ -770,16 +767,14 @@ export function AppShell({ user, children }: AppShellProps) {
                                   sessionStorage.setItem("sidebar_scroll_pos", String(desktopNavRef.current.scrollTop));
                                 }
                               }}
-                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[11px] transition-colors relative ${
-                                subActive
+                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[11px] transition-colors relative ${subActive
                                   ? "bg-[#E8F4ED] text-[#006837] font-bold shadow-2xs"
                                   : "text-[#6B7280] font-medium hover:text-[#111827] hover:bg-[#F1F3F5]"
-                              }`}
+                                }`}
                             >
                               <span
-                                className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${
-                                  subActive ? "bg-[#006837]" : "bg-[#D1D5DB]"
-                                }`}
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${subActive ? "bg-[#006837]" : "bg-[#D1D5DB]"
+                                  }`}
                               />
                               <span className="truncate">{sub.name}</span>
                             </Link>
@@ -805,16 +800,14 @@ export function AppShell({ user, children }: AppShellProps) {
                     }
                   }}
                   title={isCollapsed && !isMobile ? `${item.name}${badgeCount > 0 ? ` (${badgeCount} pending)` : ""}` : undefined}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all relative ${
-                    isActive
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all relative ${isActive
                       ? "bg-[#E8F4ED] text-[#006837] font-bold border-l-[3px] border-[#006837] shadow-2xs"
                       : "text-[#374151] font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
-                  } ${isCollapsed && !isMobile ? "justify-center px-2" : ""}`}
+                    } ${isCollapsed && !isMobile ? "justify-center px-2" : ""}`}
                 >
                   <Icon
-                    className={`w-4 h-4 shrink-0 transition-colors ${
-                      isActive ? "text-[#006837]" : "text-[#6B7280]"
-                    }`}
+                    className={`w-4 h-4 shrink-0 transition-colors ${isActive ? "text-[#006837]" : "text-[#6B7280]"
+                      }`}
                   />
                   {(!isCollapsed || isMobile) ? (
                     <>
@@ -840,15 +833,14 @@ export function AppShell({ user, children }: AppShellProps) {
   );
 
   return (
-    <div className="flex h-screen w-full bg-[#F7F8FA] overflow-hidden font-sans">
+    <div className="flex h-dvh w-full bg-[#F7F8FA] overflow-hidden font-sans">
       {/* 1. DESKTOP SIDEBAR */}
       <aside
-        className={`hidden md:flex flex-col justify-between h-full bg-white border-r border-[#E5E7EB] transition-all duration-200 select-none shrink-0 relative ${
-          isCollapsed ? "w-[68px]" : "w-[240px]"
-        }`}
+        className={`hidden md:flex flex-col justify-between h-full bg-white border-r border-[#E5E7EB] transition-all duration-200 select-none shrink-0 relative ${isCollapsed ? "w-[68px]" : "w-[240px]"
+          }`}
       >
         {/* Brand Header */}
-        <div>
+        <div className="flex-1 flex flex-col min-h-0">
           {isCollapsed ? (
             <div className="h-16 border-b border-[#E5E7EB] flex items-center justify-center relative bg-white px-2">
               <Link
@@ -907,7 +899,7 @@ export function AppShell({ user, children }: AppShellProps) {
           <nav
             ref={desktopNavRef}
             onScroll={handleNavScroll}
-            className="p-3 overflow-y-auto max-h-[calc(100vh-150px)]"
+            className="p-3 overflow-y-auto flex-1"
           >
             {renderNavLinks()}
           </nav>
@@ -919,9 +911,8 @@ export function AppShell({ user, children }: AppShellProps) {
             type="button"
             onClick={() => signOut({ callbackUrl: "/login" })}
             title="Log out"
-            className={`w-full flex items-center ${
-              isCollapsed ? "justify-center px-2 py-2.5" : "justify-center gap-2 px-3 py-2.5"
-            } rounded-lg text-xs font-semibold text-[#DC2626] hover:text-white bg-[#FEF2F2] hover:bg-[#DC2626] border border-[#FECACA] hover:border-[#DC2626] shadow-2xs transition-all cursor-pointer`}
+            className={`w-full flex items-center ${isCollapsed ? "justify-center px-2 py-2.5" : "justify-center gap-2 px-3 py-2.5"
+              } rounded-lg text-xs font-semibold text-[#DC2626] hover:text-white bg-[#FEF2F2] hover:bg-[#DC2626] border border-[#FECACA] hover:border-[#DC2626] shadow-2xs transition-all cursor-pointer`}
           >
             <LogOut className="w-4 h-4 shrink-0" />
             {!isCollapsed && <span>Log out</span>}
@@ -939,9 +930,9 @@ export function AppShell({ user, children }: AppShellProps) {
           />
 
           {/* Slide-out Menu */}
-          <div className="relative w-[280px] max-w-[80%] h-full bg-white border-r border-[#E5E7EB] shadow-2xl flex flex-col justify-between z-10 animate-in slide-in-from-left duration-200">
-            <div>
-              <div className="h-16 px-4 border-b border-[#E5E7EB] flex items-center justify-between bg-white">
+          <div className="relative w-[280px] max-w-[85vw] h-full bg-white border-r border-[#E5E7EB] shadow-2xl flex flex-col justify-between z-10 animate-in slide-in-from-left duration-200">
+            <div className="flex-1 flex flex-col min-h-0">
+              <div className="h-16 px-4 border-b border-[#E5E7EB] flex items-center justify-between bg-white shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/brand/rupeeapex-logo.png"
@@ -957,7 +948,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 </button>
               </div>
 
-              <nav className="p-3 overflow-y-auto max-h-[calc(100vh-160px)]">
+              <nav className="p-3 overflow-y-auto flex-1">
                 {renderNavLinks(true)}
               </nav>
             </div>
@@ -980,26 +971,26 @@ export function AppShell({ user, children }: AppShellProps) {
       {/* 3. MAIN WORKSPACE / CONTENT FRAME */}
       <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0">
         {/* Top Header */}
-        <header className="h-16 bg-white border-b border-[#E5E7EB] px-4 sm:px-6 flex items-center justify-between shrink-0 z-10 shadow-2xs">
-          <div className="flex items-center gap-3">
+        <header className="h-16 bg-white border-b border-[#E5E7EB] px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-10 shadow-2xs">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             {/* Mobile Menu Trigger */}
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="md:hidden p-2 rounded-lg text-[#6B7280] hover:text-[#006837] hover:bg-[#E8F4ED] transition-colors cursor-pointer"
+              className="md:hidden p-2 rounded-lg text-[#6B7280] hover:text-[#006837] hover:bg-[#E8F4ED] transition-colors cursor-pointer shrink-0"
               aria-label="Open mobile navigation"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             {/* Page Title & Breadcrumb */}
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-sm sm:text-base text-[#111827]">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-semibold text-sm sm:text-base text-[#111827] truncate">
                   {getPageTitle()}
                 </span>
                 <span className="hidden sm:inline-block text-[#E5E7EB]">&bull;</span>
-                <span className="hidden sm:inline-block text-xs font-medium text-[#6B7280]">
+                <span className="hidden sm:inline-block text-xs font-medium text-[#6B7280] truncate">
                   Rupeeapex HR Portal
                 </span>
               </div>
@@ -1007,17 +998,16 @@ export function AppShell({ user, children }: AppShellProps) {
           </div>
 
           {/* Right Header Badges and Actions */}
-          <div className="flex items-center gap-2.5 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
             {/* Interactive Notification Bell & Dropdown Popover */}
             <div className="relative" ref={notificationsRef}>
               <button
                 type="button"
                 onClick={() => setIsNotificationsOpen((prev) => !prev)}
-                className={`p-2 rounded-lg transition-colors cursor-pointer relative ${
-                  isNotificationsOpen
+                className={`p-2 rounded-lg transition-colors cursor-pointer relative ${isNotificationsOpen
                     ? "bg-[#E8F4ED] text-[#006837]"
                     : "text-[#6B7280] hover:text-[#006837] hover:bg-[#E8F4ED]"
-                }`}
+                  }`}
                 title="Pending Approvals & Notifications"
                 aria-label="Pending Approvals & Notifications"
               >
@@ -1033,7 +1023,7 @@ export function AppShell({ user, children }: AppShellProps) {
 
               {/* Notification Popover Dropdown */}
               {isNotificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-[#E5E7EB] rounded-xl shadow-xl z-50 overflow-hidden text-left">
+                <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 w-auto sm:w-96 bg-white border border-[#E5E7EB] rounded-xl shadow-xl z-50 overflow-hidden text-left">
                   {/* Dropdown Header */}
                   <div className="p-3.5 border-b border-[#E5E7EB] bg-[#F7F8FA] flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -1195,9 +1185,8 @@ export function AppShell({ user, children }: AppShellProps) {
 
             {/* Role Chip */}
             <span
-              className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-tight shadow-2xs ${
-                roleBadgeStyles[user.roleLevel]
-              }`}
+              className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-tight shadow-2xs truncate max-w-[105px] sm:max-w-none ${roleBadgeStyles[user.roleLevel]
+                }`}
             >
               {user.appRole?.name ? user.appRole.name.toUpperCase() : roleLabels[user.roleLevel]}
             </span>
@@ -1205,11 +1194,11 @@ export function AppShell({ user, children }: AppShellProps) {
         </header>
 
         {/* Scrollable Content Viewport */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#F7F8FA]">
-          <div className="max-w-7xl mx-auto w-full">
-            {children}
-          </div>
-        </main>
+          <main className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 bg-[#F7F8FA]">
+            <div className="max-w-7xl mx-auto w-full">
+              {children}
+            </div>
+          </main>
       </div>
     </div>
   );

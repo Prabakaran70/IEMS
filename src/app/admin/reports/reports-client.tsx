@@ -31,6 +31,8 @@ import {
   ReportSummaryStats,
   DatePreset,
 } from "@/actions/reports";
+import { ResponsiveSelect } from "@/components/ui/responsive-select";
+import { ResponsiveDateInput } from "@/components/ui/responsive-date-input";
 
 interface ReportsClientProps {
   user: any;
@@ -467,7 +469,7 @@ export function ReportsClient({
 
       {/* 4. Filter Ribbon Card (Hidden during print) */}
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-xs print:hidden">
-        <div className="flex items-center justify-between pb-3 mb-3 border-b border-neutral-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-3 mb-3 border-b border-neutral-100">
           <div className="flex items-center gap-2 text-xs font-bold text-neutral-800 uppercase tracking-wider font-sans">
             <Filter className="w-3.5 h-3.5 text-[#006837]" />
             <span>Customizable Report Filters</span>
@@ -486,7 +488,8 @@ export function ReportsClient({
               Department
             </label>
             <div className="relative">
-              <select
+                <ResponsiveSelect
+                  label="Department"
                 value={filters.departmentId || ""}
                 onChange={(e) => handleFilterChange("departmentId", e.target.value)}
                 className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
@@ -497,399 +500,405 @@ export function ReportsClient({
                     {dept.name} ({dept.code})
                   </option>
                 ))}
-              </select>
-            </div>
-          </div>
-
-          {/* B. Employee Name Filter */}
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Employee Name
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                list="employee-names-list"
-                placeholder="Search or enter name..."
-                value={filters.employeeName || ""}
-                onChange={(e) => handleFilterChange("employeeName", e.target.value)}
-                className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
-              />
-              <datalist id="employee-names-list">
-                {filteredEmployeeSuggestions.map((emp) => (
-                  <option key={emp.id} value={emp.name}>
-                    {emp.name} ({emp.employeeId})
-                  </option>
-                ))}
-              </datalist>
-            </div>
-          </div>
-
-          {/* C. Employee ID Filter */}
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Employee ID
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                list="employee-ids-list"
-                placeholder="e.g. RAA-C001, EMP-102"
-                value={filters.employeeId || ""}
-                onChange={(e) => handleFilterChange("employeeId", e.target.value)}
-                className="w-full h-9 px-2.5 text-xs font-mono border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
-              />
-              <datalist id="employee-ids-list">
-                {filteredEmployeeSuggestions.map((emp) => (
-                  <option key={emp.id} value={emp.employeeId}>
-                    {emp.employeeId} - {emp.name}
-                  </option>
-                ))}
-              </datalist>
-            </div>
-          </div>
-
-          {/* D. Date Filter Preset */}
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Date Period
-            </label>
-            <select
-              value={filters.datePreset || "This Month"}
-              onChange={(e) => handleFilterChange("datePreset", e.target.value)}
-              className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
-            >
-              {DATE_PRESET_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* E. Attendance Status Filter */}
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Attendance Status
-            </label>
-            <select
-              value={filters.status || "ALL"}
-              onChange={(e) => handleFilterChange("status", e.target.value)}
-              className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
-            >
-              {STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            </ResponsiveSelect>
           </div>
         </div>
 
-        {/* Custom Date Range Pickers (shown when "Custom" is selected) */}
-        {filters.datePreset === "Custom" && (
-          <div className="mt-3 pt-3 border-t border-neutral-100 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-neutral-50/60 p-3 rounded-lg animate-in fade-in">
-            <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1">
-                Start Date
-              </label>
-              <input
-                type="date"
-                value={filters.startDate || ""}
-                onChange={(e) => handleFilterChange("startDate", e.target.value)}
-                className="w-full h-8 px-2.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1">
-                End Date
-              </label>
-              <input
-                type="date"
-                value={filters.endDate || ""}
-                onChange={(e) => handleFilterChange("endDate", e.target.value)}
-                className="w-full h-8 px-2.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Filter Action Buttons */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-3 border-t border-neutral-100">
-          {/* Active filter badges */}
-          <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-neutral-500">
-            <span className="font-semibold text-neutral-700">Applied:</span>
-            <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-700">
-              Period: {appliedFilters.datePreset || "This Month"}
-            </span>
-            {appliedFilters.departmentId && (
-              <span className="px-2 py-0.5 rounded bg-[#E8F4ED] text-[#006837] font-semibold">
-                Dept: {departments.find((d) => d.id === appliedFilters.departmentId)?.name || appliedFilters.departmentId}
-              </span>
-            )}
-            {appliedFilters.employeeName && (
-              <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">
-                Name: {appliedFilters.employeeName}
-              </span>
-            )}
-            {appliedFilters.employeeId && (
-              <span className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-semibold">
-                ID: {appliedFilters.employeeId}
-              </span>
-            )}
-            {appliedFilters.status && appliedFilters.status !== "ALL" && (
-              <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold">
-                Status: {STATUS_OPTIONS.find((s) => s.value === appliedFilters.status)?.label || appliedFilters.status}
-              </span>
-            )}
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center gap-2 self-end sm:self-auto">
-            {/* Reset Filters */}
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              disabled={isPending}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 text-xs font-semibold rounded-lg border border-neutral-300 transition-colors cursor-pointer"
-              title="Clear all filters"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Filters</span>
-            </button>
-
-            {/* Apply Filters */}
-            <button
-              type="button"
-              onClick={handleApplyFilters}
-              disabled={isPending}
-              className="flex items-center gap-1.5 px-4 py-1.5 bg-[#006837] hover:bg-[#00522E] text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isPending ? "animate-spin" : ""}`} />
-              <span>{isPending ? "Applying..." : "Apply Filters"}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 5. Attendance Report Table Card */}
-      <div className="bg-white border border-neutral-200 rounded-xl shadow-xs overflow-hidden">
-        {/* Table Toolbar */}
-        <div className="px-4 py-3 border-b border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden">
-          <div className="flex items-center gap-2">
-            <FileSpreadsheet className="w-4 h-4 text-[#006837]" />
-            <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider font-sans">
-              Attendance Records Table
-            </span>
-          </div>
-
-          {/* Quick Table Search */}
-          <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2.5" />
+        {/* B. Employee Name Filter */}
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Employee Name
+          </label>
+          <div className="relative">
             <input
               type="text"
-              placeholder="Search in results (name, ID, dept)..."
-              value={tableSearch}
-              onChange={(e) => {
-                setTableSearch(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full h-8 pl-8 pr-3 text-xs border border-neutral-300 rounded-lg bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837] font-sans"
+              list="employee-names-list"
+              placeholder="Search or enter name..."
+              value={filters.employeeName || ""}
+              onChange={(e) => handleFilterChange("employeeName", e.target.value)}
+              className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
             />
+            <datalist id="employee-names-list">
+              {filteredEmployeeSuggestions.map((emp) => (
+                <option key={emp.id} value={emp.name}>
+                  {emp.name} ({emp.employeeId})
+                </option>
+              ))}
+            </datalist>
           </div>
         </div>
 
-        {/* Printable Header (Visible only when printing) */}
-        <div className="hidden print:block p-4 border-b border-neutral-300">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-neutral-900">RupeeApex IEMS – Attendance Report</h2>
-              <p className="text-xs text-neutral-600">
-                Period: {appliedFilters.datePreset || "This Month"} &bull; Generated by: {user.name} &bull; Date: {new Date().toLocaleDateString("en-GB")}
-              </p>
-            </div>
-            <div className="text-right text-xs text-neutral-600">
-              Total Records: {displayedRows.length}
-            </div>
+        {/* C. Employee ID Filter */}
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Employee ID
+          </label>
+          <div className="relative">
+            <input
+              type="text"
+              list="employee-ids-list"
+              placeholder="e.g. RAA-C001, EMP-102"
+              value={filters.employeeId || ""}
+              onChange={(e) => handleFilterChange("employeeId", e.target.value)}
+              className="w-full h-9 px-2.5 text-xs font-mono border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+            />
+            <datalist id="employee-ids-list">
+              {filteredEmployeeSuggestions.map((emp) => (
+                <option key={emp.id} value={emp.employeeId}>
+                  {emp.employeeId} - {emp.name}
+                </option>
+              ))}
+            </datalist>
           </div>
         </div>
 
-        {/* 10-Column Enterprise Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-700 font-sans text-[11px] uppercase tracking-wider">
-              <tr>
-                <th className="py-2.5 px-3 font-bold w-12 text-center">S.No</th>
-                <th className="py-2.5 px-3 font-bold">Employee ID</th>
-                <th className="py-2.5 px-3 font-bold">Employee Name</th>
-                <th className="py-2.5 px-3 font-bold">Department</th>
-                <th className="py-2.5 px-3 font-bold">Designation</th>
-                <th className="py-2.5 px-3 font-bold">Date</th>
-                <th className="py-2.5 px-3 font-bold">Check-In</th>
-                <th className="py-2.5 px-3 font-bold">Check-Out</th>
-                <th className="py-2.5 px-3 font-bold">Working Hours</th>
-                <th className="py-2.5 px-3 font-bold text-center">Attendance Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-200 font-sans">
-              {paginatedRows.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="py-14 text-center text-neutral-500 font-sans text-xs">
-                    <div className="flex flex-col items-center justify-center gap-1.5">
-                      <Search className="w-6 h-6 text-neutral-300" />
-                      <p className="font-semibold text-neutral-800">No attendance records found</p>
-                      <p className="text-[11px] text-neutral-500">
-                        Try adjusting your search criteria, date period, or department filters.
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                paginatedRows.map((row, idx) => (
-                  <tr key={row.id} className="hover:bg-neutral-50/80 transition-colors">
-                    {/* 1. S.No */}
-                    <td className="py-2.5 px-3 font-mono text-[11px] text-neutral-500 text-center font-semibold">
-                      {(currentPage - 1) * pageSize + idx + 1}
-                    </td>
+        {/* D. Date Filter Preset */}
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Date Period
+          </label>
+            <ResponsiveSelect
+                label="Date Period"
+            value={filters.datePreset || "This Month"}
+            onChange={(e) => handleFilterChange("datePreset", e.target.value)}
+            className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+          >
+            {DATE_PRESET_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+        </ResponsiveSelect>
+      </div>
 
-                    {/* 2. Employee ID */}
-                    <td className="py-2.5 px-3 font-mono text-[11px] font-semibold text-neutral-900 whitespace-nowrap">
-                      {row.employeeId}
-                    </td>
+      {/* E. Attendance Status Filter */}
+      <div>
+        <label className="block text-xs font-semibold text-neutral-700 mb-1">
+          Attendance Status
+        </label>
+          <ResponsiveSelect
+                label="Attendance Status"
+          value={filters.status || "ALL"}
+          onChange={(e) => handleFilterChange("status", e.target.value)}
+          className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+        >
+          {STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+      </ResponsiveSelect>
+    </div>
+          </div >
 
-                    {/* 3. Employee Name */}
-                    <td className="py-2.5 px-3 font-semibold text-neutral-900 whitespace-nowrap">
-                      {row.employeeName}
-                    </td>
-
-                    {/* 4. Department */}
-                    <td className="py-2.5 px-3 text-neutral-700 whitespace-nowrap">
-                      <span className="inline-block px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-800 font-medium text-[11px]">
-                        {row.department}
-                      </span>
-                    </td>
-
-                    {/* 5. Designation */}
-                    <td className="py-2.5 px-3 text-neutral-600 text-[11px] whitespace-nowrap">
-                      {row.designation}
-                    </td>
-
-                    {/* 6. Date */}
-                    <td className="py-2.5 px-3 font-mono text-[11px] text-neutral-800 whitespace-nowrap">
-                      {row.date}
-                    </td>
-
-                    {/* 7. Check-In */}
-                    <td className="py-2.5 px-3 font-mono text-[11px] text-neutral-800 whitespace-nowrap">
-                      {row.punchInTime}
-                    </td>
-
-                    {/* 8. Check-Out */}
-                    <td className="py-2.5 px-3 font-mono text-[11px] text-neutral-800 whitespace-nowrap">
-                      {row.punchOutTime}
-                    </td>
-
-                    {/* 9. Working Hours */}
-                    <td className="py-2.5 px-3 font-mono text-[11px] font-bold text-neutral-900 whitespace-nowrap">
-                      {row.hoursWorked}
-                    </td>
-
-                    {/* 10. Attendance Status */}
-                    <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                      {renderStatusBadge(row.status)}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+    {/* Custom Date Range Pickers (shown when "Custom" is selected) */ }
+  {
+    filters.datePreset === "Custom" && (
+      <div className="mt-3 pt-3 border-t border-neutral-100 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-neutral-50/60 p-3 rounded-lg animate-in fade-in">
+        <div>
+          <label className="block text-xs font-medium text-neutral-600 mb-1">
+            Start Date
+          </label>
+                <ResponsiveDateInput
+            label="Start Date"
+            max={filters.endDate || undefined}
+            value={filters.startDate || ""}
+            onChange={(e) => handleFilterChange("startDate", e.target.value)}
+            className="w-full h-8 px-2.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+          />
         </div>
-
-        {/* 6. Pagination Footer (Hidden during print) */}
-        <div className="px-4 py-3 border-t border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs font-sans text-neutral-600 print:hidden">
-          <div className="flex items-center gap-3">
-            <span>
-              Showing{" "}
-              <strong className="text-neutral-900 font-semibold">
-                {displayedRows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
-              </strong>{" "}
-              to{" "}
-              <strong className="text-neutral-900 font-semibold">
-                {Math.min(currentPage * pageSize, displayedRows.length)}
-              </strong>{" "}
-              of{" "}
-              <strong className="text-neutral-900 font-semibold">
-                {displayedRows.length}
-              </strong>{" "}
-              records
-            </span>
-
-            {/* Page size selector */}
-            <div className="flex items-center gap-1.5 ml-2">
-              <span className="text-neutral-500">Rows:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="h-7 px-2 border border-neutral-300 rounded bg-white text-xs font-semibold"
-              >
-                {[15, 25, 50, 100].map((sz) => (
-                  <option key={sz} value={sz}>
-                    {sz}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Page navigation controls */}
-          <div className="flex items-center gap-1 self-end sm:self-auto">
-            <button
-              type="button"
-              onClick={() => setCurrentPage(1)}
-              disabled={currentPage <= 1}
-              className="p-1.5 rounded border border-neutral-300 bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
-              title="First Page"
-            >
-              <ChevronsLeft className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage <= 1}
-              className="p-1.5 rounded border border-neutral-300 bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
-              title="Previous Page"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-
-            <span className="px-2 text-xs font-semibold text-neutral-800">
-              Page {currentPage} of {totalPages}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage >= totalPages}
-              className="p-1.5 rounded border border-neutral-300 bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
-              title="Next Page"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentPage(totalPages)}
-              disabled={currentPage >= totalPages}
-              className="p-1.5 rounded border border-neutral-300 bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
-              title="Last Page"
-            >
-              <ChevronsRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+        <div>
+          <label className="block text-xs font-medium text-neutral-600 mb-1">
+            End Date
+          </label>
+                <ResponsiveDateInput
+            label="End Date"
+            min={filters.startDate || undefined}
+            value={filters.endDate || ""}
+            onChange={(e) => handleFilterChange("endDate", e.target.value)}
+            className="w-full h-8 px-2.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+          />
         </div>
       </div>
+    )
+  }
+
+  {/* Filter Action Buttons */ }
+  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-3 border-t border-neutral-100">
+    {/* Active filter badges */}
+    <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-neutral-500">
+      <span className="font-semibold text-neutral-700">Applied:</span>
+      <span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-700">
+        Period: {appliedFilters.datePreset || "This Month"}
+      </span>
+      {appliedFilters.departmentId && (
+        <span className="px-2 py-0.5 rounded bg-[#E8F4ED] text-[#006837] font-semibold">
+          Dept: {departments.find((d) => d.id === appliedFilters.departmentId)?.name || appliedFilters.departmentId}
+        </span>
+      )}
+      {appliedFilters.employeeName && (
+        <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">
+          Name: {appliedFilters.employeeName}
+        </span>
+      )}
+      {appliedFilters.employeeId && (
+        <span className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-semibold">
+          ID: {appliedFilters.employeeId}
+        </span>
+      )}
+      {appliedFilters.status && appliedFilters.status !== "ALL" && (
+        <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold">
+          Status: {STATUS_OPTIONS.find((s) => s.value === appliedFilters.status)?.label || appliedFilters.status}
+        </span>
+      )}
     </div>
-  );
+
+    {/* Action buttons */}
+    <div className="flex items-center gap-2 self-end sm:self-auto">
+      {/* Reset Filters */}
+      <button
+        type="button"
+        onClick={handleResetFilters}
+        disabled={isPending}
+        className="flex items-center gap-1.5 px-3 py-1.5 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 text-xs font-semibold rounded-lg border border-neutral-300 transition-colors cursor-pointer"
+        title="Clear all filters"
+      >
+        <RotateCcw className="w-3.5 h-3.5" />
+        <span>Reset Filters</span>
+      </button>
+
+      {/* Apply Filters */}
+      <button
+        type="button"
+        onClick={handleApplyFilters}
+        disabled={isPending}
+        className="flex items-center gap-1.5 px-4 py-1.5 bg-[#006837] hover:bg-[#00522E] text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
+      >
+        <RefreshCw className={`w-3.5 h-3.5 ${isPending ? "animate-spin" : ""}`} />
+        <span>{isPending ? "Applying..." : "Apply Filters"}</span>
+      </button>
+    </div>
+  </div>
+        </div >
+
+    {/* 5. Attendance Report Table Card */ }
+    < div className = "bg-white border border-neutral-200 rounded-xl shadow-xs overflow-hidden" >
+      {/* Table Toolbar */ }
+      < div className = "px-4 py-3 border-b border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden" >
+        <div className="flex items-center gap-2">
+          <FileSpreadsheet className="w-4 h-4 text-[#006837]" />
+          <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider font-sans">
+            Attendance Records Table
+          </span>
+        </div>
+
+  {/* Quick Table Search */ }
+  <div className="relative w-full sm:w-72">
+    <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2.5" />
+    <input
+      type="text"
+      placeholder="Search in results (name, ID, dept)..."
+      value={tableSearch}
+      onChange={(e) => {
+        setTableSearch(e.target.value);
+        setCurrentPage(1);
+      }}
+      className="w-full h-8 pl-8 pr-3 text-xs border border-neutral-300 rounded-lg bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837] font-sans"
+    />
+  </div>
+          </div >
+
+    {/* Printable Header (Visible only when printing) */ }
+    < div className = "hidden print:block p-4 border-b border-neutral-300" >
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-neutral-900">RupeeApex IEMS – Attendance Report</h2>
+          <p className="text-xs text-neutral-600">
+            Period: {appliedFilters.datePreset || "This Month"} &bull; Generated by: {user.name} &bull; Date: {new Date().toLocaleDateString("en-GB")}
+          </p>
+        </div>
+        <div className="text-right text-xs text-neutral-600">
+          Total Records: {displayedRows.length}
+        </div>
+      </div>
+          </div >
+
+    {/* 10-Column Enterprise Table */ }
+    < div className = "overflow-x-auto" >
+      <table className="w-full min-w-[900px] text-left border-collapse text-xs">
+        <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-700 font-sans text-[11px] uppercase tracking-wider">
+          <tr>
+            <th className="py-2.5 px-3 font-bold w-12 text-center">S.No</th>
+            <th className="py-2.5 px-3 font-bold">Employee ID</th>
+            <th className="py-2.5 px-3 font-bold">Employee Name</th>
+            <th className="py-2.5 px-3 font-bold">Department</th>
+            <th className="py-2.5 px-3 font-bold">Designation</th>
+            <th className="py-2.5 px-3 font-bold">Date</th>
+            <th className="py-2.5 px-3 font-bold">Check-In</th>
+            <th className="py-2.5 px-3 font-bold">Check-Out</th>
+            <th className="py-2.5 px-3 font-bold">Working Hours</th>
+            <th className="py-2.5 px-3 font-bold text-center">Attendance Status</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-neutral-200 font-sans">
+          {paginatedRows.length === 0 ? (
+            <tr>
+              <td colSpan={10} className="py-14 text-center text-neutral-500 font-sans text-xs">
+                <div className="flex flex-col items-center justify-center gap-1.5">
+                  <Search className="w-6 h-6 text-neutral-300" />
+                  <p className="font-semibold text-neutral-800">No attendance records found</p>
+                  <p className="text-[11px] text-neutral-500">
+                    Try adjusting your search criteria, date period, or department filters.
+                  </p>
+                </div>
+              </td>
+            </tr>
+          ) : (
+            paginatedRows.map((row, idx) => (
+              <tr key={row.id} className="hover:bg-neutral-50/80 transition-colors">
+                {/* 1. S.No */}
+                <td className="py-2.5 px-3 font-mono text-[11px] text-neutral-500 text-center font-semibold">
+                  {(currentPage - 1) * pageSize + idx + 1}
+                </td>
+
+                {/* 2. Employee ID */}
+                <td className="py-2.5 px-3 font-mono text-[11px] font-semibold text-neutral-900 whitespace-nowrap">
+                  {row.employeeId}
+                </td>
+
+                {/* 3. Employee Name */}
+                <td className="py-2.5 px-3 font-semibold text-neutral-900 whitespace-nowrap">
+                  {row.employeeName}
+                </td>
+
+                {/* 4. Department */}
+                <td className="py-2.5 px-3 text-neutral-700 whitespace-nowrap">
+                  <span className="inline-block px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-800 font-medium text-[11px]">
+                    {row.department}
+                  </span>
+                </td>
+
+                {/* 5. Designation */}
+                <td className="py-2.5 px-3 text-neutral-600 text-[11px] whitespace-nowrap">
+                  {row.designation}
+                </td>
+
+                {/* 6. Date */}
+                <td className="py-2.5 px-3 font-mono text-[11px] text-neutral-800 whitespace-nowrap">
+                  {row.date}
+                </td>
+
+                {/* 7. Check-In */}
+                <td className="py-2.5 px-3 font-mono text-[11px] text-neutral-800 whitespace-nowrap">
+                  {row.punchInTime}
+                </td>
+
+                {/* 8. Check-Out */}
+                <td className="py-2.5 px-3 font-mono text-[11px] text-neutral-800 whitespace-nowrap">
+                  {row.punchOutTime}
+                </td>
+
+                {/* 9. Working Hours */}
+                <td className="py-2.5 px-3 font-mono text-[11px] font-bold text-neutral-900 whitespace-nowrap">
+                  {row.hoursWorked}
+                </td>
+
+                {/* 10. Attendance Status */}
+                <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                  {renderStatusBadge(row.status)}
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+          </div >
+
+    {/* 6. Pagination Footer (Hidden during print) */ }
+    < div className = "px-4 py-3 border-t border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs font-sans text-neutral-600 print:hidden" >
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <span>
+          Showing{" "}
+          <strong className="text-neutral-900 font-semibold">
+            {displayedRows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
+          </strong>{" "}
+          to{" "}
+          <strong className="text-neutral-900 font-semibold">
+            {Math.min(currentPage * pageSize, displayedRows.length)}
+          </strong>{" "}
+          of{" "}
+          <strong className="text-neutral-900 font-semibold">
+            {displayedRows.length}
+          </strong>{" "}
+          records
+        </span>
+
+        {/* Page size selector */}
+        <div className="flex items-center gap-1.5 ml-2">
+          <span className="text-neutral-500">Rows:</span>
+          <select
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setCurrentPage(1);
+            }}
+            className="h-7 px-2 border border-neutral-300 rounded bg-white text-xs font-semibold"
+          >
+            {[15, 25, 50, 100].map((sz) => (
+              <option key={sz} value={sz}>
+                {sz}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+  {/* Page navigation controls */ }
+  <div className="flex items-center gap-1 self-end sm:self-auto">
+    <button
+      type="button"
+      onClick={() => setCurrentPage(1)}
+      disabled={currentPage <= 1}
+      className="p-1.5 rounded border border-neutral-300 bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
+      title="First Page"
+    >
+      <ChevronsLeft className="w-3.5 h-3.5" />
+    </button>
+    <button
+      type="button"
+      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+      disabled={currentPage <= 1}
+      className="p-1.5 rounded border border-neutral-300 bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
+      title="Previous Page"
+    >
+      <ChevronLeft className="w-3.5 h-3.5" />
+    </button>
+
+    <span className="px-2 text-xs font-semibold text-neutral-800">
+      Page {currentPage} of {totalPages}
+    </span>
+
+    <button
+      type="button"
+      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+      disabled={currentPage >= totalPages}
+      className="p-1.5 rounded border border-neutral-300 bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
+      title="Next Page"
+    >
+      <ChevronRight className="w-3.5 h-3.5" />
+    </button>
+    <button
+      type="button"
+      onClick={() => setCurrentPage(totalPages)}
+      disabled={currentPage >= totalPages}
+      className="p-1.5 rounded border border-neutral-300 bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
+      title="Last Page"
+    >
+      <ChevronsRight className="w-3.5 h-3.5" />
+    </button>
+  </div>
+            </div >
+          </div >
+        </div >
+        );
 }

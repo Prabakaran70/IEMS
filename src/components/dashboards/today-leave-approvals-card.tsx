@@ -214,120 +214,120 @@ export function TodayLeaveApprovalsCard({
         </div>
 
         {/* Pending & Rejected */}
-        <div className="bg-white p-3.5 flex flex-col">
-          <span className="text-[11px] font-medium text-[#6B7280]">Pending / Rejected</span>
-          <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-base font-bold text-amber-600 tabular-nums">
-              {metrics.pendingLeavesCount}P
-            </span>
-            <span className="text-xs text-[#9CA3AF]">/</span>
-            <span className="text-base font-bold text-rose-600 tabular-nums">
-              {metrics.rejectedTodayCount}R
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Real-Time Table of Today's Approvals */}
-      {approvalsToday.length > 0 ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-[#F9FAFB] text-[#6B7280] font-semibold border-b border-[#E5E7EB]">
-                <th className="py-2.5 px-4">Employee</th>
-                <th className="py-2.5 px-3">Leave Type</th>
-                <th className="py-2.5 px-3">Approval Level</th>
-                <th className="py-2.5 px-3">Approver</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-4 text-right">Time</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F1F3F5]">
-              {approvalsToday.map((item) => {
-                const lvlStyle = getLevelStyle(item.approvalLevel);
-                return (
-                  <tr key={item.id} className="hover:bg-[#F9FAFB] transition-colors">
-                    {/* Employee */}
-                    <td className="py-2.5 px-4 font-medium text-[#111827]">
-                      <div>{item.employeeName}</div>
-                      <div className="text-[11px] text-[#6B7280] font-mono">
-                        {item.employeeId}
-                        {item.branchName ? ` • ${item.branchName}` : ""}
-                      </div>
-                    </td>
-
-                    {/* Leave Type */}
-                    <td className="py-2.5 px-3">
-                      <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#F3F4F6] text-[#374151]">
-                        {item.leaveType}
-                      </span>
-                    </td>
-
-                    {/* Approval Level */}
-                    <td className="py-2.5 px-3">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${lvlStyle.bg} ${lvlStyle.text} ${lvlStyle.border}`}
-                      >
-                        <Layers className="w-3 h-3" />
-                        {item.approvalLevel}
-                      </span>
-                    </td>
-
-                    {/* Approver */}
-                    <td className="py-2.5 px-3 text-[#374151]">
-                      <div className="font-medium text-[#111827]">{item.approverName}</div>
-                      {item.notes && (
-                        <div className="text-[11px] text-[#6B7280] italic truncate max-w-xs">
-                          &quot;{item.notes}&quot;
-                        </div>
-                      )}
-                    </td>
-
-                    {/* Status */}
-                    <td className="py-2.5 px-3">
-                      {item.status === "APPROVED" ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#006837] bg-[#E8F4ED] px-2 py-0.5 rounded-full">
-                          <CheckCircle2 className="w-3 h-3 text-[#1E9A5A]" />
-                          Approved
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">
-                          <XCircle className="w-3 h-3 text-rose-600" />
-                          Rejected
-                        </span>
-                      )}
-                    </td>
-
-                    {/* Time */}
-                    <td
-                      className="py-2.5 px-4 text-right text-[#6B7280] font-mono tabular-nums"
-                      suppressHydrationWarning
-                    >
-                      {formatTime(item.approvedAt)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="p-6 text-center text-xs text-[#6B7280]">
-          <div className="w-10 h-10 rounded-full bg-[#F3F4F6] text-[#9CA3AF] flex items-center justify-center mx-auto mb-2">
-            <Hourglass className="w-5 h-5" />
-          </div>
-          <p className="font-medium text-[#374151]">No leave approvals completed yet today.</p>
-          <p className="text-[11px] text-[#6B7280] mt-0.5">
-            {metrics.pendingLeavesCount > 0 ? (
-              <span>
-                {metrics.pendingLeavesCount} leave request{metrics.pendingLeavesCount > 1 ? "s" : ""} awaiting review in the queue.
+          <div className="bg-white p-3.5 flex flex-col col-span-2 sm:col-span-3 lg:col-span-1">
+            <span className="text-[11px] font-medium text-[#6B7280]">Pending / Rejected</span>
+            <div className="flex items-baseline gap-1.5 mt-1">
+              <span className="text-base font-bold text-amber-600 tabular-nums">
+                {metrics.pendingLeavesCount}P
               </span>
-            ) : (
-              <span>All leave requests are up to date.</span>
-            )}
-          </p>
+              <span className="text-xs text-[#9CA3AF]">/</span>
+              <span className="text-base font-bold text-rose-600 tabular-nums">
+                {metrics.rejectedTodayCount}R
+              </span>
+            </div>
+          </div>
         </div>
-      )}
-    </div>
-  );
+
+        {/* 3. Real-Time Table of Today's Approvals */}
+        {approvalsToday.length > 0 ? (
+          <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-[#F9FAFB] text-[#6B7280] font-semibold border-b border-[#E5E7EB]">
+                    <th className="py-2.5 px-4">Employee</th>
+                    <th className="py-2.5 px-3">Leave Type</th>
+                    <th className="py-2.5 px-3">Approval Level</th>
+                    <th className="py-2.5 px-3">Approver</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-4 text-right">Time</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F1F3F5]">
+                  {approvalsToday.map((item) => {
+                    const lvlStyle = getLevelStyle(item.approvalLevel);
+                    return (
+                      <tr key={item.id} className="hover:bg-[#F9FAFB] transition-colors">
+                        {/* Employee */}
+                        <td className="py-2.5 px-4 font-medium text-[#111827]">
+                          <div>{item.employeeName}</div>
+                          <div className="text-[11px] text-[#6B7280] font-mono">
+                            {item.employeeId}
+                            {item.branchName ? ` • ${item.branchName}` : ""}
+                          </div>
+                        </td>
+
+                        {/* Leave Type */}
+                        <td className="py-2.5 px-3">
+                          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#F3F4F6] text-[#374151]">
+                            {item.leaveType}
+                          </span>
+                        </td>
+
+                        {/* Approval Level */}
+                        <td className="py-2.5 px-3">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${lvlStyle.bg} ${lvlStyle.text} ${lvlStyle.border}`}
+                          >
+                            <Layers className="w-3 h-3" />
+                            {item.approvalLevel}
+                          </span>
+                        </td>
+
+                        {/* Approver */}
+                        <td className="py-2.5 px-3 text-[#374151]">
+                          <div className="font-medium text-[#111827]">{item.approverName}</div>
+                          {item.notes && (
+                            <div className="text-[11px] text-[#6B7280] italic truncate max-w-xs">
+                              &quot;{item.notes}&quot;
+                            </div>
+                          )}
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-2.5 px-3">
+                          {item.status === "APPROVED" ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#006837] bg-[#E8F4ED] px-2 py-0.5 rounded-full">
+                              <CheckCircle2 className="w-3 h-3 text-[#1E9A5A]" />
+                              Approved
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">
+                              <XCircle className="w-3 h-3 text-rose-600" />
+                              Rejected
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Time */}
+                        <td
+                          className="py-2.5 px-4 text-right text-[#6B7280] font-mono tabular-nums"
+                          suppressHydrationWarning
+                        >
+                          {formatTime(item.approvedAt)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+          </div>
+        ) : (
+          <div className="p-6 text-center text-xs text-[#6B7280]">
+            <div className="w-10 h-10 rounded-full bg-[#F3F4F6] text-[#9CA3AF] flex items-center justify-center mx-auto mb-2">
+              <Hourglass className="w-5 h-5" />
+            </div>
+            <p className="font-medium text-[#374151]">No leave approvals completed yet today.</p>
+            <p className="text-[11px] text-[#6B7280] mt-0.5">
+              {metrics.pendingLeavesCount > 0 ? (
+                <span>
+                  {metrics.pendingLeavesCount} leave request{metrics.pendingLeavesCount > 1 ? "s" : ""} awaiting review in the queue.
+                </span>
+              ) : (
+                <span>All leave requests are up to date.</span>
+              )}
+            </p>
+          </div>
+        )}
+      </div>
+      );
 }

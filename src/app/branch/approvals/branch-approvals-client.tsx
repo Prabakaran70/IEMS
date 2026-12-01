@@ -59,11 +59,10 @@ export function BranchApprovalsHubClient({
           {/* Quick Counter Pills */}
           <div className="flex items-center gap-2">
             <span
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 ${
-                totalPending > 0
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 ${totalPending > 0
                   ? "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]"
                   : "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]"
-              }`}
+                }`}
             >
               <span className="w-2 h-2 rounded-full bg-current" />
               {totalPending} Total Action{totalPending === 1 ? "" : "s"} Required
@@ -72,10 +71,10 @@ export function BranchApprovalsHubClient({
         </div>
 
         {/* Tab Selection */}
-        <div className="flex items-center gap-2 border-b border-[#E5E7EB] mt-6 -mb-5 pt-2">
+        <div className="flex items-center gap-2 border-b border-[#E5E7EB] mt-6 -mb-5 pt-2 overflow-x-auto scrollbar-none">
           <button
             onClick={() => setActiveTab("leaves")}
-            className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "leaves"
                 ? "border-[#006837] text-[#006837]"
                 : "border-transparent text-[#6B7280] hover:text-[#111827]"
@@ -96,7 +95,7 @@ export function BranchApprovalsHubClient({
 
           <button
             onClick={() => setActiveTab("on-duty")}
-            className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "on-duty"
                 ? "border-[#006837] text-[#006837]"
                 : "border-transparent text-[#6B7280] hover:text-[#111827]"
@@ -117,26 +116,28 @@ export function BranchApprovalsHubClient({
         </div>
       </div>
 
-      {/* Active Tab Content */}
-      {activeTab === "leaves" ? (
-        <div className="bg-transparent">
-          <LeaveApprovalsClient
-            pendingLeaves={pendingLeaves}
-            userRole={userRole}
-            isReadOnly={isReadOnly}
-          />
-        </div>
-      ) : (
-        <div className="bg-transparent">
-          <ApprovalsClient
-            pendingRequests={pendingODRequests}
-            recentLogs={recentODLogs}
-            floorStatus={floorStatus}
-            branchName={branchName}
-            isReadOnly={isReadOnly}
-          />
-        </div>
-      )}
+    {/* Active Tab Content */ }
+  {
+    activeTab === "leaves" ? (
+      <div className="bg-transparent">
+        <LeaveApprovalsClient
+          pendingLeaves={pendingLeaves}
+          userRole={userRole}
+          isReadOnly={isReadOnly}
+        />
+      </div>
+    ) : (
+    <div className="bg-transparent">
+      <ApprovalsClient
+        pendingRequests={pendingODRequests}
+        recentLogs={recentODLogs}
+        floorStatus={floorStatus}
+        branchName={branchName}
+        isReadOnly={isReadOnly}
+      />
     </div>
+  )
+  }
+    </div >
   );
 }

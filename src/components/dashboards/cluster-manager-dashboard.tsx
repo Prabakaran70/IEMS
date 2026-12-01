@@ -252,144 +252,140 @@ export async function ClusterManagerDashboard({
 
       {/* 1. Branch Comparison Cards Grid */}
       <div>
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#111827]">
-            <Building className="w-4 h-4 text-[#006837]" />
-            <span>Branches in Your Region ({branchStats.length})</span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#111827]">
+              <Building className="w-4 h-4 text-[#006837]" />
+              <span>Branches in Your Region ({branchStats.length})</span>
+            </div>
+            <span className="text-xs text-[#6B7280]">
+              Alert shown when branch attendance is below 80%
+            </span>
           </div>
-          <span className="text-xs text-[#6B7280]">
-            Alert shown when branch attendance is below 80%
-          </span>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {branchStats.map((branch) => (
-            <div
-              key={branch.id}
-              className={`rounded-xl p-4 border transition-shadow shadow-xs flex flex-col justify-between ${
-                branch.isLowAttendance
-                  ? "border-amber-300 bg-amber-50/20"
-                  : "border-[#E5E7EB] bg-white"
-              }`}
-            >
-              <div>
-                {/* Branch Header */}
-                <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E5E7EB]">
-                  <div>
-                    <h3 className="text-sm font-bold text-[#111827]">
-                      {branch.name}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {branchStats.map((branch) => (
+              <div
+                key={branch.id}
+                className={`rounded-xl p-4 border transition-shadow shadow-xs flex flex-col justify-between ${branch.isLowAttendance
+                    ? "border-amber-300 bg-amber-50/20"
+                    : "border-[#E5E7EB] bg-white"
+                  }`}
+              >
+                <div>
+                  {/* Branch Header */}
+                  <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E5E7EB]">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#111827]">
+                        {branch.name}
+                      </h3>
+                      <p className="text-xs text-[#6B7280] mt-0.5">
+                        Manager: <strong className="text-[#374151]">{branch.bmName}</strong> &bull; {branch.code}
+                      </p>
+                    </div>
+                    {branch.isLowAttendance && (
+                      <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] shrink-0">
+                        <AlertTriangle className="w-3 h-3 text-[#F59E0B]" />
+                        &lt;80% Rate
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Headcount Progress Bar */}
+                  <div className="mt-3">
+                    <div className="flex items-center justify-between text-xs mb-1.5">
+                      <span className="text-[#6B7280] font-medium">Attendance Rate</span>
+                      <span className="font-bold text-[#111827] tabular-nums">
+                        {branch.presentTotal} / {branch.totalStaff} Present ({branch.attendanceRate}%)
+                      </span>
+                    </div>
+                    <div className="w-full bg-[#E5E7EB] rounded-full h-1.5 overflow-hidden">
+                      <div
+                        className={`h-1.5 rounded-full ${branch.isLowAttendance ? "bg-[#F59E0B]" : "bg-[#006837]"
+                          }`}
+                        style={{ width: `${Math.min(100, Math.max(0, branch.attendanceRate))}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Mini Distribution Badges */}
+                    <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center">
+                      <div className="p-1.5 rounded-lg bg-[#E8F4ED] border border-[#A9D8BC] text-[#006837]">
+                        <span className="block font-bold text-xs tabular-nums">{branch.inOffice}</span>
+                        <span className="block text-[10px] font-medium">In Office</span>
+                      </div>
+                      <div className="p-1.5 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB]">
+                        <span className="block font-bold text-xs tabular-nums">{branch.fieldOD}</span>
+                        <span className="block text-[10px] font-medium">Outdoor</span>
+                      </div>
+                      <div className="p-1.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309]">
+                        <span className="block font-bold text-xs tabular-nums">{branch.onLeave}</span>
+                        <span className="block text-[10px] font-medium">On Leave</span>
+                      </div>
+                      <div className="p-1.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626]">
+                        <span className="block font-bold text-xs tabular-nums">{branch.absent}</span>
+                        <span className="block text-[10px] font-medium">Absent</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card Footer Link */}
+                  <div className="mt-4 pt-2.5 border-t border-[#E5E7EB] flex items-center justify-between text-xs text-[#6B7280]">
+                    <span>Team: {branch.totalStaff} Members</span>
+                    <Link
+                      href={`/admin/branches`}
+                      className="text-[#006837] hover:text-[#004D29] font-semibold flex items-center gap-0.5"
+                    >
+                      <span>Branch Details</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+                </div>
+          ))}
+              </div>
+      </div>
+
+          {/* 3. Product Health Check across Cluster */}
+              <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 sm:p-5 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-3 mb-4 border-b border-[#E5E7EB]">
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-[#006837]" />
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
+                      Attendance by Product Team
                     </h3>
-                    <p className="text-xs text-[#6B7280] mt-0.5">
-                      Manager: <strong className="text-[#374151]">{branch.bmName}</strong> &bull; {branch.code}
-                    </p>
                   </div>
-                  {branch.isLowAttendance && (
-                    <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] shrink-0">
-                      <AlertTriangle className="w-3 h-3 text-[#F59E0B]" />
-                      &lt;80% Rate
-                    </span>
-                  )}
+                  <span className="text-xs text-[#6B7280]">
+                    Staff presence across financial products
+                  </span>
                 </div>
 
-                {/* Headcount Progress Bar */}
-                <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="text-[#6B7280] font-medium">Attendance Rate</span>
-                    <span className="font-bold text-[#111827] tabular-nums">
-                      {branch.presentTotal} / {branch.totalStaff} Present ({branch.attendanceRate}%)
-                    </span>
-                  </div>
-                  <div className="w-full bg-[#E5E7EB] rounded-full h-1.5 overflow-hidden">
-                    <div
-                      className={`h-1.5 rounded-full ${
-                        branch.isLowAttendance ? "bg-[#F59E0B]" : "bg-[#006837]"
-                      }`}
-                      style={{ width: `${Math.min(100, Math.max(0, branch.attendanceRate))}%` }}
-                    />
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {productStats.map((prod) => (
+                    <div key={prod.id} className="p-3 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA]/60">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-semibold text-[#111827]">
+                          {prod.name}
+                        </span>
+                        <span
+                          className={`text-xs font-bold tabular-nums ${prod.rate >= 80 ? "text-[#006837]" : "text-[#B45309]"
+                            }`}
+                        >
+                          {prod.rate}%
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-[#6B7280] mb-2">
+                        {prod.presentStaff} of {prod.totalStaff} officers deployed
+                      </p>
+                      <div className="w-full bg-[#E5E7EB] rounded-full h-1.5 overflow-hidden">
+                        <div
+                          className={`h-1.5 rounded-full ${prod.rate >= 80 ? "bg-[#006837]" : "bg-[#F59E0B]"
+                            }`}
+                          style={{ width: `${Math.min(100, Math.max(0, prod.rate))}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-
-                {/* Mini Distribution Badges */}
-                <div className="mt-4 grid grid-cols-4 gap-1.5 text-center">
-                  <div className="p-1.5 rounded-lg bg-[#E8F4ED] border border-[#A9D8BC] text-[#006837]">
-                    <span className="block font-bold text-xs tabular-nums">{branch.inOffice}</span>
-                    <span className="block text-[10px] font-medium">In Office</span>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB]">
-                    <span className="block font-bold text-xs tabular-nums">{branch.fieldOD}</span>
-                    <span className="block text-[10px] font-medium">Outdoor</span>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309]">
-                    <span className="block font-bold text-xs tabular-nums">{branch.onLeave}</span>
-                    <span className="block text-[10px] font-medium">On Leave</span>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626]">
-                    <span className="block font-bold text-xs tabular-nums">{branch.absent}</span>
-                    <span className="block text-[10px] font-medium">Absent</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card Footer Link */}
-              <div className="mt-4 pt-2.5 border-t border-[#E5E7EB] flex items-center justify-between text-xs text-[#6B7280]">
-                <span>Team: {branch.totalStaff} Members</span>
-                <Link
-                  href={`/admin/branches`}
-                  className="text-[#006837] hover:text-[#004D29] font-semibold flex items-center gap-0.5"
-                >
-                  <span>Branch Details</span>
-                  <ArrowUpRight className="w-3 h-3" />
-                </Link>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 3. Product Health Check across Cluster */}
-      <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-xs">
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E5E7EB]">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-[#006837]" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
-              Attendance by Product Team
-            </h3>
-          </div>
-          <span className="text-xs text-[#6B7280]">
-            Staff presence across financial products
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {productStats.map((prod) => (
-            <div key={prod.id} className="p-3 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA]/60">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-[#111827]">
-                  {prod.name}
-                </span>
-                <span
-                  className={`text-xs font-bold tabular-nums ${
-                    prod.rate >= 80 ? "text-[#006837]" : "text-[#B45309]"
-                  }`}
-                >
-                  {prod.rate}%
-                </span>
-              </div>
-              <p className="text-[10px] text-[#6B7280] mb-2">
-                {prod.presentStaff} of {prod.totalStaff} officers deployed
-              </p>
-              <div className="w-full bg-[#E5E7EB] rounded-full h-1.5 overflow-hidden">
-                <div
-                  className={`h-1.5 rounded-full ${
-                    prod.rate >= 80 ? "bg-[#006837]" : "bg-[#F59E0B]"
-                  }`}
-                  style={{ width: `${Math.min(100, Math.max(0, prod.rate))}%` }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+            );
 }

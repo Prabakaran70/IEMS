@@ -180,158 +180,157 @@ export function LeaveApprovalsClient({
               >
                 {/* Card Top Strip */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2.5 border-b border-[#F1F3F5] gap-2 text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#111827] text-sm">
-                      {leave.user.name}
-                    </span>
-                    <span className="text-[11px] font-mono text-[#6B7280]">
-                      ({leave.user.employeeId})
-                    </span>
-                    <span className="text-[#D1D5DB]">&bull;</span>
-                    <span className="text-[#374151]">
-                      {leave.user.designation.title}
-                    </span>
-                    {leave.user.branch && (
-                      <>
-                        <span className="text-[#D1D5DB]">&bull;</span>
-                        <span className="text-[#6B7280] font-mono text-[11px]">
-                          {leave.user.branch.code} - {leave.user.branch.name}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {leave.user.product && (
-                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold border bg-[#F1F3F5] text-[#374151] border-[#E5E7EB] font-mono">
-                        {leave.user.product.name}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="font-bold text-[#111827] text-sm">
+                        {leave.user.name}
                       </span>
-                    )}
-                    <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold border font-mono ${
-                        leaveTypeBadges[leave.leaveType]
-                      }`}
-                    >
-                      {leave.leaveType}
-                    </span>
-                  </div>
-                </div>
+                      <span className="text-[11px] font-mono text-[#6B7280]">
+                        ({leave.user.employeeId})
+                      </span>
+                      <span className="text-[#D1D5DB]">&bull;</span>
+                      <span className="text-[#374151]">
+                        {leave.user.designation.title}
+                      </span>
+                      {leave.user.branch && (
+                        <>
+                          <span className="text-[#D1D5DB]">&bull;</span>
+                          <span className="text-[#6B7280] font-mono text-[11px]">
+                            {leave.user.branch.code} - {leave.user.branch.name}
+                          </span>
+                        </>
+                      )}
+                    </div>
 
-                {/* CAPACITY WARNING ALERT BANNER */}
-                {leave.capacityAlert?.hasRisk && (
-                  <div className="p-3 rounded-lg border text-xs font-mono flex items-start gap-2 bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]">
-                    <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
-                    <div className="flex-1 font-medium">
-                      {leave.capacityAlert.warningMessage ||
-                        "[CAPACITY WARNING] Approving may cause critical understaffing for this product line."}
+                    <div className="flex items-center gap-2">
+                      {leave.user.product && (
+                        <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold border bg-[#F1F3F5] text-[#374151] border-[#E5E7EB] font-mono">
+                          {leave.user.product.name}
+                        </span>
+                      )}
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold border font-mono ${leaveTypeBadges[leave.leaveType]
+                          }`}
+                      >
+                        {leave.leaveType}
+                      </span>
                     </div>
                   </div>
-                )}
 
-                {/* Leave Date Range & Reason Details */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-[#F7F8FA] p-3.5 rounded-lg border border-[#E5E7EB] font-mono">
-                  <div>
-                    <span className="text-[#6B7280] text-[10px] block uppercase font-semibold">
-                      Leave Duration
-                    </span>
-                    <span className="font-bold text-[#111827]">
-                      {formatDate(leave.startDate)} &ndash; {formatDate(leave.endDate)}
-                    </span>
-                    <span className="text-[#6B7280] text-[11px] ml-1">
-                      ({daysCount} {daysCount === 1 ? "day" : "days"})
-                    </span>
+                  {/* CAPACITY WARNING ALERT BANNER */}
+                  {leave.capacityAlert?.hasRisk && (
+                    <div className="p-3 rounded-lg border text-xs font-mono flex items-start gap-2 bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]">
+                      <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+                      <div className="flex-1 font-medium">
+                        {leave.capacityAlert.warningMessage ||
+                          "[CAPACITY WARNING] Approving may cause critical understaffing for this product line."}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Leave Date Range & Reason Details */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-[#F7F8FA] p-3.5 rounded-lg border border-[#E5E7EB] font-mono">
+                    <div>
+                      <span className="text-[#6B7280] text-[10px] block uppercase font-semibold">
+                        Leave Duration
+                      </span>
+                      <span className="font-bold text-[#111827]">
+                        {formatDate(leave.startDate)} &ndash; {formatDate(leave.endDate)}
+                      </span>
+                      <span className="text-[#6B7280] text-[11px] ml-1">
+                        ({daysCount} {daysCount === 1 ? "day" : "days"})
+                      </span>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <span className="text-[#6B7280] text-[10px] block uppercase font-semibold">
+                        Employee Statement / Reason
+                      </span>
+                      <span className="text-[#374151] font-sans italic">
+                        &ldquo;{leave.reason}&rdquo;
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="md:col-span-2">
-                    <span className="text-[#6B7280] text-[10px] block uppercase font-semibold">
-                      Employee Statement / Reason
-                    </span>
-                    <span className="text-[#374151] font-sans italic">
-                      &ldquo;{leave.reason}&rdquo;
-                    </span>
+                  {/* Action Buttons */}
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenReject(leave)}
+                        disabled={isPending}
+                        className="px-3.5 py-1.5 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEE2E2] text-xs font-semibold font-mono transition-colors disabled:opacity-50"
+                      >
+                        Reject
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleApprove(leave)}
+                        disabled={isPending}
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold font-mono shadow-2xs transition-colors disabled:opacity-50 focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
+                      >
+                        {isPending ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#FFD200]" />
+                        )}
+                        Approve Leave
+                      </button>
+                    </div>
                   </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex items-center justify-end gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenReject(leave)}
-                    disabled={isPending}
-                    className="px-3.5 py-1.5 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEE2E2] text-xs font-semibold font-mono transition-colors disabled:opacity-50"
-                  >
-                    Reject
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleApprove(leave)}
-                    disabled={isPending}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold font-mono shadow-2xs transition-colors disabled:opacity-50 focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
-                  >
-                    {isPending ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#FFD200]" />
-                    )}
-                    Approve Leave
-                  </button>
-                </div>
-              </div>
-            );
+                  );
           })
         )}
-      </div>
+                </div>
 
-      {/* REJECT MODAL */}
-      <Modal
-        isOpen={!!rejectingLeave}
-        onClose={() => setRejectingLeave(null)}
-        title="Reject Leave Application"
-        description={
-          rejectingLeave
-            ? `State mandatory reason for rejecting ${rejectingLeave.user.name}'s leave request`
-            : ""
-        }
-      >
-        <form onSubmit={handleConfirmReject} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-[#374151] mb-1">
-              Rejection Reason <span className="text-[#DC2626]">*</span>
-            </label>
-            <textarea
-              rows={3}
-              value={rejectionReason}
-              onChange={(e) => setRejectionReason(e.target.value)}
-              placeholder="e.g. Critical customer audit scheduled; insufficient product line staffing on selected dates."
-              className="w-full px-3 py-2 text-xs border border-[#E5E7EB] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#006837] text-[#111827]"
-              required
-            />
-            {rejectionError && (
-              <p className="text-[11px] text-[#DC2626] mt-1 font-mono">
-                {rejectionError}
-              </p>
-            )}
-          </div>
+                {/* REJECT MODAL */}
+                <Modal
+                  isOpen={!!rejectingLeave}
+                  onClose={() => setRejectingLeave(null)}
+                  title="Reject Leave Application"
+                  description={
+                    rejectingLeave
+                      ? `State mandatory reason for rejecting ${rejectingLeave.user.name}'s leave request`
+                      : ""
+                  }
+                >
+                  <form onSubmit={handleConfirmReject} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#374151] mb-1">
+                        Rejection Reason <span className="text-[#DC2626]">*</span>
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={rejectionReason}
+                        onChange={(e) => setRejectionReason(e.target.value)}
+                        placeholder="e.g. Critical customer audit scheduled; insufficient product line staffing on selected dates."
+                        className="w-full px-3 py-2 text-xs border border-[#E5E7EB] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#006837] text-[#111827]"
+                        required
+                      />
+                      {rejectionError && (
+                        <p className="text-[11px] text-[#DC2626] mt-1 font-mono">
+                          {rejectionError}
+                        </p>
+                      )}
+                    </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E5E7EB]">
-            <button
-              type="button"
-              onClick={() => setRejectingLeave(null)}
-              className="px-3.5 py-1.5 rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F1F3F5] text-xs font-medium transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="px-4 py-1.5 rounded-lg bg-[#DC2626] text-white hover:bg-[#B91C1C] text-xs font-semibold shadow-xs disabled:opacity-50 transition-colors"
-            >
-              Confirm Rejection
-            </button>
-          </div>
-        </form>
-      </Modal>
-    </div>
-  );
-}
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E5E7EB]">
+                      <button
+                        type="button"
+                        onClick={() => setRejectingLeave(null)}
+                        className="px-3.5 py-1.5 rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F1F3F5] text-xs font-medium transition-colors"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isPending}
+                        className="px-4 py-1.5 rounded-lg bg-[#DC2626] text-white hover:bg-[#B91C1C] text-xs font-semibold shadow-xs disabled:opacity-50 transition-colors"
+                      >
+                        Confirm Rejection
+                      </button>
+                    </div>
+                  </form>
+                </Modal>
+              </div>
+            );
+          }

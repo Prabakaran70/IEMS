@@ -53,11 +53,10 @@ export function TableRow({
 }: React.HTMLAttributes<HTMLTableRowElement> & { isSelected?: boolean }) {
   return (
     <tr
-      className={`transition-colors h-10 ${
-        isSelected
+      className={`transition-colors h-10 ${isSelected
           ? "bg-[#E8F4ED]"
           : "hover:bg-[#E8F4ED]/35 bg-white"
-      } ${className}`}
+        } ${className}`}
       {...props}
     >
       {children}
@@ -108,45 +107,45 @@ export function TablePagination({
   endIndex?: number;
 }) {
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-t border-[#E5E7EB] bg-[#F7F8FA]/60 text-xs text-[#6B7280]">
-      <div>
-        {totalItems !== undefined && startIndex !== undefined && endIndex !== undefined ? (
-          <span>
-            Showing <strong className="text-[#111827]">{startIndex}</strong> to{" "}
-            <strong className="text-[#111827]">{endIndex}</strong> of{" "}
-            <strong className="text-[#111827]">{totalItems}</strong> records
-          </span>
-        ) : (
-          <span>
-            Page <strong className="text-[#111827]">{currentPage}</strong> of{" "}
-            <strong className="text-[#111827]">{totalPages}</strong>
-          </span>
-        )}
-      </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 border-t border-[#E5E7EB] bg-[#F7F8FA]/60 text-xs text-[#6B7280]">
+        <div>
+          {totalItems !== undefined && startIndex !== undefined && endIndex !== undefined ? (
+            <span>
+              Showing <strong className="text-[#111827]">{startIndex}</strong> to{" "}
+              <strong className="text-[#111827]">{endIndex}</strong> of{" "}
+              <strong className="text-[#111827]">{totalItems}</strong> records
+            </span>
+          ) : (
+            <span>
+              Page <strong className="text-[#111827]">{currentPage}</strong> of{" "}
+              <strong className="text-[#111827]">{totalPages}</strong>
+            </span>
+          )}
+        </div>
 
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => onPageChange(currentPage - 1)}
-          disabled={currentPage <= 1}
-          className="p-1.5 rounded-md border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F1F3F5] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-          title="Previous Page"
-          aria-label="Previous Page"
-        >
-          <ChevronLeft className="w-3.5 h-3.5" />
-        </button>
-        <span className="px-2 font-medium text-[#111827]">{currentPage}</span>
-        <button
-          type="button"
-          onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage >= totalPages}
-          className="p-1.5 rounded-md border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F1F3F5] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-          title="Next Page"
-          aria-label="Next Page"
-        >
-          <ChevronRight className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onPageChange(currentPage - 1)}
+            disabled={currentPage <= 1}
+            className="p-1.5 rounded-md border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F1F3F5] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            title="Previous Page"
+            aria-label="Previous Page"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </button>
+          <span className="px-2 font-medium text-[#111827]">{currentPage}</span>
+          <button
+            type="button"
+            onClick={() => onPageChange(currentPage + 1)}
+            disabled={currentPage >= totalPages}
+            className="p-1.5 rounded-md border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F1F3F5] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            title="Next Page"
+            aria-label="Next Page"
+          >
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
-    </div>
-  );
+      );
 }

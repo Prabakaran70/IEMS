@@ -18,6 +18,8 @@ import {
   FileText,
 } from "lucide-react";
 import { AssetNavTabs } from "./asset-nav-tabs";
+import { ResponsiveSelect } from "@/components/ui/responsive-select";
+import { ResponsiveDateInput } from "@/components/ui/responsive-date-input";
 import {
   createStockReceiptAction,
   confirmStockReceiptAction,
@@ -245,260 +247,260 @@ export function StockReceiptsClient({
   return (
     <div className="space-y-6 w-full">
       {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
-                Procurement & Inward Stock
-              </span>
-              <span className="text-xs text-[#6B7280]">{receipts.length} receipts on record</span>
-            </div>
-            <h1 className="text-xl md:text-2xl font-bold text-[#111827] mt-1.5">
-              Stock Receipts & Inward Vouchers
-            </h1>
-            <p className="text-xs text-[#6B7280] mt-0.5">
-              Multi-item procurement receipts for incoming bulk consumables and accessories with atomic stock balance updates.
-            </p>
-          </div>
-
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-xs">
+        <div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsCreateOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#006837] text-xs font-semibold text-white hover:bg-[#004D29] transition-colors shadow-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Stock Receipt</span>
-            </button>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
+              Procurement & Inward Stock
+            </span>
+            <span className="text-xs text-[#6B7280]">{receipts.length} receipts on record</span>
           </div>
+          <h1 className="text-xl md:text-2xl font-bold text-[#111827] mt-1.5">
+            Stock Receipts & Inward Vouchers
+          </h1>
+          <p className="text-xs text-[#6B7280] mt-0.5">
+            Multi-item procurement receipts for incoming bulk consumables and accessories with atomic stock balance updates.
+          </p>
         </div>
 
-        {/* Filters */}
-        <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by receipt number, vendor, PO reference, or invoice..."
-              className="w-full pl-9 pr-4 py-2 rounded-lg border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#006837] bg-white placeholder-[#9CA3AF]"
-            />
-          </div>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#006837] bg-white font-medium"
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsCreateOpen(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#006837] text-xs font-semibold text-white hover:bg-[#004D29] transition-colors shadow-xs"
           >
-            <option value="ALL">All Statuses</option>
-            <option value="CONFIRMED">CONFIRMED</option>
-            <option value="DRAFT">DRAFT</option>
-          </select>
+            <Plus className="w-3.5 h-3.5" />
+            <span>New Stock Receipt</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by receipt number, vendor, PO reference, or invoice..."
+            className="w-full pl-9 pr-4 py-2 rounded-lg border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#006837] bg-white placeholder-[#9CA3AF]"
+          />
         </div>
 
-        {/* Receipts Table */}
-        <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden">
-          {filteredReceipts.length === 0 ? (
-            <div className="p-12 text-center text-xs text-[#6B7280]">
-              <PackageCheck className="w-10 h-10 text-[#9CA3AF] mx-auto mb-2 opacity-60" />
-              <p className="font-bold text-[#111827] text-sm">No stock receipts recorded</p>
-              <p className="mt-1">Create a new procurement stock receipt to receive incoming equipment.</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#F7F8FA] border-b border-[#E5E7EB] text-[#6B7280] font-bold">
-                    <th className="p-3 pl-4">Receipt # & Date</th>
-                    <th className="p-3">Vendor / Supplier</th>
-                    <th className="p-3">PO & Invoice</th>
-                    <th className="p-3 text-center">Items Count</th>
-                    <th className="p-3 text-right">Total Amount</th>
-                    <th className="p-3">Received By</th>
-                    <th className="p-3 text-center">Status</th>
-                    <th className="p-3 pr-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E7EB]">
-                  {filteredReceipts.map((receipt) => (
-                    <tr key={receipt.id} className="hover:bg-[#F7F8FA]/60 transition-colors">
-                      <td className="p-3 pl-4">
-                        <div className="font-bold text-[#111827]">
-                          {receipt.receiptNumber}
-                        </div>
-                        <div className="text-[10px] text-[#6B7280] mt-0.5">
-                          {new Date(receipt.receiptDate).toLocaleDateString()}
-                        </div>
-                      </td>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="w-full md:w-auto px-3 py-2 rounded-lg border border-[#E5E7EB] text-xs text-[#111827] focus:outline-none focus:border-[#006837] bg-white font-medium"
+        >
+          <option value="ALL">All Statuses</option>
+          <option value="CONFIRMED">CONFIRMED</option>
+          <option value="DRAFT">DRAFT</option>
+        </select>
+      </div>
 
-                      <td className="p-3 font-semibold text-[#111827]">
-                        {receipt.vendor}
-                      </td>
+      {/* Receipts Table */}
+      <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden">
+        {filteredReceipts.length === 0 ? (
+          <div className="p-12 text-center text-xs text-[#6B7280]">
+            <PackageCheck className="w-10 h-10 text-[#9CA3AF] mx-auto mb-2 opacity-60" />
+            <p className="font-bold text-[#111827] text-sm">No stock receipts recorded</p>
+            <p className="mt-1">Create a new procurement stock receipt to receive incoming equipment.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[780px] text-xs text-left border-collapse">
+              <thead>
+                <tr className="bg-[#F7F8FA] border-b border-[#E5E7EB] text-[#6B7280] font-bold">
+                  <th className="p-3 pl-4">Receipt # & Date</th>
+                  <th className="p-3">Vendor / Supplier</th>
+                  <th className="p-3">PO & Invoice</th>
+                  <th className="p-3 text-center">Items Count</th>
+                  <th className="p-3 text-right">Total Amount</th>
+                  <th className="p-3">Received By</th>
+                  <th className="p-3 text-center">Status</th>
+                  <th className="p-3 pr-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E5E7EB]">
+                {filteredReceipts.map((receipt) => (
+                  <tr key={receipt.id} className="hover:bg-[#F7F8FA]/60 transition-colors">
+                    <td className="p-3 pl-4">
+                      <div className="font-bold text-[#111827]">
+                        {receipt.receiptNumber}
+                      </div>
+                      <div className="text-[10px] text-[#6B7280] mt-0.5">
+                        {new Date(receipt.receiptDate).toLocaleDateString()}
+                      </div>
+                    </td>
 
-                      <td className="p-3 text-[#6B7280]">
-                        <div>PO: {receipt.purchaseOrderRef || "-"}</div>
-                        <div className="text-[10px] text-[#9CA3AF]">INV: {receipt.invoiceNumber || "-"}</div>
-                      </td>
+                    <td className="p-3 font-semibold text-[#111827]">
+                      {receipt.vendor}
+                    </td>
 
-                      <td className="p-3 text-center font-bold text-[#111827]">
-                        {receipt.lines.length} lines
-                      </td>
+                    <td className="p-3 text-[#6B7280]">
+                      <div>PO: {receipt.purchaseOrderRef || "-"}</div>
+                      <div className="text-[10px] text-[#9CA3AF]">INV: {receipt.invoiceNumber || "-"}</div>
+                    </td>
 
-                      <td className="p-3 text-right font-bold text-[#006837]">
-                        ₹{Number(receipt.totalAmount || 0).toLocaleString()}
-                      </td>
+                    <td className="p-3 text-center font-bold text-[#111827]">
+                      {receipt.lines.length} lines
+                    </td>
 
-                      <td className="p-3 text-[#6B7280]">
-                        <div className="font-medium text-[#111827]">{receipt.receivedBy?.name}</div>
-                        <div className="text-[10px]">{receipt.receivedBy?.employeeId}</div>
-                      </td>
+                    <td className="p-3 text-right font-bold text-[#006837]">
+                      ₹{Number(receipt.totalAmount || 0).toLocaleString()}
+                    </td>
 
-                      <td className="p-3 text-center">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                            receipt.status === "CONFIRMED"
-                              ? "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]"
-                              : "bg-[#FFFBEB] text-[#B45309] border-[#FECACA]"
+                    <td className="p-3 text-[#6B7280]">
+                      <div className="font-medium text-[#111827]">{receipt.receivedBy?.name}</div>
+                      <div className="text-[10px]">{receipt.receivedBy?.employeeId}</div>
+                    </td>
+
+                    <td className="p-3 text-center">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${receipt.status === "CONFIRMED"
+                          ? "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]"
+                          : "bg-[#FFFBEB] text-[#B45309] border-[#FECACA]"
                           }`}
+                      >
+                        {receipt.status}
+                      </span>
+                    </td>
+
+                    <td className="p-3 pr-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => setSelectedReceipt(receipt)}
+                          className="px-2 py-1 rounded bg-[#F7F8FA] border border-[#E5E7EB] text-[#111827] text-[11px] font-semibold hover:bg-[#E8F4ED] hover:text-[#006837] hover:border-[#A9D8BC] transition-colors"
                         >
-                          {receipt.status}
-                        </span>
-                      </td>
+                          View
+                        </button>
 
-                      <td className="p-3 pr-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        {receipt.status === "DRAFT" && (
                           <button
-                            onClick={() => setSelectedReceipt(receipt)}
-                            className="px-2 py-1 rounded bg-[#F7F8FA] border border-[#E5E7EB] text-[#111827] text-[11px] font-semibold hover:bg-[#E8F4ED] hover:text-[#006837] hover:border-[#A9D8BC] transition-colors"
+                            onClick={() => handleConfirmReceipt(receipt.id)}
+                            disabled={isConfirming}
+                            className="px-2.5 py-1 rounded bg-[#006837] text-white text-[11px] font-bold hover:bg-[#004D29] transition-colors"
                           >
-                            View
+                            Confirm
                           </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
-                          {receipt.status === "DRAFT" && (
-                            <button
-                              onClick={() => handleConfirmReceipt(receipt.id)}
-                              disabled={isConfirming}
-                              className="px-2.5 py-1 rounded bg-[#006837] text-white text-[11px] font-bold hover:bg-[#004D29] transition-colors"
-                            >
-                              Confirm
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      {/* Create Receipt Modal with Multi-line Item Support */}
+      {isCreateOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-neutral-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xl w-full max-w-3xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="px-4 sm:px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-[#111827]">Create Inward Stock Receipt</h3>
+                <p className="text-xs text-[#6B7280]">Add vendor delivery details and line items.</p>
+              </div>
+              <button onClick={() => setIsCreateOpen(false)} className="p-1 rounded-md text-[#6B7280] hover:bg-[#F7F8FA]">
+                <X className="w-4 h-4" />
+              </button>
             </div>
-          )}
-        </div>
 
-        {/* Create Receipt Modal with Multi-line Item Support */}
-        {isCreateOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/40 backdrop-blur-xs">
-            <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
-              <div className="px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold text-[#111827]">Create Inward Stock Receipt</h3>
-                  <p className="text-xs text-[#6B7280]">Add vendor delivery details and line items.</p>
+            <form onSubmit={handleCreateReceipt} className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs">
+              {formError && (
+                <div className="p-3 rounded-lg bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] font-medium">
+                  {formError}
                 </div>
-                <button onClick={() => setIsCreateOpen(false)} className="p-1 rounded-md text-[#6B7280] hover:bg-[#F7F8FA]">
-                  <X className="w-4 h-4" />
-                </button>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="font-bold text-[#111827] block mb-1">Vendor / Supplier *</label>
+                  <input
+                    type="text"
+                    required
+                    value={vendor}
+                    onChange={(e) => setVendor(e.target.value)}
+                    placeholder="e.g. Apex TechDirect Pvt Ltd"
+                    className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-[#111827] block mb-1">PO Reference #</label>
+                  <input
+                    type="text"
+                    value={purchaseOrderRef}
+                    onChange={(e) => setPurchaseOrderRef(e.target.value)}
+                    placeholder="e.g. PO-2026-0412"
+                    className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-[#111827] block mb-1">Invoice #</label>
+                  <input
+                    type="text"
+                    value={invoiceNumber}
+                    onChange={(e) => setInvoiceNumber(e.target.value)}
+                    placeholder="e.g. INV-8821"
+                    className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-[#111827] block mb-1">Receipt Date</label>
+                  <ResponsiveDateInput
+                    label="Receipt Date"
+                    value={receiptDate}
+                    onChange={(e) => setReceiptDate(e.target.value)}
+                    className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-[#111827] block mb-1">Receiving Store Location</label>
+                  <input
+                    type="text"
+                    value={storageLocation}
+                    onChange={(e) => setStorageLocation(e.target.value)}
+                    placeholder="e.g. Central IT Store Room"
+                    className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-[#111827] block mb-1">Batch Condition</label>
+                  <select
+                    value={receivedCondition}
+                    onChange={(e) => setReceivedCondition(e.target.value)}
+                    className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none bg-white font-medium"
+                  >
+                    <option value="EXCELLENT">EXCELLENT (Sealed)</option>
+                    <option value="GOOD">GOOD (Intact packaging)</option>
+                    <option value="FAIR">FAIR (Inspection needed)</option>
+                  </select>
+                </div>
               </div>
 
-              <form onSubmit={handleCreateReceipt} className="p-6 overflow-y-auto space-y-4 text-xs">
-                {formError && (
-                  <div className="p-3 rounded-lg bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] font-medium">
-                    {formError}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div>
-                    <label className="font-bold text-[#111827] block mb-1">Vendor / Supplier *</label>
-                    <input
-                      type="text"
-                      required
-                      value={vendor}
-                      onChange={(e) => setVendor(e.target.value)}
-                      placeholder="e.g. Apex TechDirect Pvt Ltd"
-                      className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="font-bold text-[#111827] block mb-1">PO Reference #</label>
-                    <input
-                      type="text"
-                      value={purchaseOrderRef}
-                      onChange={(e) => setPurchaseOrderRef(e.target.value)}
-                      placeholder="e.g. PO-2026-0412"
-                      className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="font-bold text-[#111827] block mb-1">Invoice #</label>
-                    <input
-                      type="text"
-                      value={invoiceNumber}
-                      onChange={(e) => setInvoiceNumber(e.target.value)}
-                      placeholder="e.g. INV-8821"
-                      className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="font-bold text-[#111827] block mb-1">Receipt Date</label>
-                    <input
-                      type="date"
-                      value={receiptDate}
-                      onChange={(e) => setReceiptDate(e.target.value)}
-                      className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="font-bold text-[#111827] block mb-1">Receiving Store Location</label>
-                    <input
-                      type="text"
-                      value={storageLocation}
-                      onChange={(e) => setStorageLocation(e.target.value)}
-                      placeholder="e.g. Central IT Store Room"
-                      className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="font-bold text-[#111827] block mb-1">Batch Condition</label>
-                    <select
-                      value={receivedCondition}
-                      onChange={(e) => setReceivedCondition(e.target.value)}
-                      className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none bg-white font-medium"
-                    >
-                      <option value="EXCELLENT">EXCELLENT (Sealed)</option>
-                      <option value="GOOD">GOOD (Intact packaging)</option>
-                      <option value="FAIR">FAIR (Inspection needed)</option>
-                    </select>
-                  </div>
+              {/* Multi-Line Items Builder */}
+              <div className="pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <span className="font-bold text-[#111827]">Receipt Line Items</span>
+                  <button
+                    type="button"
+                    onClick={handleAddLine}
+                    className="px-2.5 py-1 rounded bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC] font-bold text-[11px] hover:bg-[#A9D8BC]/40 flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Line Item</span>
+                  </button>
                 </div>
 
-                {/* Multi-Line Items Builder */}
-                <div className="pt-2">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-bold text-[#111827]">Receipt Line Items</span>
-                    <button
-                      type="button"
-                      onClick={handleAddLine}
-                      className="px-2.5 py-1 rounded bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC] font-bold text-[11px] hover:bg-[#A9D8BC]/40 flex items-center gap-1"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Add Line Item</span>
-                    </button>
-                  </div>
-
-                  <div className="border border-[#E5E7EB] rounded-xl overflow-hidden divide-y divide-[#E5E7EB]">
+                <div className="border border-[#E5E7EB] rounded-xl overflow-x-auto">
+                  <div className="min-w-[540px] divide-y divide-[#E5E7EB]">
                     <div className="grid grid-cols-12 gap-2 p-2.5 bg-[#F7F8FA] text-[11px] font-bold text-[#6B7280]">
                       <div className="col-span-5">Stock Item</div>
                       <div className="col-span-2 text-center">Quantity</div>
@@ -560,95 +562,96 @@ export function StockReceiptsClient({
                       </div>
                     ))}
                   </div>
-
-                  <div className="mt-2 text-right">
-                    <span className="text-xs text-[#6B7280] mr-2">Calculated Total:</span>
-                    <span className="text-base font-bold text-[#006837]">
-                      ₹{computedTotal.toLocaleString()}
-                    </span>
-                  </div>
                 </div>
 
-                <div>
-                  <label className="font-bold text-[#111827] block mb-1">Notes / Terms</label>
-                  <textarea
-                    rows={2}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Enter transport details, carrier info, or receipt notes..."
-                    className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
-                  />
+                <div className="mt-2 text-right">
+                  <span className="text-xs text-[#6B7280] mr-2">Calculated Total:</span>
+                  <span className="text-base font-bold text-[#006837]">
+                    ₹{computedTotal.toLocaleString()}
+                  </span>
                 </div>
-
-                <div className="pt-4 border-t border-[#E5E7EB] flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsCreateOpen(false)}
-                    className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-[#6B7280] font-semibold hover:bg-[#F7F8FA]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-5 py-2 rounded-lg bg-[#006837] text-white font-bold hover:bg-[#004D29] transition-colors"
-                  >
-                    {isSubmitting ? "Saving..." : "Create Inward Receipt"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {/* View Receipt Details Modal */}
-        {selectedReceipt && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/40 backdrop-blur-xs">
-            <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
-              <div className="px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-bold text-[#111827]">
-                    Receipt Voucher: {selectedReceipt.receiptNumber}
-                  </h3>
-                  <p className="text-xs text-[#6B7280]">
-                    {new Date(selectedReceipt.receiptDate).toLocaleDateString()} • {selectedReceipt.vendor}
-                  </p>
-                </div>
-                <button onClick={() => setSelectedReceipt(null)} className="p-1 rounded-md text-[#6B7280] hover:bg-[#F7F8FA]">
-                  <X className="w-4 h-4" />
-                </button>
               </div>
 
-              <div className="p-6 overflow-y-auto space-y-4 text-xs">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-[#F7F8FA] p-3.5 rounded-xl border border-[#E5E7EB]">
-                  <div>
-                    <span className="text-[10px] font-bold text-[#6B7280] uppercase block">PO Reference</span>
-                    <span className="font-semibold text-[#111827]">{selectedReceipt.purchaseOrderRef || "-"}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-[#6B7280] uppercase block">Invoice Number</span>
-                    <span className="font-semibold text-[#111827]">{selectedReceipt.invoiceNumber || "-"}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-[#6B7280] uppercase block">Storage Location</span>
-                    <span className="font-semibold text-[#111827]">{selectedReceipt.storageLocation || "-"}</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-[#6B7280] uppercase block">Received Status</span>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold border inline-block ${
-                        selectedReceipt.status === "CONFIRMED"
-                          ? "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]"
-                          : "bg-[#FFFBEB] text-[#B45309] border-[#FECACA]"
-                      }`}
-                    >
-                      {selectedReceipt.status}
-                    </span>
-                  </div>
-                </div>
+              <div>
+                <label className="font-bold text-[#111827] block mb-1">Notes / Terms</label>
+                <textarea
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Enter transport details, carrier info, or receipt notes..."
+                  className="w-full p-2.5 rounded-lg border border-[#E5E7EB] text-[#111827] focus:border-[#006837] outline-none"
+                />
+              </div>
 
-                <h4 className="font-bold text-[#111827]">Receipt Line Items ({selectedReceipt.lines.length})</h4>
-                <div className="border border-[#E5E7EB] rounded-xl overflow-hidden divide-y divide-[#E5E7EB]">
+              <div className="pt-4 border-t border-[#E5E7EB] flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateOpen(false)}
+                  className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-[#6B7280] font-semibold hover:bg-[#F7F8FA]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-5 py-2 rounded-lg bg-[#006837] text-white font-bold hover:bg-[#004D29] transition-colors"
+                >
+                  {isSubmitting ? "Saving..." : "Create Inward Receipt"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* View Receipt Details Modal */}
+      {selectedReceipt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-neutral-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-xl w-full max-w-2xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="px-4 sm:px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-[#111827]">
+                  Receipt Voucher: {selectedReceipt.receiptNumber}
+                </h3>
+                <p className="text-xs text-[#6B7280]">
+                  {new Date(selectedReceipt.receiptDate).toLocaleDateString()} • {selectedReceipt.vendor}
+                </p>
+              </div>
+              <button onClick={() => setSelectedReceipt(null)} className="p-1 rounded-md text-[#6B7280] hover:bg-[#F7F8FA]">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-[#F7F8FA] p-3.5 rounded-xl border border-[#E5E7EB]">
+                <div>
+                  <span className="text-[10px] font-bold text-[#6B7280] uppercase block">PO Reference</span>
+                  <span className="font-semibold text-[#111827]">{selectedReceipt.purchaseOrderRef || "-"}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-[#6B7280] uppercase block">Invoice Number</span>
+                  <span className="font-semibold text-[#111827]">{selectedReceipt.invoiceNumber || "-"}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-[#6B7280] uppercase block">Storage Location</span>
+                  <span className="font-semibold text-[#111827]">{selectedReceipt.storageLocation || "-"}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-[#6B7280] uppercase block">Received Status</span>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[10px] font-bold border inline-block ${selectedReceipt.status === "CONFIRMED"
+                      ? "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]"
+                      : "bg-[#FFFBEB] text-[#B45309] border-[#FECACA]"
+                      }`}
+                  >
+                    {selectedReceipt.status}
+                  </span>
+                </div>
+              </div>
+
+              <h4 className="font-bold text-[#111827]">Receipt Line Items ({selectedReceipt.lines.length})</h4>
+              <div className="border border-[#E5E7EB] rounded-xl overflow-x-auto">
+                <div className="min-w-[480px] divide-y divide-[#E5E7EB]">
                   <div className="grid grid-cols-12 gap-2 p-2.5 bg-[#F7F8FA] text-[11px] font-bold text-[#6B7280]">
                     <div className="col-span-6">Item & SKU</div>
                     <div className="col-span-2 text-center">Quantity</div>
@@ -674,39 +677,40 @@ export function StockReceiptsClient({
                     </div>
                   ))}
                 </div>
-
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-xs text-[#6B7280]">
-                    Received by: {selectedReceipt.receivedBy?.name} ({selectedReceipt.receivedBy?.employeeId})
-                  </span>
-                  <span className="text-base font-bold text-[#006837]">
-                    Total: ₹{Number(selectedReceipt.totalAmount || 0).toLocaleString()}
-                  </span>
-                </div>
               </div>
 
-              <div className="p-4 bg-[#F7F8FA] border-t border-[#E5E7EB] flex items-center justify-between">
-                <div>
-                  {selectedReceipt.status === "DRAFT" && (
-                    <button
-                      onClick={() => handleConfirmReceipt(selectedReceipt.id)}
-                      disabled={isConfirming}
-                      className="px-4 py-2 rounded-lg bg-[#006837] text-white font-bold hover:bg-[#004D29] transition-colors"
-                    >
-                      {isConfirming ? "Confirming..." : "Confirm & Update Inventory"}
-                    </button>
-                  )}
-                </div>
-                <button
-                  onClick={() => setSelectedReceipt(null)}
-                  className="px-4 py-2 rounded-lg border border-[#E5E7EB] bg-white font-semibold text-[#111827] hover:bg-[#F7F8FA]"
-                >
-                  Close
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <span className="text-xs text-[#6B7280]">
+                  Received by: {selectedReceipt.receivedBy?.name} ({selectedReceipt.receivedBy?.employeeId})
+                </span>
+                <span className="text-base font-bold text-[#006837]">
+                  Total: ₹{Number(selectedReceipt.totalAmount || 0).toLocaleString()}
+                </span>
               </div>
             </div>
+
+            <div className="p-4 bg-[#F7F8FA] border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                {selectedReceipt.status === "DRAFT" && (
+                  <button
+                    onClick={() => handleConfirmReceipt(selectedReceipt.id)}
+                    disabled={isConfirming}
+                    className="px-4 py-2 rounded-lg bg-[#006837] text-white font-bold hover:bg-[#004D29] transition-colors"
+                  >
+                    {isConfirming ? "Confirming..." : "Confirm & Update Inventory"}
+                  </button>
+                )}
+              </div>
+              <button
+                onClick={() => setSelectedReceipt(null)}
+                className="px-4 py-2 rounded-lg border border-[#E5E7EB] bg-white font-semibold text-[#111827] hover:bg-[#F7F8FA]"
+              >
+                Close
+              </button>
+            </div>
           </div>
-        )}
+        </div>
+      )}
     </div>
   );
 }

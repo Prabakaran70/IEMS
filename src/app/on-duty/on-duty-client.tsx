@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Modal } from "@/components/ui/modal";
+import { ResponsiveSelect } from "@/components/ui/responsive-select";
 import { toast } from "@/components/ui/toast";
 import { CameraModal } from "@/components/attendance/camera-modal";
 import { MovementHistory, MovementLogItem } from "@/components/on-duty/movement-history";
@@ -93,7 +94,7 @@ export function OnDutyClient({
   // Dynamic Approver Selection State
   const [selectedDeptId, setSelectedDeptId] = useState<string>(
     approverDirectory.userDefault.departmentId ||
-      (approverDirectory.departments[0]?.id ?? "EXECUTIVE")
+    (approverDirectory.departments[0]?.id ?? "EXECUTIVE")
   );
   const [selectedApproverId, setSelectedApproverId] = useState<string>(
     approverDirectory.userDefault.approverId
@@ -107,8 +108,8 @@ export function OnDutyClient({
     selectedDeptId === "EXECUTIVE"
       ? approverDirectory.executiveApprovers
       : currentDept?.approvers && currentDept.approvers.length > 0
-      ? currentDept.approvers
-      : approverDirectory.executiveApprovers;
+        ? currentDept.approvers
+        : approverDirectory.executiveApprovers;
 
   const currentSelectedApprover =
     availableApprovers.find((a) => a.id === selectedApproverId) ||
@@ -182,8 +183,7 @@ export function OnDutyClient({
         setIsRequestModalOpen(false);
         setActiveRequest(res.data as ActiveOnDutyData);
         toast.success(
-          `Outdoor duty pass submitted successfully. Routed to ${
-            currentSelectedApprover?.name || "approving authority"
+          `Outdoor duty pass submitted successfully. Routed to ${currentSelectedApprover?.name || "approving authority"
           } for authorization.`
         );
         router.refresh();
@@ -294,8 +294,8 @@ export function OnDutyClient({
       </div>
 
       {/* 1. CURRENT MOVEMENT STATUS WIDGET */}
-      <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 space-y-4 shadow-2xs">
-        <div className="flex items-center justify-between pb-3 border-b border-[#F1F3F5]">
+      <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 sm:p-5 space-y-4 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#F1F3F5]">
           <div className="flex items-center gap-2">
             <Compass className="w-4 h-4 text-[#006837]" />
             <h3 className="text-xs font-bold text-[#111827] uppercase font-mono tracking-tight">
@@ -364,7 +364,7 @@ export function OnDutyClient({
         {/* State 2: MOVEMENT REQUESTED (PENDING) */}
         {activeRequest && activeRequest.status === OnDutyStatus.PENDING && (
           <div className="p-4 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#F59E0B] animate-spin" />
                 <span className="font-mono text-xs font-bold text-[#92400E] uppercase tracking-tight">
@@ -448,7 +448,8 @@ export function OnDutyClient({
             <label className="block text-xs font-semibold text-neutral-700 mb-1">
               Operational Purpose <span className="text-red-500">*</span>
             </label>
-            <select
+              <ResponsiveSelect
+              label="Operational Purpose"
               value={form.purpose}
               onChange={(e) => setForm({ ...form, purpose: e.target.value })}
               className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
@@ -459,145 +460,147 @@ export function OnDutyClient({
                   {p}
                 </option>
               ))}
-            </select>
-          </div>
+          </ResponsiveSelect>
+        </div>
 
-          {form.purpose === "Other" && (
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                Specify Reason <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={form.customPurpose}
-                onChange={(e) => setForm({ ...form, customPurpose: e.target.value })}
-                placeholder="State specific purpose..."
-                className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                required
-              />
-            </div>
-          )}
-
+        {form.purpose === "Other" && (
           <div>
             <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Destination Address / Client Location <span className="text-red-500">*</span>
+              Specify Reason <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
-              value={form.destination}
-              onChange={(e) => setForm({ ...form, destination: e.target.value })}
-              placeholder="e.g. Sharma Enterprises, Sector 4 Market"
+              value={form.customPurpose}
+              onChange={(e) => setForm({ ...form, customPurpose: e.target.value })}
+              placeholder="State specific purpose..."
               className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
               required
             />
-            {fieldErrors.destination && (
-              <p className="text-[11px] text-red-600 mt-1">
-                {fieldErrors.destination}
-              </p>
-            )}
+          </div>
+        )}
+
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Destination Address / Client Location <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={form.destination}
+            onChange={(e) => setForm({ ...form, destination: e.target.value })}
+            placeholder="e.g. Sharma Enterprises, Sector 4 Market"
+            className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+            required
+          />
+          {fieldErrors.destination && (
+            <p className="text-[11px] text-red-600 mt-1">
+              {fieldErrors.destination}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-neutral-700 mb-1">
+            Expected Return Time <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="time"
+            value={form.expectedReturnTime}
+            onChange={(e) => setForm({ ...form, expectedReturnTime: e.target.value })}
+            className="w-full px-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+            required
+          />
+          {fieldErrors.expectedReturnTime && (
+            <p className="text-[11px] text-red-600 mt-1">
+              {fieldErrors.expectedReturnTime}
+            </p>
+          )}
+        </div>
+
+        {/* Dynamic Department & Approver Selection Card */}
+        <div className="p-3.5 bg-[#F7F8FA] rounded-xl border border-[#E5E7EB] space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#374151] flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#006837]" />
+              Approving Authority & Department Routing
+            </span>
+            <span className="text-[10px] text-[#6B7280] font-mono">Dynamic Escrow</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[11px] font-medium text-[#374151] mb-1">
+                Target Department
+              </label>
+                <ResponsiveSelect
+                  label="Target Department"
+                value={selectedDeptId}
+                onChange={(e) => {
+                  const newDeptId = e.target.value;
+                  setSelectedDeptId(newDeptId);
+                  if (newDeptId === "EXECUTIVE") {
+                    if (approverDirectory.executiveApprovers[0]) {
+                      setSelectedApproverId(approverDirectory.executiveApprovers[0].id);
+                    }
+                  } else {
+                    const d = approverDirectory.departments.find((x) => x.id === newDeptId);
+                    if (d?.approvers[0]) {
+                      setSelectedApproverId(d.approvers[0].id);
+                    } else if (approverDirectory.executiveApprovers[0]) {
+                      setSelectedApproverId(approverDirectory.executiveApprovers[0].id);
+                    }
+                  }
+                }}
+                className="w-full px-2.5 py-1.5 text-xs border border-[#E5E7EB] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#006837] text-[#111827]"
+              >
+                {approverDirectory.departments.map((dept) => (
+                  <option key={dept.id} value={dept.id}>
+                    {dept.name} ({dept.code})
+                  </option>
+                ))}
+                <option value="EXECUTIVE">Executive / Corporate HR</option>
+            </ResponsiveSelect>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1">
-              Expected Return Time <span className="text-red-500">*</span>
+            <label className="block text-[11px] font-medium text-[#374151] mb-1">
+              Specific Approver
             </label>
-            <input
-              type="time"
-              value={form.expectedReturnTime}
-              onChange={(e) => setForm({ ...form, expectedReturnTime: e.target.value })}
-              className="w-full px-3 py-2 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-              required
-            />
-            {fieldErrors.expectedReturnTime && (
-              <p className="text-[11px] text-red-600 mt-1">
-                {fieldErrors.expectedReturnTime}
-              </p>
-            )}
-          </div>
-
-          {/* Dynamic Department & Approver Selection Card */}
-          <div className="p-3.5 bg-[#F7F8FA] rounded-xl border border-[#E5E7EB] space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#374151] flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#006837]" />
-                Approving Authority & Department Routing
-              </span>
-              <span className="text-[10px] text-[#6B7280] font-mono">Dynamic Escrow</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[11px] font-medium text-[#374151] mb-1">
-                  Target Department
-                </label>
-                <select
-                  value={selectedDeptId}
-                  onChange={(e) => {
-                    const newDeptId = e.target.value;
-                    setSelectedDeptId(newDeptId);
-                    if (newDeptId === "EXECUTIVE") {
-                      if (approverDirectory.executiveApprovers[0]) {
-                        setSelectedApproverId(approverDirectory.executiveApprovers[0].id);
-                      }
-                    } else {
-                      const d = approverDirectory.departments.find((x) => x.id === newDeptId);
-                      if (d?.approvers[0]) {
-                        setSelectedApproverId(d.approvers[0].id);
-                      } else if (approverDirectory.executiveApprovers[0]) {
-                        setSelectedApproverId(approverDirectory.executiveApprovers[0].id);
-                      }
-                    }
-                  }}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E5E7EB] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#006837] text-[#111827]"
-                >
-                  {approverDirectory.departments.map((dept) => (
-                    <option key={dept.id} value={dept.id}>
-                      {dept.name} ({dept.code})
+              <ResponsiveSelect
+                  label="Specific Approver"
+              value={selectedApproverId}
+              onChange={(e) => setSelectedApproverId(e.target.value)}
+              className="w-full px-2.5 py-1.5 text-xs border border-[#E5E7EB] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#006837] text-[#111827]"
+            >
+              {availableApprovers.map((appr) => (
+                <option key={appr.id} value={appr.id}>
+                  {appr.name} &bull; {appr.designationTitle} {appr.isHead ? "(Head)" : ""}
+                </option>
+              ))}
+              {selectedDeptId !== "EXECUTIVE" && (
+                <optgroup label="Global Fallback Approvers">
+                  {approverDirectory.executiveApprovers.map((appr) => (
+                    <option key={`exec-${appr.id}`} value={appr.id}>
+                      {appr.name} &bull; {appr.designationTitle}
                     </option>
                   ))}
-                  <option value="EXECUTIVE">Executive / Corporate HR</option>
-                </select>
-              </div>
+                </optgroup>
+              )}
+          </ResponsiveSelect>
+        </div>
+    </div>
 
-              <div>
-                <label className="block text-[11px] font-medium text-[#374151] mb-1">
-                  Specific Approver
-                </label>
-                <select
-                  value={selectedApproverId}
-                  onChange={(e) => setSelectedApproverId(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E5E7EB] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#006837] text-[#111827]"
-                >
-                  {availableApprovers.map((appr) => (
-                    <option key={appr.id} value={appr.id}>
-                      {appr.name} &bull; {appr.designationTitle} {appr.isHead ? "(Head)" : ""}
-                    </option>
-                  ))}
-                  {selectedDeptId !== "EXECUTIVE" && (
-                    <optgroup label="Global Fallback Approvers">
-                      {approverDirectory.executiveApprovers.map((appr) => (
-                        <option key={`exec-${appr.id}`} value={appr.id}>
-                          {appr.name} &bull; {appr.designationTitle}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
-              </div>
-            </div>
+            {/* Selected Approver Info Banner */ }
+  <div className="text-[11px] font-mono text-[#4B5563] bg-white p-2.5 rounded-lg border border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+    <span>Selected Approver:</span>
+    <span className="font-semibold text-[#006837]">
+      {currentSelectedApprover?.name || "Auto System Default"} &ndash;{" "}
+      {currentSelectedApprover?.designationTitle || "Reporting Manager"}
+    </span>
+  </div>
+          </div >
 
-            {/* Selected Approver Info Banner */}
-            <div className="text-[11px] font-mono text-[#4B5563] bg-white p-2.5 rounded-lg border border-[#E5E7EB] flex items-center justify-between">
-              <span>Selected Approver:</span>
-              <span className="font-semibold text-[#006837]">
-                {currentSelectedApprover?.name || "Auto System Default"} &ndash;{" "}
-                {currentSelectedApprover?.designationTitle || "Reporting Manager"}
-              </span>
-            </div>
-          </div>
-
-          {/* Punch-Out Preference Toggle */}
-          <div className="p-3 bg-[#F7F8FA] rounded-xl border border-[#E5E7EB] flex items-start gap-2.5">
+    {/* Punch-Out Preference Toggle */ }
+    < div className = "p-3 bg-[#F7F8FA] rounded-xl border border-[#E5E7EB] flex items-start gap-2.5" >
             <input
               type="checkbox"
               id="willPunchOutToggle"
@@ -615,36 +618,37 @@ export function OnDutyClient({
                 When approved, you can check out directly from your field location.
               </span>
             </label>
-          </div>
+          </div >
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E5E7EB]">
-            <button
-              type="button"
-              onClick={() => setIsRequestModalOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F1F3F5] text-xs font-medium transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-2xs disabled:opacity-50 transition-colors focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
-            >
-              {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Submit Request
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* CAMERA MODAL FOR FIELD PUNCH OUT */}
-      <CameraModal
-        isOpen={isCameraModalOpen}
-        onClose={() => setIsCameraModalOpen(false)}
-        onCapture={handleConfirmFieldPunchOut}
-        actionType="PUNCH_OUT"
-        isSubmitting={isPending}
-      />
+    <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E5E7EB]">
+      <button
+        type="button"
+        onClick={() => setIsRequestModalOpen(false)}
+        className="px-3.5 py-1.5 rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F1F3F5] text-xs font-medium transition-colors"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        disabled={isPending}
+        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#006837] text-white hover:bg-[#004D29] text-xs font-semibold shadow-2xs disabled:opacity-50 transition-colors focus:ring-2 focus:ring-[#FFD200] focus:outline-none"
+      >
+        {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+        Submit Request
+      </button>
     </div>
+        </form >
+      </Modal >
+
+    {/* CAMERA MODAL FOR FIELD PUNCH OUT */ }
+    < CameraModal
+  isOpen = { isCameraModalOpen }
+  onClose = {() => setIsCameraModalOpen(false)
+}
+onCapture = { handleConfirmFieldPunchOut }
+actionType = "PUNCH_OUT"
+isSubmitting = { isPending }
+  />
+    </div >
   );
 }

@@ -569,94 +569,94 @@ export async function BranchManagerDashboard({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {pendingLeaves.length > 0 && (
-              <Link
-                href="/leaves/approvals"
-                className="px-3.5 py-2 bg-white hover:bg-amber-50 text-[#7A5C00] text-xs font-semibold rounded-xl border border-[#FDE68A] shadow-2xs transition-colors"
-              >
-                Review Leaves ({pendingLeaves.length})
-              </Link>
-            )}
-            {pendingODs.length > 0 && (
-              <Link
-                href="/on-duty/approvals"
-                className="px-3.5 py-2 bg-[#006837] hover:bg-[#004D29] text-white text-xs font-semibold rounded-xl shadow-2xs transition-colors focus:ring-2 focus:ring-[#FFD200]"
-              >
-                Review Outdoor Duty ({pendingODs.length})
-              </Link>
-            )}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {pendingLeaves.length > 0 && (
+                <Link
+                  href="/leaves/approvals"
+                  className="px-3.5 py-2 bg-white hover:bg-amber-50 text-[#7A5C00] text-xs font-semibold rounded-xl border border-[#FDE68A] shadow-2xs transition-colors"
+                >
+                  Review Leaves ({pendingLeaves.length})
+                </Link>
+              )}
+              {pendingODs.length > 0 && (
+                <Link
+                  href="/on-duty/approvals"
+                  className="px-3.5 py-2 bg-[#006837] hover:bg-[#004D29] text-white text-xs font-semibold rounded-xl shadow-2xs transition-colors focus:ring-2 focus:ring-[#FFD200]"
+                >
+                  Review Outdoor Duty ({pendingODs.length})
+                </Link>
+              )}
+            </div>
           </div>
-        </div>
-      ) : (
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl px-5 py-3.5 shadow-xs flex items-center justify-between text-xs text-[#6B7280]">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#006837]" />
-            <span>All branch staff leaves and outdoor duty requests are up to date.</span>
-          </div>
-          <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC] font-semibold">
-            0 Pending
-          </span>
-        </div>
+          ) : (
+            <div className="bg-white border border-[#E5E7EB] rounded-2xl px-4 sm:px-5 py-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#6B7280]">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#006837]" />
+                <span>All branch staff leaves and outdoor duty requests are up to date.</span>
+              </div>
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC] font-semibold">
+                0 Pending
+              </span>
+            </div>
       )}
 
-      {/* 4. Visualizations Row: Attendance Overview Graph & Leave Summary Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Attendance Overview (approx 60-65% width) */}
-        <div className="lg:col-span-7 xl:col-span-8 flex flex-col">
-          <AttendanceOverviewChart
-            data={weeklyChartData}
-            maxScale={totalStrength}
-            hasRealData={hasAttendanceData}
-            totalEmployees={totalStrength}
-          />
-        </div>
+            {/* 4. Visualizations Row: Attendance Overview Graph & Leave Summary Chart */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Attendance Overview (approx 60-65% width) */}
+              <div className="lg:col-span-7 xl:col-span-8 flex flex-col">
+                <AttendanceOverviewChart
+                  data={weeklyChartData}
+                  maxScale={totalStrength}
+                  hasRealData={hasAttendanceData}
+                  totalEmployees={totalStrength}
+                />
+              </div>
 
-        {/* Leave Summary (approx 35-40% width) */}
-        <div className="lg:col-span-5 xl:col-span-4 flex flex-col">
-          <LeaveSummaryChart
-            totalLeaves={onLeaveCount}
-            breakdown={leaveBreakdown}
-            hasRealData={hasLeaveData}
-          />
-        </div>
-      </div>
+              {/* Leave Summary (approx 35-40% width) */}
+              <div className="lg:col-span-5 xl:col-span-4 flex flex-col">
+                <LeaveSummaryChart
+                  totalLeaves={onLeaveCount}
+                  breakdown={leaveBreakdown}
+                  hasRealData={hasLeaveData}
+                />
+              </div>
+            </div>
 
-      {/* 5. Branch Floor Personnel Matrix (Tabbed / 4-Column Grid) */}
-      <BranchFloorMatrix
-        inOffice={inOfficeUsers}
-        outOnDuty={outOnDutyUsers}
-        onLeave={onLeaveUsers}
-        absent={absentUsers}
-        title={`Today's Branch Team Attendance • ${branch.name}`}
-        subtitle="Live overview of branch employee presence, field visits, and leave records"
-        badgeLabel="At Branch"
-      />
+            {/* 5. Branch Floor Personnel Matrix (Tabbed / 4-Column Grid) */}
+            <BranchFloorMatrix
+              inOffice={inOfficeUsers}
+              outOnDuty={outOnDutyUsers}
+              onLeave={onLeaveUsers}
+              absent={absentUsers}
+              title={`Today's Branch Team Attendance • ${branch.name}`}
+              subtitle="Live overview of branch employee presence, field visits, and leave records"
+              badgeLabel="At Branch"
+            />
 
-      {/* 6. Quick Branch Reports Ribbon */}
-      <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 md:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#E8F4ED] flex items-center justify-center text-[#006837] shrink-0">
-            <FileSpreadsheet className="w-5 h-5 text-[#006837]" />
+            {/* 6. Quick Branch Reports Ribbon */}
+            <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 md:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#E8F4ED] flex items-center justify-center text-[#006837] shrink-0">
+                  <FileSpreadsheet className="w-5 h-5 text-[#006837]" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-[#111827] uppercase tracking-wider">
+                    Branch Attendance & Payroll Reports
+                  </h4>
+                  <p className="text-[11px] text-[#6B7280] mt-0.5">
+                    Export and analyze employee timesheets, daily attendance logs, and outdoor duty records
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                href="/admin/reports"
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-[#006837] hover:bg-[#004D29] active:bg-[#003B1F] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors shrink-0 focus:ring-2 focus:ring-[#FFD200]"
+              >
+                <Download className="w-3.5 h-3.5 text-[#FFD200]" />
+                <span>Open Reports</span>
+              </Link>
+            </div>
           </div>
-          <div>
-            <h4 className="text-xs font-bold text-[#111827] uppercase tracking-wider">
-              Branch Attendance & Payroll Reports
-            </h4>
-            <p className="text-[11px] text-[#6B7280] mt-0.5">
-              Export and analyze employee timesheets, daily attendance logs, and outdoor duty records
-            </p>
-          </div>
-        </div>
-
-        <Link
-          href="/admin/reports"
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-[#006837] hover:bg-[#004D29] active:bg-[#003B1F] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors shrink-0 focus:ring-2 focus:ring-[#FFD200]"
-        >
-          <Download className="w-3.5 h-3.5 text-[#FFD200]" />
-          <span>Open Reports</span>
-        </Link>
-      </div>
-    </div>
-  );
+          );
 }
