@@ -380,8 +380,8 @@ export async function createEmployeeAction(
   return {
     success: true,
     data: user,
-  };
-} catch (err: unknown) {
+  }; 
+  } catch (err: unknown) {
   const message = err instanceof Error ? err.message : "Failed to create employee";
   return { success: false, error: message };
 }
