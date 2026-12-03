@@ -60,7 +60,7 @@ export default async function AdminBranchesPage() {
   const branchWhere =
     !isSuperAdmin && clusterId ? { clusterId: clusterId } : {};
 
-  const [clusters, branches, clusterManagers, branchManagers] = await Promise.all([
+  const [clusters, branches, clusterManagers] = await Promise.all([
     prisma.cluster.findMany({
       where: clusterWhere,
       include: {
@@ -127,28 +127,6 @@ export default async function AdminBranchesPage() {
           orderBy: { name: "asc" },
         })
       : Promise.resolve([]),
-
-    // Available branch manager candidates (for Super Admin dropdowns)
-    isSuperAdmin
-      ? prisma.user.findMany({
-          where: {
-            status: "ACTIVE",
-          },
-          select: {
-            id: true,
-            name: true,
-            employeeId: true,
-            email: true,
-            managedBranch: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-          },
-          orderBy: { name: "asc" },
-        })
-      : Promise.resolve([]),
   ]);
 
   return (
@@ -157,7 +135,6 @@ export default async function AdminBranchesPage() {
         clusters={clusters}
         branches={branches}
         availableClusterManagers={clusterManagers}
-        availableBranchManagers={branchManagers}
         isSuperAdmin={isSuperAdmin}
         canManageBranches={canManageBranches}
         currentUserClusterId={clusterId}

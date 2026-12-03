@@ -3,8 +3,9 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { RoleLevel } from "@prisma/client";
+import { Prisma, UserStatus } from "@prisma/client";
 import { requireHRManagementSession, ActionResponse } from "@/lib/action-utils";
+import { isEligibleBranchManager } from "@/lib/branch-utils";
 
 const branchSchema = z.object({
   code: z
@@ -109,7 +110,17 @@ export async function createBranchAction(
         };
       }
 
-        if ((bm.roleLevel ?? bm.designation.roleLevel) !== RoleLevel.BRANCH_MANAGER) {
+        if (bm.status !== UserStatus.ACTIVE) {
+          return {
+            success: false,
+            error: "Selected employee is not active and cannot be assigned as Branch Manager",
+            fieldErrors: {
+              branchManagerId: "Selected employee must be active",
+            },
+          };
+        }
+
+        if (!isEligibleBranchManager(bm)) {
           return {
             success: false,
             error: "User is not designated as a Branch Manager",
@@ -162,8 +173,7 @@ export async function createBranchAction(
         data: branch,
       };
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to create branch";
-      return { success: false, error: message };
+      return mapBranchMutationError(err, "Failed to create branch");
     }
   }
 
@@ -245,7 +255,17 @@ export async function updateBranchAction(
           };
         }
 
-          if ((bm.roleLevel ?? bm.designation.roleLevel) !== RoleLevel.BRANCH_MANAGER) {
+          if (bm.status !== UserStatus.ACTIVE) {
+            return {
+              success: false,
+              error: "Selected employee is not active and cannot be assigned as Branch Manager",
+              fieldErrors: {
+                branchManagerId: "Selected employee must be active",
+              },
+            };
+          }
+
+          if (!isEligibleBranchManager(bm)) {
             return {
               success: false,
               error: "User is not designated as a Branch Manager",
@@ -299,7 +319,37 @@ export async function updateBranchAction(
           data: updated,
         };
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "Failed to update branch";
-        return { success: false, error: message };
+        return mapBranchMutationError(err, "Failed to update branch");
       }
     }
+
+function mapBranchMutationError(err: unknown, fallbackMessage: string): ActionResponse {
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+    const target = Array.isArray(err.meta?.target)
+      ? err.meta.target.map(String)
+      : typeof err.meta?.target === "string"
+        ? [err.meta.target]
+        : [];
+
+    if (target.some((field) => field.includes("branchManagerId"))) {
+      return {
+        success: false,
+        error: "Selected Branch Manager is already assigned to another branch.",
+        fieldErrors: {
+          branchManagerId: "User is already leading another branch",
+        },
+      };
+    }
+
+    return {
+      success: false,
+      error: "This branch code is already in use. Please enter a unique branch code.",
+      fieldErrors: {
+        code: "This branch code is already in use",
+      },
+    };
+  }
+
+  const message = err instanceof Error ? err.message : fallbackMessage;
+  return { success: false, error: message };
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   MapPin,
@@ -24,6 +24,10 @@ import { SlideOver } from "@/components/ui/slide-over";
 import { toast } from "@/components/ui/toast";
 import { createBranchAction, updateBranchAction } from "@/actions/branches";
 import { createClusterAction } from "@/actions/clusters";
+import {
+  BranchManagerOption,
+  BranchManagerSelect,
+} from "@/components/branches/branch-manager-select";
 
 interface ClusterItem {
   id: string;
@@ -77,7 +81,6 @@ interface BranchesClientProps {
   clusters: ClusterItem[];
   branches: BranchItem[];
   availableClusterManagers: ManagerCandidate[];
-  availableBranchManagers: ManagerCandidate[];
   isSuperAdmin: boolean;
   canManageBranches?: boolean;
   currentUserClusterId?: string | null;
@@ -87,7 +90,6 @@ export function BranchesClient({
   clusters,
   branches,
   availableClusterManagers,
-  availableBranchManagers,
   isSuperAdmin,
   canManageBranches = false,
 }: BranchesClientProps) {
@@ -123,6 +125,11 @@ export function BranchesClient({
     geofenceRadiusMeters: 100,
   });
   const [branchErrors, setBranchErrors] = useState<Record<string, string>>({});
+  const [selectedBranchManager, setSelectedBranchManager] =
+    useState<BranchManagerOption | null>(null);
+  const [isLoadingNextCode, setIsLoadingNextCode] = useState(false);
+  const hasManuallyEditedCodeRef = useRef(false);
+  const nextCodeAbortRef = useRef<AbortController | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
@@ -160,7 +167,11 @@ export function BranchesClient({
 
   // Open Add Branch Slide-over
   const handleOpenAddBranch = () => {
+    nextCodeAbortRef.current?.abort();
+    hasManuallyEditedCodeRef.current = false;
+
     setEditingBranch(null);
+    setSelectedBranchManager(null);
     setBranchForm({
       code: "",
       name: "",
@@ -173,11 +184,57 @@ export function BranchesClient({
     setBranchErrors({});
     setLocationNotice(null);
     setIsBranchSlideOverOpen(true);
+
+    const controller = new AbortController();
+    nextCodeAbortRef.current = controller;
+    setIsLoadingNextCode(true);
+
+    fetch("/api/branches/next-code", {
+      method: "GET",
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok || !data.success || !data.code) {
+          throw new Error(data.error || "Unable to generate branch code");
+        }
+        if (!hasManuallyEditedCodeRef.current && !controller.signal.aborted) {
+          setBranchForm((prev) => ({ ...prev, code: data.code }));
+        }
+      })
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === "AbortError") return;
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : "Could not auto-generate branch code. Please enter one manually."
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingNextCode(false);
+        }
+      });
   };
 
   // Open Edit Branch Slide-over
   const handleOpenEditBranch = (branch: BranchItem) => {
+    nextCodeAbortRef.current?.abort();
+    hasManuallyEditedCodeRef.current = true;
+    setIsLoadingNextCode(false);
+
     setEditingBranch(branch);
+    setSelectedBranchManager(
+      branch.branchManager
+        ? {
+            id: branch.branchManager.id,
+            name: branch.branchManager.name,
+            employeeId: branch.branchManager.employeeId,
+            email: branch.branchManager.email,
+          }
+        : null
+    );
     setBranchForm({
       code: branch.code,
       name: branch.name,
@@ -271,14 +328,6 @@ export function BranchesClient({
 
   // Filter manager candidates who are not already leading another cluster
   const availableCMs = availableClusterManagers.filter((cm) => !cm.managedCluster);
-
-  // Eligible branch managers for dropdown:
-  // if editing, include the currently assigned manager
-  const eligibleBMs = availableBranchManagers.filter((bm) => {
-    if (!bm.managedBranch) return true;
-    if (editingBranch && bm.managedBranch.id === editingBranch.id) return true;
-    return false;
-  });
 
   return (
     <div className="space-y-4">
@@ -662,19 +711,28 @@ export function BranchesClient({
                           <label className="block text-xs font-semibold text-neutral-700 mb-1">
                             Branch Code <span className="text-red-500">*</span>
                           </label>
-                          <input
-                            type="text"
-                            value={branchForm.code}
-                            onChange={(e) =>
-                              setBranchForm({
-                                ...branchForm,
-                                code: e.target.value.toUpperCase(),
-                              })
-                            }
-                            placeholder="e.g. BR-003"
-                            className="w-full px-3 py-2 text-xs font-mono uppercase border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                            required
-                          />
+                          <div className="relative">
+                            <input
+                              type="text"
+                              value={branchForm.code}
+                              onChange={(e) => {
+                                hasManuallyEditedCodeRef.current = true;
+                                setBranchForm((prev) => ({
+                                  ...prev,
+                                  code: e.target.value.toUpperCase(),
+                                }));
+                                if (branchErrors.code) {
+                                  setBranchErrors((prev) => ({ ...prev, code: "" }));
+                                }
+                              }}
+                              placeholder={isLoadingNextCode ? "Generating..." : "e.g. BR-001"}
+                              className="w-full px-3 py-2 pr-8 text-xs font-mono uppercase border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+                              required
+                            />
+                            {isLoadingNextCode && (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            )}
+                          </div>
                           {branchErrors.code && (
                             <p className="text-[11px] text-red-600 mt-1">
                               {branchErrors.code}
@@ -733,28 +791,28 @@ export function BranchesClient({
                         <label className="block text-xs font-semibold text-neutral-700 mb-1">
                           Branch Manager
                         </label>
-                        <select
+                        <BranchManagerSelect
                           value={branchForm.branchManagerId}
-                          onChange={(e) =>
-                            setBranchForm({
-                              ...branchForm,
-                              branchManagerId: e.target.value,
-                            })
-                          }
-                          className="w-full px-3 py-2 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-                        >
-                          <option value="">-- Unassigned (Select Later) --</option>
-                          {eligibleBMs.map((bm) => (
-                            <option key={bm.id} value={bm.id}>
-                              {bm.name} ({bm.employeeId}) &bull; {bm.email}
-                              {bm.managedBranch && bm.managedBranch.id === editingBranch?.id
-                                ? " (Current BM)"
-                                : ""}
-                            </option>
-                          ))}
-                        </select>
+                          selectedManager={selectedBranchManager}
+                          editingBranchId={editingBranch?.id ?? null}
+                          onChange={(manager) => {
+                            setSelectedBranchManager(manager);
+                            setBranchForm((prev) => ({
+                              ...prev,
+                              branchManagerId: manager?.id || "",
+                            }));
+                            if (branchErrors.branchManagerId) {
+                              setBranchErrors((prev) => ({
+                                ...prev,
+                                branchManagerId: "",
+                              }));
+                            }
+                          }}
+                          error={branchErrors.branchManagerId}
+                          disabled={isPending}
+                        />
                         <p className="text-[11px] text-neutral-500 font-mono mt-1">
-                          Filtered to users designated as BRANCH_MANAGER.
+                          Only active employees with Branch Manager role level are eligible.
                         </p>
                         {branchErrors.branchManagerId && (
                           <p className="text-[11px] text-red-600 mt-1">

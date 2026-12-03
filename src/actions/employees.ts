@@ -544,7 +544,7 @@ export async function updateEmployeeAction(
         });
         if (!branchExists || branchExists.isHeadOffice) {
           return {
-            success: false,
+            success: false, 
             error: "Selected branch is not an active regional branch",
             fieldErrors: { branchId: "Please select an active/deployed branch" },
           };
