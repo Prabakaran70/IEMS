@@ -316,9 +316,8 @@ export function EmployeesClient({
   const [isPending, startTransition] = useTransition();
 
   // URL-driven Filter States
-  const clusterFilter = searchParams.get("cluster") || "ALL";
+  const departmentFilter = searchParams.get("department") || "ALL";
   const branchFilter = searchParams.get("branch") || "ALL";
-  const productFilter = searchParams.get("product") || "ALL";
   const statusFilter = searchParams.get("status") || "ALL";
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
 
@@ -494,11 +493,25 @@ export function EmployeesClient({
   });
   const [editErrors, setEditErrors] = useState<Record<string, string>>({});
 
-  // Dynamic branch list for cluster filter
+  // Dynamic department list from database + any assigned employee departments
+  const availableDepartmentsForFilter = React.useMemo(() => {
+    const deptMap = new Map<string, DepartmentOption>();
+    for (const dept of departments) {
+      deptMap.set(dept.id, dept);
+    }
+    for (const emp of employees) {
+      if (emp.department && !deptMap.has(emp.department.id)) {
+        deptMap.set(emp.department.id, emp.department);
+      }
+    }
+    return Array.from(deptMap.values()).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+  }, [departments, employees]);
+
+  // Dynamic branch list for branch filter
   const availableBranchesForFilter =
-    clusterFilter === "ALL"
-      ? clusters.flatMap((c) => c.branches)
-      : clusters.find((c) => c.id === clusterFilter)?.branches || [];
+    branches.length > 0 ? branches : clusters.flatMap((c) => c.branches);
 
   // Update URL search parameters
   const updateParams = (updates: Record<string, string>) => {
@@ -518,24 +531,14 @@ export function EmployeesClient({
     updateParams({ q: val.trim() });
   };
 
-  const handleClusterFilterChange = (cId: string) => {
-    // If cluster changes, reset branch filter if selected branch is outside this cluster
-    updateParams({ cluster: cId, branch: "ALL" });
-  };
-
   // Filtered Employees List
   const filteredEmployees = employees.filter((emp) => {
-    // Cluster check: either through branch.clusterId or managedCluster.id
-    const empClusterId = emp.branch?.clusterId || emp.managedCluster?.id || null;
-    if (clusterFilter !== "ALL" && empClusterId !== clusterFilter) {
+    const empDepartmentId = emp.departmentId ?? emp.department?.id ?? null;
+    if (departmentFilter !== "ALL" && empDepartmentId !== departmentFilter) {
       return false;
     }
 
     if (branchFilter !== "ALL" && emp.branchId !== branchFilter) {
-      return false;
-    }
-
-    if (productFilter !== "ALL" && emp.productId !== productFilter) {
       return false;
     }
 
@@ -1730,7 +1733,7 @@ export function EmployeesClient({
 
       {/* MULTI-FILTER TOOLBAR */}
       <div className="bg-white p-2.5 rounded-md border border-neutral-200 space-y-2.5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
           {/* Search Input */}
           <div className="relative md:col-span-1">
             <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -1743,18 +1746,18 @@ export function EmployeesClient({
             />
           </div>
 
-          {/* Cluster Filter */}
+          {/* Department Filter */}
           <div>
             <ResponsiveSelect
-              label="Cluster Filter"
-              value={clusterFilter}
-              onChange={(e) => handleClusterFilterChange(e.target.value)}
+              label="Department Filter"
+              value={departmentFilter}
+              onChange={(e) => updateParams({ department: e.target.value })}
               className="w-full px-2.5 py-1.5 text-xs rounded border border-neutral-200 bg-neutral-50/50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-800"
             >
-              <option value="ALL">All Clusters ({clusters.length})</option>
-              {clusters.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
+              <option value="ALL">All Departments ({availableDepartmentsForFilter.length})</option>
+              {availableDepartmentsForFilter.map((dept) => (
+                <option key={dept.id} value={dept.id}>
+                  {dept.name}
                 </option>
               ))}
             </ResponsiveSelect>
@@ -1772,23 +1775,6 @@ export function EmployeesClient({
               {availableBranchesForFilter.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.code} - {b.name}
-                </option>
-              ))}
-            </ResponsiveSelect>
-          </div>
-
-          {/* Product Filter */}
-          <div>
-            <ResponsiveSelect
-              label="Product Filter"
-              value={productFilter}
-              onChange={(e) => updateParams({ product: e.target.value })}
-              className="w-full px-2.5 py-1.5 text-xs rounded border border-neutral-200 bg-neutral-50/50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-800"
-            >
-              <option value="ALL">All Lines of Business ({products.length})</option>
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
                 </option>
               ))}
             </ResponsiveSelect>
@@ -1814,9 +1800,8 @@ export function EmployeesClient({
       <span>
         Matching Records: <strong className="text-neutral-900">{filteredEmployees.length}</strong> of {employees.length} personnel
       </span>
-      {(clusterFilter !== "ALL" ||
+      {(departmentFilter !== "ALL" ||
         branchFilter !== "ALL" ||
-        productFilter !== "ALL" ||
         statusFilter !== "ALL" ||
         searchQuery.trim() !== "") && (
           <button
