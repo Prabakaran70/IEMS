@@ -111,18 +111,23 @@ export default async function LeavesPage() {
     (session.user.appRole?.name || "").toLowerCase().includes("hr manager") ||
     session.user.appRole?.canApproveLeaves === true;
 
-  const isSuperAdmin = user.designation.roleLevel === RoleLevel.SUPER_ADMIN;
+  const effectiveRoleLevel =
+    user.designation.roleLevel === RoleLevel.SUPER_ADMIN ||
+      user.roleLevel === RoleLevel.SUPER_ADMIN
+      ? RoleLevel.SUPER_ADMIN
+      : (user.roleLevel ?? user.designation.roleLevel);
+  const isSuperAdmin = effectiveRoleLevel === RoleLevel.SUPER_ADMIN;
 
   const pendingApprovalsCount = isSuperAdmin || isHR
     ? await prisma.leaveRequest.count({
-        where: { status: LeaveStatus.PENDING },
-      })
+      where: { status: LeaveStatus.PENDING },
+    })
     : await prisma.leaveRequest.count({
-        where: {
-          currentApproverId: user.id,
-          status: LeaveStatus.PENDING,
-        },
-      });
+      where: {
+        currentApproverId: user.id,
+        status: LeaveStatus.PENDING,
+      },
+    });
 
   return (
     <AppShell user={session.user}>
@@ -131,7 +136,7 @@ export default async function LeavesPage() {
           id: user.id,
           name: user.name,
           employeeId: user.employeeId,
-          roleLevel: user.designation.roleLevel,
+          roleLevel: effectiveRoleLevel,
         }}
         balances={balances}
         approverPreview={approverPreview}

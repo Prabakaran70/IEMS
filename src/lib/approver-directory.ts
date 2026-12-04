@@ -121,7 +121,7 @@ export async function getApproverDirectory(
     name: u.name,
     employeeId: u.employeeId,
     designationTitle: u.designation.title,
-    roleLevel: u.designation.roleLevel,
+    roleLevel: u.designation.roleLevel === RoleLevel.SUPER_ADMIN ? RoleLevel.SUPER_ADMIN : (u.roleLevel ?? u.designation.roleLevel),
     departmentId: u.departmentId,
     departmentName: u.department?.name,
     isHead: true,
@@ -140,7 +140,7 @@ export async function getApproverDirectory(
         name: dept.departmentHead.name,
         employeeId: dept.departmentHead.employeeId,
         designationTitle: dept.departmentHead.designation.title,
-        roleLevel: dept.departmentHead.designation.roleLevel,
+        roleLevel: dept.departmentHead.designation.roleLevel === RoleLevel.SUPER_ADMIN ? RoleLevel.SUPER_ADMIN : (dept.departmentHead.roleLevel ?? dept.departmentHead.designation.roleLevel),
         departmentId: dept.id,
         departmentName: dept.name,
         isHead: true,
@@ -153,10 +153,15 @@ export async function getApproverDirectory(
 
       const title = (u.designation.title || "").toLowerCase();
       const roleName = (u.appRole?.name || "").toLowerCase();
+      const userRoleLevel =
+        u.designation.roleLevel === RoleLevel.SUPER_ADMIN
+          ? RoleLevel.SUPER_ADMIN
+          : (u.roleLevel ?? u.designation.roleLevel);
       const isManagerOrAdmin =
-        u.designation.roleLevel === RoleLevel.SUPER_ADMIN ||
-        u.designation.roleLevel === RoleLevel.CLUSTER_MANAGER ||
-        u.designation.roleLevel === RoleLevel.BRANCH_MANAGER;
+      userRoleLevel === RoleLevel.SUPER_ADMIN ||
+        userRoleLevel === RoleLevel.CLUSTER_MANAGER ||
+        userRoleLevel === RoleLevel.BRANCH_MANAGER ||
+        userRoleLevel === RoleLevel.MANAGER;
 
       const isLeadOrManagerTitle =
         title.includes("manager") ||
@@ -180,7 +185,7 @@ export async function getApproverDirectory(
           name: u.name,
           employeeId: u.employeeId,
           designationTitle: u.designation.title,
-          roleLevel: u.designation.roleLevel,
+          roleLevel: userRoleLevel,
           departmentId: dept.id,
           departmentName: dept.name,
           isHead: dept.departmentHeadId === u.id,

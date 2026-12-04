@@ -8,6 +8,7 @@ import { RoleLevel, UserStatus } from "@prisma/client";
 import { requireHRManagementSession, ActionResponse } from "@/lib/action-utils";
 import { createEmployeeSchema, ImportEmployeeInput } from "@/lib/employee-schema";
 import { getNextEmployeeId } from "@/lib/super-admin-provisioning";
+import { getEffectiveRoleLevel, parseAssignableRoleLevelInput } from "@/lib/role-level";
 
 const updateEmployeeSchema = z.object({
   id: z.string().min(1, "User ID is required"),
@@ -26,7 +27,11 @@ const updateEmployeeSchema = z.object({
     .nullable()
     .transform((val) => (val && val.trim() !== "" ? val.trim() : null)),
   designationId: z.string().min(1, "Designation is required"),
-  workLocation: z.enum(["HEAD_OFFICE", "BRANCH"]).optional().default("BRANCH"),
+  roleLevel: z.enum([RoleLevel.STAFF, RoleLevel.MANAGER, RoleLevel.BRANCH_MANAGER], {
+    required_error: "Role is required",
+    invalid_type_error: "Please select a valid Role (Staff, Manager, or Branch Manager)",
+  }),
+  workLocation: z.enum(["HEAD_OFFICE", "ADMIN_OFFICE", "BRANCH"]).optional().default("BRANCH"),
   departmentId: z
     .string()
     .optional()
@@ -79,6 +84,7 @@ export async function createEmployeeAction(
       personalPhone,
       password,
       designationId,
+      roleLevel,
       departmentId,
       appRoleId,
       workLocation,
@@ -144,7 +150,10 @@ export async function createEmployeeAction(
     }
 
     // Security Safeguard: Prevent creating Super Admin accounts through standard employee onboarding
-    if (designation.roleLevel === RoleLevel.SUPER_ADMIN) {
+    if (
+      designation.roleLevel === RoleLevel.SUPER_ADMIN ||
+      (roleLevel as RoleLevel) === RoleLevel.SUPER_ADMIN
+    ) {
       return {
         success: false,
         error: "Security Policy: Super Admin accounts cannot be created through employee onboarding. Use initial setup or Super Admin Management.",
@@ -153,6 +162,8 @@ export async function createEmployeeAction(
         },
       };
     }
+
+    const effectiveRoleLevel = roleLevel as RoleLevel;
 
     // Prevent assigning the system Super Admin AppRole
     if (appRoleId) {
@@ -168,20 +179,29 @@ export async function createEmployeeAction(
       }
     }
 
-    // Validate Branch or Cluster requirement based on roleLevel
-    // If assigned to Head Office or Corporate Department, branch assignment is optional
+    // Validate Branch or Cluster requirement based on workLocation & roleLevel
+    // Admin Office always requires an Assigned Branch; Head Office / Corporate Dept branch assignment is optional
     if (
-      !isHeadOffice &&
-      (designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
-        designation.roleLevel === RoleLevel.BRANCH_STAFF) &&
-      !departmentId
-    ) {
+        workLocation === "ADMIN_OFFICE" ||
+        (!isHeadOffice &&
+          (effectiveRoleLevel === RoleLevel.BRANCH_MANAGER ||
+            effectiveRoleLevel === RoleLevel.MANAGER ||
+            effectiveRoleLevel === RoleLevel.STAFF ||
+            effectiveRoleLevel === RoleLevel.BRANCH_STAFF) &&
+          !departmentId)
+      ) {
       if (!effectiveBranchId) {
         return {
           success: false,
-          error: "Branch assignment is mandatory for branch personnel",
+          error:
+            workLocation === "ADMIN_OFFICE"
+              ? "Assigned Branch is required for Admin Office placement"
+              : "Branch assignment is mandatory for branch personnel",
           fieldErrors: {
-            branchId: "Branch is required for branch managers and staff",
+            branchId:
+              workLocation === "ADMIN_OFFICE"
+                ? "Assigned Branch is required for Admin Office"
+                : "Branch is required for branch managers and staff",
           },
         };
       }
@@ -195,7 +215,7 @@ export async function createEmployeeAction(
           fieldErrors: { branchId: "Invalid branch selected" },
         };
       }
-    } else if (designation.roleLevel === RoleLevel.CLUSTER_MANAGER) {
+    } else if (effectiveRoleLevel === RoleLevel.CLUSTER_MANAGER) {
       if (!clusterId) {
         return {
           success: false,
@@ -249,115 +269,123 @@ export async function createEmployeeAction(
           phone: effectivePhone,
           passwordHash,
           designationId,
+          roleLevel: effectiveRoleLevel,
           departmentId: departmentId || null,
           appRoleId: appRoleId || null,
           branchId: effectiveBranchId || null,
           productId:
-            !isHeadOffice && designation.roleLevel === RoleLevel.BRANCH_STAFF ? productId : null,
-          status,
-        },
+          workLocation === "ADMIN_OFFICE"
+          ? productId || null
+          : !isHeadOffice &&
+            (effectiveRoleLevel === RoleLevel.STAFF ||
+              effectiveRoleLevel === RoleLevel.BRANCH_STAFF ||
+              effectiveRoleLevel === RoleLevel.MANAGER)
+            ? productId
+            : null,
+        status,
+      },
       });
 
-      // If Cluster Manager and cluster currently has no manager, assign them
-      if (designation.roleLevel === RoleLevel.CLUSTER_MANAGER && clusterId) {
-        const cluster = await tx.cluster.findUnique({
+    // If Cluster Manager and cluster currently has no manager, assign them
+    if (effectiveRoleLevel === RoleLevel.CLUSTER_MANAGER && clusterId) {
+      const cluster = await tx.cluster.findUnique({
+        where: { id: clusterId },
+      });
+      if (cluster && !cluster.clusterManagerId) {
+        await tx.cluster.update({
           where: { id: clusterId },
+          data: { clusterManagerId: newUser.id },
         });
-        if (cluster && !cluster.clusterManagerId) {
-          await tx.cluster.update({
-            where: { id: clusterId },
-            data: { clusterManagerId: newUser.id },
-          });
-        }
       }
+    }
 
-      // If Branch Manager and branch has no manager, assign them
-      if (!isHeadOffice && designation.roleLevel === RoleLevel.BRANCH_MANAGER && effectiveBranchId) {
-        const branch = await tx.branch.findUnique({
+    // If Branch Manager and branch has no manager, assign them
+    if (!isHeadOffice && effectiveRoleLevel === RoleLevel.BRANCH_MANAGER && effectiveBranchId) {
+      const branch = await tx.branch.findUnique({
+        where: { id: effectiveBranchId },
+      });
+      if (branch && !branch.branchManagerId) {
+        await tx.branch.update({
           where: { id: effectiveBranchId },
+          data: { branchManagerId: newUser.id },
         });
-        if (branch && !branch.branchManagerId) {
-          await tx.branch.update({
-            where: { id: effectiveBranchId },
-            data: { branchManagerId: newUser.id },
-          });
-        }
       }
+    }
 
-      // Safely persist extended onboarding details in system_settings if table exists
-      try {
-        const extendedProfile = {
-          dob: parsed.data.dob || null,
-          pob: parsed.data.pob || null,
-          gender: parsed.data.gender || null,
-          nationality: parsed.data.nationality || null,
-          governmentIdType: parsed.data.governmentIdType || null,
-          governmentIdNumber: parsed.data.governmentIdNumber || null,
-          profilePicUrl: parsed.data.profilePicUrl || null,
-          currentAddress: parsed.data.currentAddress || null,
-          permanentAddress: parsed.data.permanentAddress || null,
-          personalEmail: parsed.data.personalEmail,
-          personalPhone: parsed.data.personalPhone ? parsed.data.personalPhone.replace(/\D/g, "") : null,
-          corporateEmail: parsed.data.email || null,
-          officialPhone: parsed.data.phone ? parsed.data.phone.replace(/\D/g, "") : null,
-          emergencyContactName: parsed.data.emergencyContactName || null,
-          emergencyContactPhone: parsed.data.emergencyContactPhone || null,
-          emergencyRelationship: parsed.data.emergencyRelationship || null,
-          rfidCardNumber: null,
-          jobTitle: parsed.data.jobTitle || null,
-          reportingManager: parsed.data.reportingManager || null,
-          workLocation: parsed.data.workLocation || null,
-          basePay: parsed.data.basePay || null,
-          allowance: parsed.data.allowance || null,
-          bankName: parsed.data.bankName || null,
-          bankAccountNumber: parsed.data.bankAccountNumber || null,
-          bankIfsc: parsed.data.bankIfsc || null,
-          bankAccountHolder: parsed.data.bankAccountHolder || null,
-          bankBranch: parsed.data.bankBranch || null,
-          educationDegree: parsed.data.educationDegree || null,
-          educationInstitution: parsed.data.educationInstitution || null,
-          educationYear: parsed.data.educationYear || null,
-          educationGrade: parsed.data.educationGrade || null,
-          pastCompany: parsed.data.pastCompany || null,
-          pastDesignation: parsed.data.pastDesignation || null,
-          pastExperienceYears: parsed.data.pastExperienceYears || null,
-          docResumeName: parsed.data.docResumeName || null,
-          docGovtIdName: parsed.data.docGovtIdName || null,
-          docEducationName: parsed.data.docEducationName || null,
-          docExperienceName: parsed.data.docExperienceName || null,
-        };
+    // Safely persist extended onboarding details in system_settings if table exists
+    try {
+      const extendedProfile = {
+        dob: parsed.data.dob || null,
+        pob: parsed.data.pob || null,
+        gender: parsed.data.gender || null,
+        nationality: parsed.data.nationality || null,
+        governmentIdType: parsed.data.governmentIdType || null,
+        governmentIdNumber: parsed.data.governmentIdNumber || null,
+        profilePicUrl: parsed.data.profilePicUrl || null,
+        currentAddress: parsed.data.currentAddress || null,
+        permanentAddress: parsed.data.permanentAddress || null,
+        personalEmail: parsed.data.personalEmail,
+        personalPhone: parsed.data.personalPhone ? parsed.data.personalPhone.replace(/\D/g, "") : null,
+        corporateEmail: parsed.data.email || null,
+        officialPhone: parsed.data.phone ? parsed.data.phone.replace(/\D/g, "") : null,
+        emergencyContactName: parsed.data.emergencyContactName || null,
+        emergencyContactPhone: parsed.data.emergencyContactPhone || null,
+        emergencyRelationship: parsed.data.emergencyRelationship || null,
+        rfidCardNumber: null,
+        jobTitle: parsed.data.jobTitle || null,
+        reportingManager: parsed.data.reportingManager || null,
+        workLocation: parsed.data.workLocation || null,
+        basePay: parsed.data.basePay || null,
+        allowance: parsed.data.allowance || null,
+        bankName: parsed.data.bankName || null,
+        bankAccountNumber: parsed.data.bankAccountNumber || null,
+        bankIfsc: parsed.data.bankIfsc || null,
+        bankAccountHolder: parsed.data.bankAccountHolder || null,
+        bankBranch: parsed.data.bankBranch || null,
+        educationDegree: parsed.data.educationDegree || null,
+        educationInstitution: parsed.data.educationInstitution || null,
+        educationYear: parsed.data.educationYear || null,
+        educationGrade: parsed.data.educationGrade || null,
+        pastCompany: parsed.data.pastCompany || null,
+        pastDesignation: parsed.data.pastDesignation || null,
+        pastExperienceYears: parsed.data.pastExperienceYears || null,
+        docResumeName: parsed.data.docResumeName || null,
+        docGovtIdName: parsed.data.docGovtIdName || null,
+        docEducationName: parsed.data.docEducationName || null,
+        docExperienceName: parsed.data.docExperienceName || null,
+      };
 
-        await tx.systemSetting.upsert({
-          where: { key: `emp_profile_${newUser.id}` },
-          create: {
-            key: `emp_profile_${newUser.id}`,
-            category: "EMPLOYEE_PROFILE",
-            value: JSON.stringify(extendedProfile),
-          },
-          update: {
-            value: JSON.stringify(extendedProfile),
-          },
-        });
-      } catch {
-        // Fallback: core user creation proceeds without failure
-      }
+      await tx.systemSetting.upsert({
+        where: { key: `emp_profile_${newUser.id}` },
+        create: {
+          key: `emp_profile_${newUser.id}`,
+          category: "EMPLOYEE_PROFILE",
+          value: JSON.stringify(extendedProfile),
+        },
+        update: {
+          value: JSON.stringify(extendedProfile),
+        },
+      });
+    } catch {
+      // Fallback: core user creation proceeds without failure
+    }
 
-      return newUser;
-    });
+    return newUser;
+  });
 
-    revalidatePath("/admin/employees");
-    revalidatePath("/admin/branches");
-    revalidatePath("/admin/masters");
+  revalidatePath("/admin/employees");
+  revalidatePath("/admin/branches");
+  revalidatePath("/admin/masters");
 
-    return {
-      success: true,
-      data: user,
-    };
+  return {
+    success: true,
+    data: user,
+  }; 
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to create employee";
-    return { success: false, error: message };
-  }
+  const message = err instanceof Error ? err.message : "Failed to create employee";
+  return { success: false, error: message };
 }
+  }
 
 export async function updateEmployeeAction(
   formData: unknown
@@ -380,6 +408,7 @@ export async function updateEmployeeAction(
       email,
       phone,
       designationId,
+      roleLevel,
       departmentId,
       appRoleId,
       workLocation,
@@ -390,7 +419,8 @@ export async function updateEmployeeAction(
     } = parsed.data;
 
     const isHeadOffice = workLocation === "HEAD_OFFICE";
-    const effectiveBranchId = isHeadOffice ? null : branchId;
+    const isBranchPlacement = workLocation === "BRANCH";
+    const effectiveBranchId = isBranchPlacement ? branchId : null;
 
     const existingUser = await prisma.user.findUnique({
       where: { id },
@@ -407,12 +437,13 @@ export async function updateEmployeeAction(
 
     if (
       existingUser.isPrimarySuperAdmin ||
+      existingUser.roleLevel === RoleLevel.SUPER_ADMIN ||
       existingUser.designation.roleLevel === RoleLevel.SUPER_ADMIN
     ) {
       return {
         success: false,
         error:
-          "Super Admin accounts cannot be edited through employee management. Use the dedicated Super Admin Management workflow.",
+          "Super Admin accounts cannot be edited or downgraded through employee management. Use the dedicated Super Admin Management workflow.",
       };
     }
 
@@ -443,7 +474,10 @@ export async function updateEmployeeAction(
       };
     }
 
-    if (designation.roleLevel === RoleLevel.SUPER_ADMIN) {
+    if (
+      designation.roleLevel === RoleLevel.SUPER_ADMIN ||
+      (roleLevel as RoleLevel) === RoleLevel.SUPER_ADMIN
+    ) {
       return {
         success: false,
         error:
@@ -453,6 +487,8 @@ export async function updateEmployeeAction(
         },
       };
     }
+
+    const effectiveRoleLevel = roleLevel as RoleLevel;
 
     if (appRoleId) {
       const targetRole = await prisma.appRole.findUnique({
@@ -470,80 +506,172 @@ export async function updateEmployeeAction(
     }
 
     const isBranchRole =
-      designation.roleLevel === RoleLevel.BRANCH_MANAGER ||
-      designation.roleLevel === RoleLevel.BRANCH_STAFF;
+      effectiveRoleLevel === RoleLevel.BRANCH_MANAGER ||
+      effectiveRoleLevel === RoleLevel.MANAGER ||
+      effectiveRoleLevel === RoleLevel.STAFF ||
+      effectiveRoleLevel === RoleLevel.BRANCH_STAFF;
 
-    if (!isHeadOffice && isBranchRole && !effectiveBranchId && !departmentId) {
-      return {
-        success: false,
-        error: "Branch assignment is required",
-        fieldErrors: { branchId: "Branch is required" },
-      };
-    }
-
-    const updatedUser = await prisma.$transaction(async (tx) => {
-      // Safe transfer logic:
-      // If transferring branch membership, existing attendances & leaves remain intact because they are keyed on userId!
-      // If employee was managing an old branch and is transferred to another branch or HQ:
-      if (
-        existingUser.managedBranch &&
-        (isHeadOffice || (isBranchRole && effectiveBranchId !== existingUser.managedBranch.id))
-      ) {
-        await tx.branch.update({
-          where: { id: existingUser.managedBranch.id },
-          data: { branchManagerId: null },
+      if (workLocation === "ADMIN_OFFICE") {
+        if (!departmentId) {
+          return {
+            success: false,
+            error: "Corporate Department is required for Admin Office",
+            fieldErrors: { departmentId: "Corporate Department is required" },
+          };
+        }
+        const deptExists = await prisma.department.findUnique({
+          where: { id: departmentId },
+          select: { id: true },
         });
+        if (!deptExists) {
+          return {
+            success: false,
+            error: "Selected department does not exist",
+            fieldErrors: { departmentId: "Invalid department selected" },
+          };
+        }
+      } else if (isBranchPlacement) {
+        if (!effectiveBranchId) {
+          return {
+            success: false,
+            error: "Assigned Branch is required for Regional Branch",
+            fieldErrors: { branchId: "Assigned Branch is required" },
+          };
+        }
+        const branchExists = await prisma.branch.findUnique({
+          where: { id: effectiveBranchId },
+          select: { id: true, isHeadOffice: true },
+        });
+        if (!branchExists || branchExists.isHeadOffice) {
+          return {
+            success: false, 
+            error: "Selected branch is not an active regional branch",
+            fieldErrors: { branchId: "Please select an active/deployed branch" },
+          };
+        }
+        if (departmentId) {
+          const deptExists = await prisma.department.findUnique({
+            where: { id: departmentId },
+            select: { id: true },
+          });
+          if (!deptExists) {
+            return {
+              success: false,
+              error: "Selected department does not exist",
+              fieldErrors: { departmentId: "Invalid department selected" },
+            };
+          }
+        }
+      } else if (!isHeadOffice && isBranchRole && !effectiveBranchId && !departmentId) {
+        return {
+          success: false,
+          error: "Branch assignment is required",
+          fieldErrors: { branchId: "Branch is required" },
+        };
       }
 
-      // If user was managing a cluster and role changed away from CLUSTER_MANAGER:
-      if (
-        existingUser.managedCluster &&
-        designation.roleLevel !== RoleLevel.CLUSTER_MANAGER
-      ) {
-        await tx.cluster.update({
-          where: { id: existingUser.managedCluster.id },
-          data: { clusterManagerId: null },
-        });
-      }
-
-      // If user is cluster manager and cluster changed:
-      if (
-        designation.roleLevel === RoleLevel.CLUSTER_MANAGER &&
-        clusterId &&
-        existingUser.managedCluster &&
-        clusterId !== existingUser.managedCluster.id
-      ) {
-        await tx.cluster.update({
-          where: { id: existingUser.managedCluster.id },
-          data: { clusterManagerId: null },
-        });
-        // Check if new cluster has no manager
-        const targetCluster = await tx.cluster.findUnique({
-          where: { id: clusterId },
-        });
-        if (targetCluster && !targetCluster.clusterManagerId) {
-          await tx.cluster.update({
-            where: { id: clusterId },
-            data: { clusterManagerId: id },
+      const updatedUser = await prisma.$transaction(async (tx) => {
+        // Safe transfer logic:
+        // If transferring branch membership, existing attendances & leaves remain intact because they are keyed on userId!
+        // If employee was managing an old branch and is transferred to another branch, HQ, or non-BM role:
+        if (
+          existingUser.managedBranch &&
+          (!isBranchPlacement ||
+            effectiveRoleLevel !== RoleLevel.BRANCH_MANAGER ||
+            (isBranchRole && effectiveBranchId !== existingUser.managedBranch.id))
+        ) {
+          await tx.branch.update({
+            where: { id: existingUser.managedBranch.id },
+            data: { branchManagerId: null },
           });
         }
-      }
 
-      const updated = await tx.user.update({
-        where: { id },
-        data: {
-          name,
-          email,
-          phone,
-          designationId,
-          departmentId: departmentId || null,
-          appRoleId: appRoleId || null,
-          branchId: effectiveBranchId || null,
-          productId:
-            !isHeadOffice && designation.roleLevel === RoleLevel.BRANCH_STAFF ? productId : null,
+        // If user was managing a cluster and role changed away from CLUSTER_MANAGER:
+        if (
+          existingUser.managedCluster &&
+          effectiveRoleLevel !== RoleLevel.CLUSTER_MANAGER
+        ) {
+          await tx.cluster.update({
+            where: { id: existingUser.managedCluster.id },
+            data: { clusterManagerId: null },
+          });
+        }
+
+        // If user is cluster manager and cluster changed:
+        if (
+          effectiveRoleLevel === RoleLevel.CLUSTER_MANAGER &&
+          clusterId &&
+          existingUser.managedCluster &&
+          clusterId !== existingUser.managedCluster.id
+        ) {
+          await tx.cluster.update({
+            where: { id: existingUser.managedCluster.id },
+            data: { clusterManagerId: null },
+          });
+          // Check if new cluster has no manager
+          const targetCluster = await tx.cluster.findUnique({
+            where: { id: clusterId },
+          });
+          if (targetCluster && !targetCluster.clusterManagerId) {
+            await tx.cluster.update({
+              where: { id: clusterId },
+              data: { clusterManagerId: id },
+            });
+          }
+        }
+
+        const updated = await tx.user.update({
+          where: { id },
+          data: {
+            name,
+            email,
+            phone,
+            designationId,
+            roleLevel: effectiveRoleLevel,
+            departmentId: departmentId || null,
+            appRoleId: appRoleId || null,
+            branchId: effectiveBranchId || null,
+            productId:
+            isBranchPlacement &&
+            productId &&
+            (effectiveRoleLevel === RoleLevel.STAFF ||
+              effectiveRoleLevel === RoleLevel.BRANCH_STAFF ||
+              effectiveRoleLevel === RoleLevel.MANAGER)
+              ? productId
+              : null,
           status,
         },
-      });
+  });
+
+      try {
+        const existingProfileSetting = await tx.systemSetting.findUnique({
+          where: { key: `emp_profile_${id}` },
+          select: { value: true },
+        });
+        let profileObj: Record<string, unknown> = {};
+        if (existingProfileSetting?.value) {
+          try {
+            profileObj = JSON.parse(existingProfileSetting.value) as Record<string, unknown>;
+          } catch {
+            profileObj = {};
+          }
+        }
+        profileObj.workLocation = workLocation;
+
+        await tx.systemSetting.upsert({
+          where: { key: `emp_profile_${id}` },
+          create: {
+            key: `emp_profile_${id}`,
+            category: "EMPLOYEE_PROFILE",
+            value: JSON.stringify(profileObj),
+          },
+          update: {
+            value: JSON.stringify(profileObj),
+          },
+        });
+      } catch {
+        // Non-fatal fallback
+      }
 
       return updated;
     });
@@ -587,7 +715,10 @@ export async function toggleEmployeeStatusAction(
       };
     }
 
-    if (user.designation?.roleLevel === RoleLevel.SUPER_ADMIN) {
+    if (
+      user.roleLevel === RoleLevel.SUPER_ADMIN ||
+      user.designation?.roleLevel === RoleLevel.SUPER_ADMIN
+    ) {
       return {
         success: false,
         error: "Security Policy Violation: Super Admin accounts must be managed through Settings → Super Admin Management.",
@@ -741,7 +872,11 @@ export async function importEmployeesAction(
             ...(row.employeeId && row.employeeId.trim() ? [{ employeeId: row.employeeId.trim().toUpperCase() }] : []),
           ],
         },
+        include: { designation: { select: { roleLevel: true } } },
       });
+
+      const parsedImportRole = parseAssignableRoleLevelInput(row.roleLevel);
+      const resolvedImportRoleLevel = parsedImportRole || getEffectiveRoleLevel({ designation: matchedDesignation });
 
       let targetUserId: string;
       const customPasswordHash =
@@ -750,6 +885,15 @@ export async function importEmployeesAction(
           : null;
 
       if (existingUser) {
+        if (
+          existingUser.isPrimarySuperAdmin ||
+          existingUser.roleLevel === RoleLevel.SUPER_ADMIN ||
+          existingUser.designation.roleLevel === RoleLevel.SUPER_ADMIN
+        ) {
+          errors.push(`Row ${rowNum}: Protected Super Admin account "${existingUser.employeeId}" was skipped.`);
+          skipped++;
+          continue;
+        }
         // Update basic record
         const updatedUser = await prisma.user.update({
           where: { id: existingUser.id },
@@ -758,6 +902,7 @@ export async function importEmployeesAction(
             phone: cleanPhone || existingUser.phone,
             ...(customPasswordHash ? { passwordHash: customPasswordHash } : {}),
             designationId: matchedDesignation.id,
+            roleLevel: parsedImportRole || existingUser.roleLevel || resolvedImportRoleLevel,
             departmentId: matchedDepartmentId,
             branchId: matchedBranchId || existingUser.branchId,
             productId: matchedProductId || existingUser.productId,
@@ -776,6 +921,7 @@ export async function importEmployeesAction(
             phone: cleanPhone,
             passwordHash: customPasswordHash || defaultPasswordHash,
             designationId: matchedDesignation.id,
+            roleLevel: resolvedImportRoleLevel,
             departmentId: matchedDepartmentId,
             branchId: matchedBranchId,
             productId: matchedProductId,

@@ -46,7 +46,11 @@ async function getAuthorizedSession() {
             name: user.name,
             email: user.email,
             employeeId: user.employeeId,
-            roleLevel: user.designation.roleLevel,
+            roleLevel:
+              user.designation.roleLevel === RoleLevel.SUPER_ADMIN ||
+                user.roleLevel === RoleLevel.SUPER_ADMIN
+                ? RoleLevel.SUPER_ADMIN
+                : (user.roleLevel ?? user.designation.roleLevel),
             designationTitle: user.designation.title,
             appRoleName: user.appRole?.name || null,
             branchId: user.branchId,
@@ -1893,11 +1897,11 @@ export async function generateITAssetReportAction(
             returnedAt: null,
             ...(start || end
               ? {
-                  allocatedAt: {
-                    ...(start ? { gte: start } : {}),
-                    ...(end ? { lte: end } : {}),
-                  },
-                }
+                allocatedAt: {
+                  ...(start ? { gte: start } : {}),
+                  ...(end ? { lte: end } : {}),
+                },
+              }
               : {}),
           },
           include: {
@@ -1989,11 +1993,11 @@ export async function generateITAssetReportAction(
           where: {
             ...(start || end
               ? {
-                  receiptDate: {
-                    ...(start ? { gte: start } : {}),
-                    ...(end ? { lte: end } : {}),
-                  },
-                }
+                receiptDate: {
+                  ...(start ? { gte: start } : {}),
+                  ...(end ? { lte: end } : {}),
+                },
+              }
               : {}),
           },
           include: {
@@ -2025,11 +2029,11 @@ export async function generateITAssetReportAction(
             type: "ISSUE_TO_EMPLOYEE",
             ...(start || end
               ? {
-                  createdAt: {
-                    ...(start ? { gte: start } : {}),
-                    ...(end ? { lte: end } : {}),
-                  },
-                }
+                createdAt: {
+                  ...(start ? { gte: start } : {}),
+                  ...(end ? { lte: end } : {}),
+                },
+              }
               : {}),
           },
           include: {
@@ -2059,11 +2063,11 @@ export async function generateITAssetReportAction(
             type: "RETURN_FROM_EMPLOYEE",
             ...(start || end
               ? {
-                  createdAt: {
-                    ...(start ? { gte: start } : {}),
-                    ...(end ? { lte: end } : {}),
-                  },
-                }
+                createdAt: {
+                  ...(start ? { gte: start } : {}),
+                  ...(end ? { lte: end } : {}),
+                },
+              }
               : {}),
           },
           include: {
@@ -2093,11 +2097,11 @@ export async function generateITAssetReportAction(
             type: { in: ["MANUAL_ADJUSTMENT", "DAMAGED_WRITE_OFF"] },
             ...(start || end
               ? {
-                  createdAt: {
-                    ...(start ? { gte: start } : {}),
-                    ...(end ? { lte: end } : {}),
-                  },
-                }
+                createdAt: {
+                  ...(start ? { gte: start } : {}),
+                  ...(end ? { lte: end } : {}),
+                },
+              }
               : {}),
           },
           include: {
@@ -2198,11 +2202,11 @@ export async function generateITAssetReportAction(
           where: {
             ...(start || end
               ? {
-                  reportedDate: {
-                    ...(start ? { gte: start } : {}),
-                    ...(end ? { lte: end } : {}),
-                  },
-                }
+                reportedDate: {
+                  ...(start ? { gte: start } : {}),
+                  ...(end ? { lte: end } : {}),
+                },
+              }
               : {}),
           },
           include: {
@@ -2316,11 +2320,11 @@ export async function generateITAssetReportAction(
           where: {
             ...(start || end
               ? {
-                  createdAt: {
-                    ...(start ? { gte: start } : {}),
-                    ...(end ? { lte: end } : {}),
-                  },
-                }
+                createdAt: {
+                  ...(start ? { gte: start } : {}),
+                  ...(end ? { lte: end } : {}),
+                },
+              }
               : {}),
           },
           include: {

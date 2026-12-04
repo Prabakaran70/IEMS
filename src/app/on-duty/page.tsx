@@ -113,27 +113,32 @@ export default async function OnDutyPage() {
     (session.user.appRole?.name || "").toLowerCase().includes("hr manager") ||
     session.user.appRole?.canApproveOnDuty === true;
 
-  const isSuperAdmin = user.designation.roleLevel === RoleLevel.SUPER_ADMIN;
+  const effectiveRoleLevel =
+    user.designation.roleLevel === RoleLevel.SUPER_ADMIN ||
+      user.roleLevel === RoleLevel.SUPER_ADMIN
+      ? RoleLevel.SUPER_ADMIN
+      : (user.roleLevel ?? user.designation.roleLevel);
+  const isSuperAdmin = effectiveRoleLevel === RoleLevel.SUPER_ADMIN;
 
   const pendingApprovalsCount = isSuperAdmin || isHR
     ? await prisma.onDutyRequest.count({
-        where: { status: OnDutyStatus.PENDING },
-      })
+      where: { status: OnDutyStatus.PENDING },
+    })
     : await prisma.onDutyRequest.count({
-        where: {
-          OR: [
-            ...(user.branchId ? [{ branchId: user.branchId, status: OnDutyStatus.PENDING }] : []),
-            { currentApproverId: user.id, status: OnDutyStatus.PENDING },
-          ],
-        },
-      });
+      where: {
+        OR: [
+          ...(user.branchId ? [{ branchId: user.branchId, status: OnDutyStatus.PENDING }] : []),
+          { currentApproverId: user.id, status: OnDutyStatus.PENDING },
+        ],
+      },
+    });
 
   const branchData = user.branch
     ? {
-        id: user.branch.id,
-        name: user.branch.name,
-        code: user.branch.code,
-      }
+      id: user.branch.id,
+      name: user.branch.name,
+      code: user.branch.code,
+    }
     : null;
 
   return (
@@ -143,7 +148,7 @@ export default async function OnDutyPage() {
           id: user.id,
           name: user.name,
           employeeId: user.employeeId,
-          roleLevel: user.designation.roleLevel,
+          roleLevel: effectiveRoleLevel,
           branchId: user.branchId,
         }}
         branch={branchData}

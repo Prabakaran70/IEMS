@@ -18,12 +18,13 @@ export async function requireSuperAdminSession() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { status: true, designation: { select: { roleLevel: true } } },
+    select: { status: true, roleLevel: true, designation: { select: { roleLevel: true } } },
   });
   if (
     !user ||
     user.status === "INACTIVE" ||
-    user.designation.roleLevel !== RoleLevel.SUPER_ADMIN
+    (user.roleLevel !== RoleLevel.SUPER_ADMIN &&
+      user.designation.roleLevel !== RoleLevel.SUPER_ADMIN)
   ) {
     throw new Error("Unauthorized: Super Admin permissions required");
   }
@@ -35,6 +36,7 @@ export async function hasLeavePoliciesPermission(userId: string): Promise<boolea
     where: { id: userId },
     select: {
       status: true,
+      roleLevel: true,
       designation: { select: { roleLevel: true } },
       appRole: { select: { canManageLeavePolicies: true } },
     },
@@ -42,9 +44,10 @@ export async function hasLeavePoliciesPermission(userId: string): Promise<boolea
 
   return Boolean(
     user &&
-      user.status !== "INACTIVE" &&
-      (user.designation.roleLevel === RoleLevel.SUPER_ADMIN ||
-        user.appRole?.canManageLeavePolicies)
+    user.status !== "INACTIVE" &&
+    (user.roleLevel === RoleLevel.SUPER_ADMIN ||
+      user.designation.roleLevel === RoleLevel.SUPER_ADMIN ||
+      user.appRole?.canManageLeavePolicies)
   );
 }
 
@@ -131,6 +134,7 @@ export async function requireHRManagementSession(requiredPermission?: HRActionPe
     where: { id: session.user.id },
     select: {
       status: true,
+      roleLevel: true,
       department: { select: { name: true, code: true } },
       designation: { select: { title: true, roleLevel: true } },
       appRole: true,
@@ -140,7 +144,10 @@ export async function requireHRManagementSession(requiredPermission?: HRActionPe
     throw new Error("Unauthorized: Active user account required");
   }
 
-  if (user.designation?.roleLevel === RoleLevel.SUPER_ADMIN) {
+  if (
+    user.roleLevel === RoleLevel.SUPER_ADMIN ||
+    user.designation?.roleLevel === RoleLevel.SUPER_ADMIN
+  ) {
     return session.user;
   }
 
@@ -167,6 +174,67 @@ export async function requireHRManagementSession(requiredPermission?: HRActionPe
         `Unauthorized: Your assigned role does not grant permission to perform this action (${requiredPermission}).`
       );
     }
+  }
+
+  return session.user;
+}
+
+/**
+ * Authorizes Super Admin or active HR users who have at least one branch
+ * management permission (canCreateBranches or canEditBranches).
+ */
+export async function requireBranchManagementSession() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    throw new Error("Unauthorized: Authentication required");
+  }
+
+  if (session.user.roleLevel === RoleLevel.SUPER_ADMIN) {
+    return session.user;
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      status: true,
+      roleLevel: true,
+      department: { select: { name: true, code: true } },
+      designation: { select: { title: true, roleLevel: true } },
+      appRole: true,
+    },
+  });
+  if (!user || user.status === "INACTIVE") {
+    throw new Error("Unauthorized: Active user account required");
+  }
+
+  if (
+    user.roleLevel === RoleLevel.SUPER_ADMIN ||
+    user.designation?.roleLevel === RoleLevel.SUPER_ADMIN
+  ) {
+    return session.user;
+  }
+
+  const dept = (user?.department?.name || "").toLowerCase();
+  const title = (user?.designation?.title || "").toLowerCase();
+  const roleName = (user?.appRole?.name || "").toLowerCase();
+
+  const isHR =
+    dept.includes("hr") ||
+    dept.includes("human resources") ||
+    title.includes("hr") ||
+    title.includes("human resources") ||
+    roleName.includes("hr");
+
+  if (!isHR) {
+    throw new Error(
+      "Unauthorized: Only authorized HR or Super Admin users can manage branches."
+    );
+  }
+
+  if (!user.appRole?.canCreateBranches && !user.appRole?.canEditBranches) {
+    throw new Error(
+      "Unauthorized: Branch creation or editing permission required."
+    );
   }
 
   return session.user;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { UserStatus } from "@prisma/client";
+import { RoleLevel, UserStatus } from "@prisma/client";
 
 export interface ImportEmployeeInput {
   // Identity & Core
@@ -100,7 +100,11 @@ export const createEmployeeSchema = z.object({
     .nullable()
     .transform((val) => (val && val.trim() !== "" ? val.trim() : "Password123!")),
   designationId: z.string().min(1, "Designation is required"),
-  workLocation: z.enum(["HEAD_OFFICE", "BRANCH"]).optional().default("HEAD_OFFICE"),
+  roleLevel: z.enum([RoleLevel.STAFF, RoleLevel.MANAGER, RoleLevel.BRANCH_MANAGER], {
+    required_error: "Role is required",
+    invalid_type_error: "Please select a valid Role (Staff, Manager, or Branch Manager)",
+  }),
+  workLocation: z.enum(["HEAD_OFFICE", "ADMIN_OFFICE", "BRANCH"]).optional().default("HEAD_OFFICE"),
   departmentId: z
     .string({ required_error: "Corporate Department is required" })
     .min(1, "Corporate Department is required")
@@ -285,49 +289,55 @@ export const createEmployeeSchema = z.object({
     });
   }
 
-  // Branch validation if Regional Branch
-  if (data.workLocation === "BRANCH" && (!data.branchId || data.branchId.trim().length === 0)) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Branch assignment is required for branch personnel",
-      path: ["branchId"],
-    });
-  }
+    // Branch validation if Regional Branch or Admin Office
+    if (
+      (data.workLocation === "BRANCH" || data.workLocation === "ADMIN_OFFICE") &&
+      (!data.branchId || data.branchId.trim().length === 0)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          data.workLocation === "ADMIN_OFFICE"
+            ? "Assigned Branch is required for Admin Office"
+            : "Branch assignment is required for branch personnel",
+        path: ["branchId"],
+      });
+    }
 
-  // All 5 stages completion checks
-  if (!data.basePay || data.basePay.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Base pay is required",
-      path: ["basePay"],
-    });
-  }
-  if (!data.bankAccountNumber || data.bankAccountNumber.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Bank account number is required",
-      path: ["bankAccountNumber"],
-    });
-  }
-  if (!data.bankIfsc || data.bankIfsc.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Bank IFSC code is required",
-      path: ["bankIfsc"],
-    });
-  }
-  if (!data.educationDegree || data.educationDegree.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Highest qualification / degree is required",
-      path: ["educationDegree"],
-    });
-  }
-  if (!data.educationInstitution || data.educationInstitution.trim().length === 0) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Institution / University is required",
-      path: ["educationInstitution"],
-    });
-  }
-});
+    // All 5 stages completion checks
+    if (!data.basePay || data.basePay.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Base pay is required",
+        path: ["basePay"],
+      });
+    }
+    if (!data.bankAccountNumber || data.bankAccountNumber.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Bank account number is required",
+        path: ["bankAccountNumber"],
+      });
+    }
+    if (!data.bankIfsc || data.bankIfsc.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Bank IFSC code is required",
+        path: ["bankIfsc"],
+      });
+    }
+    if (!data.educationDegree || data.educationDegree.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Highest qualification / degree is required",
+        path: ["educationDegree"],
+      });
+    }
+    if (!data.educationInstitution || data.educationInstitution.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Institution / University is required",
+        path: ["educationInstitution"],
+      });
+    }
+  });

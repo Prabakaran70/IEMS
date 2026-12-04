@@ -144,6 +144,7 @@ export async function createSecondarySuperAdminAction(
             phone,
             passwordHash,
             designationId: designation.id,
+            roleLevel: RoleLevel.SUPER_ADMIN,
             appRoleId: appRole.id,
             branchId: headOffice?.id ?? null,
             status: UserStatus.ACTIVE,
