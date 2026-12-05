@@ -3,7 +3,23 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { AttendanceStatus, AttendanceType, LeaveStatus, RoleLevel, UserStatus } from "@prisma/client";
+import {
+  AttendanceStatus,
+  AttendanceType,
+  LeaveStatus,
+  RoleLevel,
+  UserStatus,
+} from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+import {
+  COMPANY_TIME_ZONE,
+  getTodayDateBounds,
+} from "@/lib/leave-approval-utils";
+import {
+  canExportPayrollReports,
+  canViewPayrollReports,
+  getPayrollReportUserScope,
+} from "@/lib/report-access";
 
 export type DatePreset = "Today" | "Yesterday" | "This Week" | "This Month" | "Last Month" | "Custom";
 
@@ -15,6 +31,7 @@ export interface ReportFilterInput {
   employeeName?: string;
   employeeId?: string;
   status?: string; // "ALL" | "PRESENT" | "ABSENT" | "ON_LEAVE" | "HALF_DAY" | "LATE" | "ON_DUTY"
+  searchTerm?: string;
   clusterId?: string;
   branchId?: string;
   productId?: string;
@@ -66,63 +83,66 @@ function escapeCsvField(val: string | number | null | undefined): string {
  * Calculates start and end timestamps based on date preset or custom range
  */
 export async function calculateDateRange(filters: ReportFilterInput): Promise<{
-  startDateTime: Date;
-  endDateTime: Date;
   startUtc: Date;
   endUtc: Date;
 }> {
   const now = new Date();
-  const todayY = now.getFullYear();
-  const todayM = now.getMonth();
-  const todayD = now.getDate();
+  const today = getTodayDateBounds(now).todayDateStr;
 
-  let startDateTime: Date;
-  let endDateTime: Date;
+  const toUtcDate = (date: string, endOfDay = false) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      throw new Error("Invalid report date");
+    }
+    const parsed = new Date(`${date}T00:00:00.000Z`);
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+      throw new Error("Invalid report date");
+    }
+    if (endOfDay) parsed.setUTCHours(23, 59, 59, 999);
+    return parsed;
+  };
+  const shiftDate = (date: string, days: number) => {
+    const shifted = toUtcDate(date);
+    shifted.setUTCDate(shifted.getUTCDate() + days);
+    return shifted.toISOString().slice(0, 10);
+  };
 
   const preset = filters.datePreset || "This Month";
+  let startDate: string;
+  let endDate: string;
 
   if (preset === "Today") {
-    startDateTime = new Date(todayY, todayM, todayD, 0, 0, 0, 0);
-    endDateTime = new Date(todayY, todayM, todayD, 23, 59, 59, 999);
+    startDate = today;
+    endDate = today;
   } else if (preset === "Yesterday") {
-    const yest = new Date(now);
-    yest.setDate(yest.getDate() - 1);
-    const yy = yest.getFullYear();
-    const ym = yest.getMonth();
-    const yd = yest.getDate();
-    startDateTime = new Date(yy, ym, yd, 0, 0, 0, 0);
-    endDateTime = new Date(yy, ym, yd, 23, 59, 59, 999);
+    startDate = shiftDate(today, -1);
+    endDate = startDate;
   } else if (preset === "This Week") {
-    const d = new Date(now);
-    const diff = d.getDay() === 0 ? -6 : 1 - d.getDay();
-    const mon = new Date(d);
-    mon.setDate(d.getDate() + diff);
-    startDateTime = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate(), 0, 0, 0, 0);
-    const sun = new Date(mon);
-    sun.setDate(mon.getDate() + 6);
-    endDateTime = new Date(sun.getFullYear(), sun.getMonth(), sun.getDate(), 23, 59, 59, 999);
+    const weekday = toUtcDate(today).getUTCDay();
+    const daysFromMonday = weekday === 0 ? -6 : 1 - weekday;
+    startDate = shiftDate(today, daysFromMonday);
+    endDate = shiftDate(startDate, 6);
   } else if (preset === "Last Month") {
-    const prevM = todayM === 0 ? 11 : todayM - 1;
-    const prevY = todayM === 0 ? todayY - 1 : todayY;
-    startDateTime = new Date(prevY, prevM, 1, 0, 0, 0, 0);
-    const prevLastDay = new Date(prevY, prevM + 1, 0).getDate();
-    endDateTime = new Date(prevY, prevM, prevLastDay, 23, 59, 59, 999);
-  } else if (preset === "Custom" && filters.startDate && filters.endDate) {
-    const [sy, sm, sd] = filters.startDate.split("-").map(Number);
-    const [ey, em, ed] = filters.endDate.split("-").map(Number);
-    startDateTime = new Date(sy, sm - 1, sd, 0, 0, 0, 0);
-    endDateTime = new Date(ey, em - 1, ed, 23, 59, 59, 999);
+    const currentMonthStart = `${today.slice(0, 7)}-01`;
+    endDate = shiftDate(currentMonthStart, -1);
+    startDate = `${endDate.slice(0, 7)}-01`;
+  } else if (preset === "Custom") {
+    if (!filters.startDate || !filters.endDate) {
+      throw new Error("Both custom report dates are required");
+    }
+    startDate = filters.startDate;
+    endDate = filters.endDate;
+    if (startDate > endDate) throw new Error("Start Date cannot be after End Date");
   } else {
-    // Default "This Month"
-    startDateTime = new Date(todayY, todayM, 1, 0, 0, 0, 0);
-    const lastDay = new Date(todayY, todayM + 1, 0).getDate();
-    endDateTime = new Date(todayY, todayM, lastDay, 23, 59, 59, 999);
+    startDate = `${today.slice(0, 7)}-01`;
+    const firstOfNextMonth = toUtcDate(startDate);
+    firstOfNextMonth.setUTCMonth(firstOfNextMonth.getUTCMonth() + 1);
+    endDate = shiftDate(firstOfNextMonth.toISOString().slice(0, 10), -1);
   }
 
-  const startUtc = new Date(Date.UTC(startDateTime.getFullYear(), startDateTime.getMonth(), startDateTime.getDate()));
-  const endUtc = new Date(Date.UTC(endDateTime.getFullYear(), endDateTime.getMonth(), endDateTime.getDate(), 23, 59, 59, 999));
+  const startUtc = toUtcDate(startDate);
+  const endUtc = toUtcDate(endDate, true);
 
-  return { startDateTime, endDateTime, startUtc, endUtc };
+  return { startUtc, endUtc };
 }
 
 /**
@@ -137,19 +157,17 @@ export async function getPayrollReportData(
   error?: string;
 }> {
   try {
-    let session: any = null;
-    try {
-      session = await getServerSession(authOptions);
-    } catch {
-      // Outside request scope fallback
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id || !canViewPayrollReports(session.user)) {
+      return { success: false, error: "Unauthorized to view attendance reports" };
     }
 
-    const roleLevel = session?.user?.roleLevel || RoleLevel.SUPER_ADMIN;
+    const roleLevel = session.user.roleLevel;
 
-    const { startUtc, endUtc, startDateTime, endDateTime } = await calculateDateRange(filters);
+    const { startUtc, endUtc } = await calculateDateRange(filters);
 
     // Build user filter conditions
-    const userWhere: any = {};
+    const userWhere = getPayrollReportUserScope(session.user);
 
     if (filters.departmentId && filters.departmentId !== "ALL") {
       userWhere.departmentId = filters.departmentId;
@@ -178,22 +196,19 @@ export async function getPayrollReportData(
     }
 
     if (filters.clusterId && filters.clusterId !== "ALL" && roleLevel === RoleLevel.SUPER_ADMIN) {
-      userWhere.branch = { ...(userWhere.branch || {}), clusterId: filters.clusterId };
-    }
-
-    if (roleLevel === RoleLevel.CLUSTER_MANAGER && session?.user?.clusterId) {
-      userWhere.branch = { ...(userWhere.branch || {}), clusterId: session.user.clusterId };
-    } else if (roleLevel === RoleLevel.BRANCH_MANAGER && session?.user?.branchId) {
-      userWhere.branchId = session.user.branchId;
+      userWhere.branch = { is: { clusterId: filters.clusterId } };
     }
 
     // Determine query scoping for status
     const normalizedStatus = (filters.status || "ALL").toUpperCase();
     const shouldFetchAttendances = normalizedStatus !== "ON_LEAVE";
-    const shouldFetchLeaves = normalizedStatus === "ALL" || normalizedStatus === "ON_LEAVE";
+    const shouldFetchLeaves =
+      normalizedStatus === "ALL" ||
+      normalizedStatus === "ON_LEAVE" ||
+      normalizedStatus === "ABSENT";
 
     // Attendance where clause
-    const attendanceWhere: any = {
+    const attendanceWhere: Prisma.AttendanceWhereInput = {
       date: {
         gte: startUtc,
         lte: endUtc,
@@ -201,10 +216,10 @@ export async function getPayrollReportData(
     };
 
     if (Object.keys(userWhere).length > 0) {
-      attendanceWhere.user = userWhere;
+      attendanceWhere.user = { is: userWhere };
     }
 
-    if (normalizedStatus !== "ALL" && shouldFetchAttendances) {
+    if (normalizedStatus !== "ALL" && normalizedStatus !== "ABSENT" && shouldFetchAttendances) {
       if (normalizedStatus === "PRESENT") {
         attendanceWhere.status = AttendanceStatus.PRESENT;
       } else if (normalizedStatus === "LATE") {
@@ -289,6 +304,7 @@ export async function getPayrollReportData(
     const formatTime = (d: Date | null) =>
       d
         ? new Date(d).toLocaleTimeString("en-US", {
+          timeZone: COMPANY_TIME_ZONE,
             hour: "2-digit",
             minute: "2-digit",
             second: "2-digit",
@@ -296,10 +312,11 @@ export async function getPayrollReportData(
           })
         : "N/A";
 
-    const allRows: PayrollReportRow[] = [];
+    let allRows: PayrollReportRow[] = [];
 
     // 1. Process Attendance Records
     for (const att of attendances) {
+      if (normalizedStatus === "ABSENT" && att.status !== AttendanceStatus.ABSENT) continue;
       let hoursWorked = "0.00 hrs";
       if (att.punchInTime && att.punchOutTime) {
         const diffMs = att.punchOutTime.getTime() - att.punchInTime.getTime();
@@ -332,7 +349,7 @@ export async function getPayrollReportData(
     }
 
     // 2. Process Approved Leaves (if applicable)
-    if (shouldFetchLeaves) {
+    if (shouldFetchLeaves && normalizedStatus !== "ABSENT") {
       for (const leave of leaves) {
         const startDay = new Date(Math.max(leave.startDate.getTime(), startUtc.getTime()));
         const endDay = new Date(Math.min(leave.endDate.getTime(), endUtc.getTime()));
@@ -373,26 +390,48 @@ export async function getPayrollReportData(
     }
 
     // 3. Process Absent Records for past days if filtered by ABSENT or ALL
-    if (normalizedStatus === "ABSENT") {
-      const now = new Date();
-      const nowUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    if (normalizedStatus === "ABSENT" || normalizedStatus === "ALL") {
+      const todayDate = getTodayDateBounds().todayDateStr;
+      const nowUtc = new Date(`${todayDate}T00:00:00.000Z`);
       const capEndUtc = endUtc < nowUtc ? endUtc : nowUtc;
+      const attendanceKeys = new Set(
+        attendances.map(
+          (attendance) =>
+            `${attendance.userId}:${attendance.date.toISOString().slice(0, 10)}`
+        )
+      );
+      const leaveKeys = new Set<string>();
+      for (const leave of leaves) {
+        const leaveStartKey = new Date(
+          Math.max(leave.startDate.getTime(), startUtc.getTime())
+        )
+          .toISOString()
+          .slice(0, 10);
+        const leaveEndKey = new Date(
+          Math.min(leave.endDate.getTime(), capEndUtc.getTime())
+        )
+          .toISOString()
+          .slice(0, 10);
+        const leaveDate = new Date(`${leaveStartKey}T00:00:00.000Z`);
+        const leaveEndDate = new Date(`${leaveEndKey}T00:00:00.000Z`);
+        while (leaveDate <= leaveEndDate) {
+          leaveKeys.add(
+            `${leave.userId}:${leaveDate.toISOString().slice(0, 10)}`
+          );
+          leaveDate.setUTCDate(leaveDate.getUTCDate() + 1);
+        }
+      }
 
       const iter = new Date(startUtc);
       while (iter <= capEndUtc) {
         // Skip Sundays as standard weekly off
         if (iter.getUTCDay() !== 0) {
-          const curStr = iter.toISOString().split("T")[0];
+          const curStr = iter.toISOString().slice(0, 10);
 
           for (const u of activeUsers) {
-            const hasAtt = attendances.some(
-              (a) => a.userId === u.id && a.date.toISOString().split("T")[0] === curStr
-            );
-            const hasLeave = leaves.some((l) => {
-              const lStart = l.startDate.toISOString().split("T")[0];
-              const lEnd = l.endDate.toISOString().split("T")[0];
-              return l.userId === u.id && curStr >= lStart && curStr <= lEnd;
-            });
+            const key = `${u.id}:${curStr}`;
+            const hasAtt = attendanceKeys.has(key);
+            const hasLeave = leaveKeys.has(key);
 
             if (!hasAtt && !hasLeave) {
               allRows.push({
@@ -420,6 +459,21 @@ export async function getPayrollReportData(
       }
     }
 
+    const searchTerm = filters.searchTerm?.trim().toLowerCase();
+    if (searchTerm) {
+      allRows = allRows.filter((row) =>
+        [
+          row.employeeName,
+          row.employeeId,
+          row.department,
+          row.designation,
+          row.date,
+          row.status,
+          row.branch,
+        ].some((value) => value.toLowerCase().includes(searchTerm))
+      );
+    }
+
     // Sort combined rows by date descending, then employee name ascending
     allRows.sort((a, b) => {
       const cmp = b.date.localeCompare(a.date);
@@ -443,9 +497,12 @@ export async function getPayrollReportData(
     };
 
     return { success: true, rows: allRows, summary };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to query attendance report data:", error);
-    return { success: false, error: error?.message || "Failed to generate attendance report" };
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to generate attendance report",
+    };
   }
 }
 
@@ -456,6 +513,11 @@ export async function exportPayrollCsvAction(
   filters: ReportFilterInput
 ): Promise<PayrollExportResponse> {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id || !canExportPayrollReports(session.user)) {
+      return { success: false, error: "Unauthorized to export attendance reports" };
+    }
+
     const reportRes = await getPayrollReportData(filters);
     if (!reportRes.success || !reportRes.rows) {
       return { success: false, error: reportRes.error || "Failed to retrieve attendance data" };
@@ -509,8 +571,11 @@ export async function exportPayrollCsvAction(
       filename,
       recordCount: reportRes.rows.length,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Export attendance CSV failed:", err);
-    return { success: false, error: err?.message || "Failed to export CSV" };
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to export CSV",
+    };
   }
 }

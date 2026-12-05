@@ -13,6 +13,7 @@ import {
   canAccessStockInventory,
   canAccessAssetReports,
 } from "@/lib/rbac";
+import { canViewPayrollReports } from "@/lib/report-access";
 import { RoleLevel } from "@prisma/client";
 import {
   LayoutDashboard,
@@ -363,10 +364,7 @@ export function AppShell({ user, children }: AppShellProps) {
             RoleLevel.BRANCH_STAFF,
             RoleLevel.BRANCH_MANAGER,
           ],
-          permissionCheck: (u) =>
-            u.roleLevel === RoleLevel.SUPER_ADMIN ||
-            u.roleLevel === RoleLevel.CLUSTER_MANAGER ||
-            (u.appRole ? Boolean(u.appRole.canViewReports) : isHRTeam(u)),
+          permissionCheck: (u) => canViewPayrollReports(u),
         },
         {
           name: "Leave Policies & Quotas",

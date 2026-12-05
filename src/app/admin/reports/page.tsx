@@ -2,10 +2,15 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { RoleLevel, UserStatus } from "@prisma/client";
+import { UserStatus } from "@prisma/client";
 import { AppShell } from "@/components/layout/app-shell";
 import { ReportsClient } from "@/app/admin/reports/reports-client";
 import { getPayrollReportData } from "@/actions/reports";
+import {
+  canExportPayrollReports,
+  canViewPayrollReports,
+  getPayrollReportUserScope,
+} from "@/lib/report-access";
 
 export const metadata = {
   title: "Attendance & Payroll Reports | RupeeApex HRMS",
@@ -18,77 +23,50 @@ export default async function AdminReportsPage() {
     redirect("/login");
   }
 
-  // Only Super Admins and Cluster Managers can access master reports
-  const { roleLevel } = session.user;
-  if (roleLevel !== RoleLevel.SUPER_ADMIN && roleLevel !== RoleLevel.CLUSTER_MANAGER) {
+  if (!canViewPayrollReports(session.user)) {
     redirect("/dashboard");
   }
+  const userScope = getPayrollReportUserScope(session.user);
 
-  // Fetch filter options: departments, employees, clusters, branches, products
-  const [departments, employees, products, clusters, branches] = await Promise.all([
-    prisma.department.findMany({
-      select: { id: true, name: true, code: true },
-      orderBy: { name: "asc" },
-    }),
-    prisma.user.findMany({
-      where: {
-        status: UserStatus.ACTIVE,
-        ...(roleLevel === RoleLevel.CLUSTER_MANAGER && session.user.clusterId
-          ? { branch: { clusterId: session.user.clusterId } }
-          : {}),
-      },
-      select: {
-        id: true,
-        employeeId: true,
-        name: true,
-        departmentId: true,
-      },
-      orderBy: { name: "asc" },
-    }),
-    prisma.product.findMany({
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    }),
-    roleLevel === RoleLevel.SUPER_ADMIN
-      ? prisma.cluster.findMany({
-          select: { id: true, name: true },
-          orderBy: { name: "asc" },
-        })
-      : session.user.clusterId
-      ? prisma.cluster.findMany({
-          where: { id: session.user.clusterId },
-          select: { id: true, name: true },
-        })
-      : [],
-    roleLevel === RoleLevel.SUPER_ADMIN
-      ? prisma.branch.findMany({
-          select: { id: true, name: true, code: true, clusterId: true },
-          orderBy: { name: "asc" },
-        })
-      : session.user.clusterId
-      ? prisma.branch.findMany({
-          where: { clusterId: session.user.clusterId },
-          select: { id: true, name: true, code: true, clusterId: true },
-          orderBy: { name: "asc" },
-        })
-      : [],
-  ]);
+  // Fetch filter options only for users in the authorized report scope.
+  const employees = await prisma.user.findMany({
+    where: {
+      status: UserStatus.ACTIVE,
+      ...userScope,
+    },
+    select: {
+      id: true,
+      employeeId: true,
+      name: true,
+      departmentId: true,
+    },
+    orderBy: { name: "asc" },
+  });
+  const departmentIds = Array.from(
+    new Set(employees.map((employee) => employee.departmentId).filter(Boolean))
+  ) as string[];
+  const departments = await prisma.department.findMany({
+    where: { id: { in: departmentIds } },
+    select: { id: true, name: true, code: true },
+    orderBy: { name: "asc" },
+  });
 
   // Initial report load for current month
   const initialData = await getPayrollReportData({
     datePreset: "This Month",
-    clusterId: roleLevel === RoleLevel.CLUSTER_MANAGER ? (session.user.clusterId || undefined) : undefined,
+    clusterId:
+      session.user.roleLevel === "CLUSTER_MANAGER"
+        ? session.user.clusterId || undefined
+        : undefined,
   });
 
   return (
     <AppShell user={session.user}>
       <ReportsClient
         user={session.user}
+        canExport={canExportPayrollReports(session.user)}
         departments={departments}
         employees={employees}
-        clusters={clusters}
-        branches={branches}
-        products={products}
         initialRows={initialData.rows || []}
         initialSummary={initialData.summary}
       />

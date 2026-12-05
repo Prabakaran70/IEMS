@@ -152,7 +152,7 @@ export const STATUS_CONFIG: Record<
     badge: "bg-neutral-100 text-neutral-600 border-neutral-200",
     icon: Ban,
   },
-};
+}; 
 
 interface HistoryItem {
   id: string;

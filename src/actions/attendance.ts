@@ -9,6 +9,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AttendanceStatus, AttendanceType, RoleLevel } from "@prisma/client";
 import { calculateDistanceMeters } from "@/lib/geo";
+import { getTodayDateBounds } from "@/lib/leave-approval-utils";
+import { isLateCheckIn } from "@/lib/attendance-time";
 
 export interface AttendanceActionResponse<T = unknown> {
   success: boolean;
@@ -54,12 +56,9 @@ async function saveSelfieToDisk(
   }
 }
 
-/**
- * Normalizes a Date to midnight (date-only) for @db.Date matching
- */
-function getTodayDateOnly(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+/** Converts the company-local calendar date to UTC midnight for @db.Date matching. */
+function getTodayDateOnly(dateString: string): Date {
+  return new Date(`${dateString}T00:00:00.000Z`);
 }
 
 export async function punchInAction(
@@ -108,9 +107,10 @@ export async function punchInAction(
     }
 
     const now = new Date();
-    const todayDate = getTodayDateOnly();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-    const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    const todayBounds = getTodayDateBounds(now);
+    const todayDate = getTodayDateOnly(todayBounds.todayDateStr);
+    const todayStart = todayBounds.queryStart;
+    const todayEnd = todayBounds.queryEnd;
 
     // Check if attendance record already exists for today
       const existingAttendance = await prisma.attendance.findFirst({
@@ -133,18 +133,15 @@ export async function punchInAction(
     // Store selfie
     const selfieUrl = await saveSelfieToDisk(selfieBase64, user.id, "in");
 
-      // Late Calculation: If punch time is after 09:30 AM, mark status = 'LATE', else 'PRESENT'
-      const punchTime = new Date();
-      const hours = punchTime.getHours();
-      const minutes = punchTime.getMinutes();
-      const isLate = hours > 9 || (hours === 9 && minutes > 30);
-      const initialStatus = isLate ? AttendanceStatus.LATE : AttendanceStatus.PRESENT;
+      const initialStatus = isLateCheckIn(now)
+        ? AttendanceStatus.LATE
+        : AttendanceStatus.PRESENT;
 
       const attendance = await prisma.attendance.create({
         data: {
           userId: user.id,
           date: todayDate,
-          punchInTime: punchTime,
+          punchInTime: now,
           punchInSelfieUrl: selfieUrl,
           punchInLat: latitude,
           punchInLng: longitude,
@@ -196,10 +193,10 @@ export async function punchOutAction(
       }
 
       // Check if employee has an active approved On-Duty request for today
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-      const todayEnd = new Date();
-      todayEnd.setHours(23, 59, 59, 999);
+      const now = new Date();
+      const todayBounds = getTodayDateBounds(now);
+      const todayStart = todayBounds.queryStart;
+      const todayEnd = todayBounds.queryEnd;
 
       const approvedOD = await prisma.onDutyRequest.findFirst({
         where: {
@@ -234,7 +231,7 @@ export async function punchOutAction(
         }
       }
 
-      const todayDate = getTodayDateOnly();
+      const todayDate = getTodayDateOnly(todayBounds.todayDateStr);
 
       // Fetch existing attendance record
         const existingAttendance = await prisma.attendance.findFirst({
