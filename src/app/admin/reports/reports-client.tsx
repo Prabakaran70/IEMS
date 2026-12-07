@@ -3,16 +3,10 @@
 import React, { useState, useTransition, useMemo } from "react";
 import {
   FileSpreadsheet,
-  Download,
   Filter,
   RefreshCw,
-  Calendar,
-  Building,
-  User,
-  BadgeCheck,
   Search,
   CheckCircle2,
-  Clock,
   Printer,
   RotateCcw,
   ChevronLeft,
@@ -20,7 +14,6 @@ import {
   ChevronsLeft,
   ChevronsRight,
   AlertCircle,
-  FileText,
   X,
 } from "lucide-react";
 import {
@@ -33,14 +26,13 @@ import {
 } from "@/actions/reports";
 import { ResponsiveSelect } from "@/components/ui/responsive-select";
 import { ResponsiveDateInput } from "@/components/ui/responsive-date-input";
+import { COMPANY_TIME_ZONE } from "@/lib/leave-approval-utils";
 
 interface ReportsClientProps {
-  user: any;
+  user: { name?: string | null };
+  canExport: boolean;
   departments: { id: string; name: string; code: string }[];
   employees: { id: string; employeeId: string; name: string; departmentId: string | null }[];
-  clusters: { id: string; name: string }[];
-  branches: { id: string; name: string; code: string; clusterId: string | null }[];
-  products: { id: string; name: string }[];
   initialRows: PayrollReportRow[];
   initialSummary?: ReportSummaryStats;
 }
@@ -66,11 +58,9 @@ const STATUS_OPTIONS = [
 
 export function ReportsClient({
   user,
+  canExport,
   departments,
   employees,
-  clusters,
-  branches,
-  products,
   initialRows,
   initialSummary,
 }: ReportsClientProps) {
@@ -100,12 +90,14 @@ export function ReportsClient({
 
   // Default date ranges for Custom picker
   const now = new Date();
-  const defaultStartDate = new Date(now.getFullYear(), now.getMonth(), 1)
-    .toISOString()
-    .split("T")[0];
-  const defaultEndDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    .toISOString()
-    .split("T")[0];
+  const todayParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: COMPANY_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const defaultEndDate = `${todayParts.find((part) => part.type === "year")?.value}-${todayParts.find((part) => part.type === "month")?.value}-${todayParts.find((part) => part.type === "day")?.value}`;
+  const defaultStartDate = `${defaultEndDate.slice(0, 7)}-01`;
 
   // Active filter state
   const [filters, setFilters] = useState<ReportFilterInput>({
@@ -218,7 +210,10 @@ export function ReportsClient({
       setExportMessage(null);
       setErrorMessage(null);
 
-      const res = await exportPayrollCsvAction(appliedFilters);
+      const res = await exportPayrollCsvAction({
+        ...appliedFilters,
+        searchTerm: tableSearch,
+      });
 
       if (!res.success || !res.csvData) {
         setErrorMessage(res.error || "Failed to generate CSV export");
@@ -237,8 +232,10 @@ export function ReportsClient({
 
       setExportMessage(`Successfully exported ${res.recordCount} attendance records to Excel.`);
       setTimeout(() => setExportMessage(null), 5000);
-    } catch (err: any) {
-      setErrorMessage("Export failed: " + (err?.message || "Unknown error"));
+    } catch (err: unknown) {
+      setErrorMessage(
+        "Export failed: " + (err instanceof Error ? err.message : "Unknown error")
+      );
     } finally {
       setIsExporting(false);
     }
@@ -265,6 +262,17 @@ export function ReportsClient({
       );
     });
   }, [rows, tableSearch]);
+  const displayedSummary = useMemo<ReportSummaryStats>(() => {
+    if (!tableSearch.trim()) return summary;
+    return {
+      totalRecords: displayedRows.length,
+      totalPresent: displayedRows.filter((row) => row.status === "PRESENT").length,
+      totalLate: displayedRows.filter((row) => row.status === "LATE").length,
+      totalHalfDay: displayedRows.filter((row) => row.status === "HALF_DAY").length,
+      totalAbsent: displayedRows.filter((row) => row.status === "ABSENT").length,
+      totalOnLeave: displayedRows.filter((row) => row.status === "ON_LEAVE").length,
+    };
+  }, [displayedRows, summary, tableSearch]);
 
   // Paginated rows for table view
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / pageSize));
@@ -291,7 +299,7 @@ export function ReportsClient({
     switch (status.toUpperCase()) {
       case "PRESENT":
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#E8F4ED] text-[#16A34A] border border-[#86EFAC]">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-primary-50 text-[#16A34A] border border-[#86EFAC]">
             <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
             Present
           </span>
@@ -305,7 +313,7 @@ export function ReportsClient({
         );
       case "ON_LEAVE":
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE]">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-semantic-info border border-[#BFDBFE]">
             <span className="w-1.5 h-1.5 rounded-full bg-[#3B82F6]" />
             On Leave
           </span>
@@ -313,7 +321,7 @@ export function ReportsClient({
       case "LATE":
         return (
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-semantic-warning" />
             Late
           </span>
         );
@@ -350,7 +358,7 @@ export function ReportsClient({
               Attendance Report
             </h1>
             {activeFiltersCount > 0 && (
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary-50 text-primary-700 border border-primary-200">
                 {activeFiltersCount} Filter{activeFiltersCount > 1 ? "s" : ""} Applied
               </span>
             )}
@@ -361,19 +369,20 @@ export function ReportsClient({
         </div>
 
         {/* Action Buttons: Export Excel & Download PDF */}
+        {canExport && (
         <div className="flex items-center gap-2.5 flex-wrap print:hidden">
           {/* Export Excel Button */}
           <button
             type="button"
             onClick={handleExportCsv}
             disabled={isExporting || isPending}
-            className="flex items-center gap-2 px-3.5 py-2 bg-[#006837] hover:bg-[#00522E] disabled:bg-neutral-400 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer focus:ring-2 focus:ring-[#4ADE80]"
+            className="flex items-center gap-2 px-3.5 py-2 bg-primary-700 hover:bg-[#00522E] disabled:bg-neutral-400 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer focus:ring-2 focus:ring-green-400"
             title="Download Excel / CSV of filtered records"
           >
             {isExporting ? (
-              <RefreshCw className="w-4 h-4 animate-spin text-[#4ADE80]" />
+              <RefreshCw className="w-4 h-4 animate-spin text-green-400" />
             ) : (
-              <FileSpreadsheet className="w-4 h-4 text-[#4ADE80]" />
+              <FileSpreadsheet className="w-4 h-4 text-green-400" />
             )}
             <span>Export Excel</span>
           </button>
@@ -383,13 +392,14 @@ export function ReportsClient({
             type="button"
             onClick={handleDownloadPdf}
             disabled={isPending}
-            className="flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-300 text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer focus:ring-2 focus:ring-[#006837]"
+            className="flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-300 text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer focus:ring-2 focus:ring-primary-700"
             title="Download PDF or Print Report"
           >
-            <Printer className="w-4 h-4 text-[#006837]" />
+            <Printer className="w-4 h-4 text-primary-700" />
             <span>Download PDF</span>
           </button>
         </div>
+        )}
       </div>
 
       {/* 2. Notifications & Alerts */}
@@ -422,15 +432,15 @@ export function ReportsClient({
         <div className="bg-white border border-neutral-200 rounded-xl p-3 shadow-2xs">
           <span className="text-[11px] font-medium text-neutral-500 block">Total Records</span>
           <span className="text-lg md:text-xl font-bold font-mono text-neutral-900 mt-0.5 block">
-            {summary.totalRecords.toLocaleString()}
+            {displayedSummary.totalRecords.toLocaleString()}
           </span>
         </div>
 
         {/* Present */}
-        <div className="bg-[#E8F4ED]/50 border border-[#86EFAC]/60 rounded-xl p-3 shadow-2xs">
+        <div className="bg-primary-50/50 border border-[#86EFAC]/60 rounded-xl p-3 shadow-2xs">
           <span className="text-[11px] font-semibold text-[#16A34A] block">Present</span>
           <span className="text-lg md:text-xl font-bold font-mono text-[#16A34A] mt-0.5 block">
-            {summary.totalPresent.toLocaleString()}
+            {displayedSummary.totalPresent.toLocaleString()}
           </span>
         </div>
 
@@ -438,7 +448,7 @@ export function ReportsClient({
         <div className="bg-[#FFFBEB]/70 border border-[#FDE68A] rounded-xl p-3 shadow-2xs">
           <span className="text-[11px] font-semibold text-[#B45309] block">Late</span>
           <span className="text-lg md:text-xl font-bold font-mono text-[#B45309] mt-0.5 block">
-            {summary.totalLate.toLocaleString()}
+            {displayedSummary.totalLate.toLocaleString()}
           </span>
         </div>
 
@@ -446,7 +456,7 @@ export function ReportsClient({
         <div className="bg-[#FDF2F8]/70 border border-[#FBCFE8] rounded-xl p-3 shadow-2xs">
           <span className="text-[11px] font-semibold text-[#DB2777] block">Half Day</span>
           <span className="text-lg md:text-xl font-bold font-mono text-[#DB2777] mt-0.5 block">
-            {summary.totalHalfDay.toLocaleString()}
+            {displayedSummary.totalHalfDay.toLocaleString()}
           </span>
         </div>
 
@@ -454,15 +464,15 @@ export function ReportsClient({
         <div className="bg-[#FEF3C7]/60 border border-[#FDE68A] rounded-xl p-3 shadow-2xs">
           <span className="text-[11px] font-semibold text-[#D97706] block">Absent</span>
           <span className="text-lg md:text-xl font-bold font-mono text-[#D97706] mt-0.5 block">
-            {summary.totalAbsent.toLocaleString()}
+            {displayedSummary.totalAbsent.toLocaleString()}
           </span>
         </div>
 
         {/* On Leave */}
         <div className="bg-[#EFF6FF]/60 border border-[#BFDBFE] rounded-xl p-3 shadow-2xs">
-          <span className="text-[11px] font-semibold text-[#2563EB] block">On Leave</span>
-          <span className="text-lg md:text-xl font-bold font-mono text-[#2563EB] mt-0.5 block">
-            {summary.totalOnLeave.toLocaleString()}
+          <span className="text-[11px] font-semibold text-semantic-info block">On Leave</span>
+          <span className="text-lg md:text-xl font-bold font-mono text-semantic-info mt-0.5 block">
+            {displayedSummary.totalOnLeave.toLocaleString()}
           </span>
         </div>
       </div>
@@ -471,12 +481,12 @@ export function ReportsClient({
       <div className="bg-white border border-neutral-200 rounded-xl p-4 shadow-xs print:hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-3 mb-3 border-b border-neutral-100">
           <div className="flex items-center gap-2 text-xs font-bold text-neutral-800 uppercase tracking-wider font-sans">
-            <Filter className="w-3.5 h-3.5 text-[#006837]" />
+            <Filter className="w-3.5 h-3.5 text-primary-700" />
             <span>Customizable Report Filters</span>
           </div>
 
           <div className="text-xs text-neutral-500 font-sans">
-            Matching records: <strong className="text-neutral-900 font-semibold">{rows.length}</strong>
+            Matching records: <strong className="text-neutral-900 font-semibold">{displayedRows.length}</strong>
           </div>
         </div>
 
@@ -492,7 +502,7 @@ export function ReportsClient({
                   label="Department"
                 value={filters.departmentId || ""}
                 onChange={(e) => handleFilterChange("departmentId", e.target.value)}
-                className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+                className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-primary-700"
               >
                 <option value="">All Departments</option>
                 {departments.map((dept) => (
@@ -516,7 +526,7 @@ export function ReportsClient({
               placeholder="Search or enter name..."
               value={filters.employeeName || ""}
               onChange={(e) => handleFilterChange("employeeName", e.target.value)}
-              className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+              className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-primary-700"
             />
             <datalist id="employee-names-list">
               {filteredEmployeeSuggestions.map((emp) => (
@@ -540,7 +550,7 @@ export function ReportsClient({
               placeholder="e.g. RAA-C001, EMP-102"
               value={filters.employeeId || ""}
               onChange={(e) => handleFilterChange("employeeId", e.target.value)}
-              className="w-full h-9 px-2.5 text-xs font-mono border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+              className="w-full h-9 px-2.5 text-xs font-mono border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-primary-700"
             />
             <datalist id="employee-ids-list">
               {filteredEmployeeSuggestions.map((emp) => (
@@ -561,7 +571,7 @@ export function ReportsClient({
                 label="Date Period"
             value={filters.datePreset || "This Month"}
             onChange={(e) => handleFilterChange("datePreset", e.target.value)}
-            className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+            className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-primary-700"
           >
             {DATE_PRESET_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
@@ -580,7 +590,7 @@ export function ReportsClient({
                 label="Attendance Status"
           value={filters.status || "ALL"}
           onChange={(e) => handleFilterChange("status", e.target.value)}
-          className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+          className="w-full h-9 px-2.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50/50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-primary-700"
         >
           {STATUS_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -604,7 +614,7 @@ export function ReportsClient({
             max={filters.endDate || undefined}
             value={filters.startDate || ""}
             onChange={(e) => handleFilterChange("startDate", e.target.value)}
-            className="w-full h-8 px-2.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+            className="w-full h-8 px-2.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-hidden focus:ring-1 focus:ring-primary-700"
           />
         </div>
         <div>
@@ -616,7 +626,7 @@ export function ReportsClient({
             min={filters.startDate || undefined}
             value={filters.endDate || ""}
             onChange={(e) => handleFilterChange("endDate", e.target.value)}
-            className="w-full h-8 px-2.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837]"
+            className="w-full h-8 px-2.5 text-xs border border-neutral-300 rounded-md bg-white focus:outline-hidden focus:ring-1 focus:ring-primary-700"
           />
         </div>
       </div>
@@ -632,7 +642,7 @@ export function ReportsClient({
         Period: {appliedFilters.datePreset || "This Month"}
       </span>
       {appliedFilters.departmentId && (
-        <span className="px-2 py-0.5 rounded bg-[#E8F4ED] text-[#006837] font-semibold">
+        <span className="px-2 py-0.5 rounded bg-primary-50 text-primary-700 font-semibold">
           Dept: {departments.find((d) => d.id === appliedFilters.departmentId)?.name || appliedFilters.departmentId}
         </span>
       )}
@@ -672,7 +682,7 @@ export function ReportsClient({
         type="button"
         onClick={handleApplyFilters}
         disabled={isPending}
-        className="flex items-center gap-1.5 px-4 py-1.5 bg-[#006837] hover:bg-[#00522E] text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
+        className="flex items-center gap-1.5 px-4 py-1.5 bg-primary-700 hover:bg-[#00522E] text-white text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer"
       >
         <RefreshCw className={`w-3.5 h-3.5 ${isPending ? "animate-spin" : ""}`} />
         <span>{isPending ? "Applying..." : "Apply Filters"}</span>
@@ -686,7 +696,7 @@ export function ReportsClient({
       {/* Table Toolbar */ }
       < div className = "px-4 py-3 border-b border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden" >
         <div className="flex items-center gap-2">
-          <FileSpreadsheet className="w-4 h-4 text-[#006837]" />
+          <FileSpreadsheet className="w-4 h-4 text-primary-700" />
           <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider font-sans">
             Attendance Records Table
           </span>
@@ -703,7 +713,7 @@ export function ReportsClient({
         setTableSearch(e.target.value);
         setCurrentPage(1);
       }}
-      className="w-full h-8 pl-8 pr-3 text-xs border border-neutral-300 rounded-lg bg-white focus:outline-hidden focus:ring-1 focus:ring-[#006837] font-sans"
+      className="w-full h-8 pl-8 pr-3 text-xs border border-neutral-300 rounded-lg bg-white focus:outline-hidden focus:ring-1 focus:ring-primary-700 font-sans"
     />
   </div>
           </div >
@@ -714,7 +724,7 @@ export function ReportsClient({
         <div>
           <h2 className="text-lg font-bold text-neutral-900">RupeeApex IEMS – Attendance Report</h2>
           <p className="text-xs text-neutral-600">
-            Period: {appliedFilters.datePreset || "This Month"} &bull; Generated by: {user.name} &bull; Date: {new Date().toLocaleDateString("en-GB")}
+            Period: {appliedFilters.datePreset || "This Month"} &bull; Generated by: {user.name} &bull; Date: {new Date().toLocaleDateString("en-GB", { timeZone: COMPANY_TIME_ZONE })}
           </p>
         </div>
         <div className="text-right text-xs text-neutral-600">
@@ -725,7 +735,7 @@ export function ReportsClient({
 
     {/* 10-Column Enterprise Table */ }
     < div className = "overflow-x-auto" >
-      <table className="w-full min-w-[900px] text-left border-collapse text-xs">
+      <table className="w-full min-w-225 text-left border-collapse text-xs">
         <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-700 font-sans text-[11px] uppercase tracking-wider">
           <tr>
             <th className="py-2.5 px-3 font-bold w-12 text-center">S.No</th>
@@ -740,7 +750,7 @@ export function ReportsClient({
             <th className="py-2.5 px-3 font-bold text-center">Attendance Status</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-neutral-200 font-sans">
+        <tbody className="divide-y divide-neutral-200 font-sans print:hidden">
           {paginatedRows.length === 0 ? (
             <tr>
               <td colSpan={10} className="py-14 text-center text-neutral-500 font-sans text-xs">
@@ -810,6 +820,22 @@ export function ReportsClient({
               </tr>
             ))
           )}
+        </tbody>
+        <tbody className="hidden print:table-row-group divide-y divide-neutral-200 font-sans">
+          {displayedRows.map((row, idx) => (
+            <tr key={row.id}>
+              <td className="py-2.5 px-3 font-mono text-[11px] text-center">{idx + 1}</td>
+              <td className="py-2.5 px-3 font-mono text-[11px]">{row.employeeId}</td>
+              <td className="py-2.5 px-3">{row.employeeName}</td>
+              <td className="py-2.5 px-3">{row.department}</td>
+              <td className="py-2.5 px-3">{row.designation}</td>
+              <td className="py-2.5 px-3">{row.date}</td>
+              <td className="py-2.5 px-3">{row.punchInTime}</td>
+              <td className="py-2.5 px-3">{row.punchOutTime}</td>
+              <td className="py-2.5 px-3">{row.hoursWorked}</td>
+              <td className="py-2.5 px-3 text-center">{renderStatusBadge(row.status)}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
           </div >

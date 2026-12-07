@@ -112,7 +112,9 @@ export function determineApprovalLevel(
  * Returns date boundary range covering today in Asia/Kolkata timezone (IST, UTC+05:30),
  * ensuring pure database date-based evaluation that resets automatically at midnight IST.
  */
-export function getTodayDateBounds(now = new Date(), timeZone = "Asia/Kolkata") {
+export const COMPANY_TIME_ZONE = "Asia/Kolkata";
+
+export function getTodayDateBounds(now = new Date(), timeZone = COMPANY_TIME_ZONE) {
   // Format current date in Asia/Kolkata, e.g. "2026-11-25"
   const kolkataFormatter = new Intl.DateTimeFormat("en-CA", {
     timeZone,
