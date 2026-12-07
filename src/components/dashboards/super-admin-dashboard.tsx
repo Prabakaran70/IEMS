@@ -107,14 +107,20 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
   // Month boundary for new joiners calculation
   const startOfMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
 
-  // 1. Fetch real-time company-wide metrics
-  // Execute queries in small batches to prevent database connection pool exhaustion
-  // Batch 1: Headcount & Organization Counts (4 queries)
+  // 1. Fetch real-time company-wide metrics in a single parallel batch
   const [
     totalActiveUsers,
     usersJoinedThisMonth,
     totalBranches,
-    totalClusters,
+    attendancesToday,
+    leavesToday,
+    pendingLeavesCount,
+    pendingODCount,
+    leaveApprovalsToday,
+    weeklyAttendances,
+    weeklyApprovedLeaves,
+    clustersWithBranches,
+    superAdminCount,
   ] = await Promise.all([
     // Active Headcount
     prisma.user.count({ where: { status: UserStatus.ACTIVE } }),
@@ -125,20 +131,8 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
         createdAt: { gte: startOfMonth },
       },
     }),
-    // Branches and Clusters counts
+    // Branches count
     prisma.branch.count(),
-    prisma.cluster.count(),
-  ]);
-
-  // Batch 2: Today's Attendance, Leaves & Approvals (6 queries)
-  const [
-    attendancesToday,
-    leavesToday,
-    leavesApprovedThisWeek,
-    pendingLeavesCount,
-    pendingODCount,
-    leaveApprovalsToday,
-  ] = await Promise.all([
     // Today's Attendances (searches both normalized UTC date and today's punch-in timestamp)
     prisma.attendance.findMany({
       where: {
@@ -176,13 +170,6 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
             branchId: true,
           },
         },
-      },
-    }),
-    // Approved Leaves This Week
-    prisma.leaveRequest.count({
-      where: {
-        status: LeaveStatus.APPROVED,
-        startDate: { gte: weekStart, lte: weekEnd },
       },
     }),
     // Pending Approvals (Leaves & Outdoor Duty)
@@ -227,15 +214,6 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
       },
       orderBy: { approvedAt: "desc" },
     }),
-  ]);
-
-  // Batch 3: Weekly Telemetry, Regional Clusters & Super Admin Count (4 queries)
-  const [
-    weeklyAttendances,
-    weeklyApprovedLeaves,
-    clustersWithBranches,
-    superAdminCount,
-  ] = await Promise.all([
     // Weekly Attendances for Attendance Overview chart
     prisma.attendance.findMany({
       where: {
@@ -306,6 +284,11 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
       },
     }),
   ]);
+
+  const totalClusters = clustersWithBranches.length;
+  const leavesApprovedThisWeek = weeklyApprovedLeaves.filter(
+    (l) => l.startDate >= weekStart && l.startDate <= weekEnd
+  ).length;
 
   // Telemetry computations: deduplicate by userId to ensure unique present count
   const uniquePresentUsers = new Set<string>();

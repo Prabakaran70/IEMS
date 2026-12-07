@@ -38,83 +38,81 @@ export interface ApproverDirectoryData {
 export async function getApproverDirectory(
   userId: string
 ): Promise<ApproverDirectoryData> {
-  // 1. Fetch current user with relationships
-  const currentUser = await prisma.user.findUnique({
-    where: { id: userId },
-    include: {
-      designation: true,
-      department: {
-        include: {
-          departmentHead: {
-            include: { designation: true },
+  // 1-3. Fetch current user, departments, and executive approvers in parallel
+  const [currentUser, allDepartments, executiveUsers] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        designation: true,
+        department: {
+          include: {
+            departmentHead: {
+              include: { designation: true },
+            },
           },
         },
-      },
-      branch: {
-        include: {
-          branchManager: {
-            include: { designation: true },
-          },
-          cluster: {
-            include: {
-              clusterManager: {
-                include: { designation: true },
+        branch: {
+          include: {
+            branchManager: {
+              include: { designation: true },
+            },
+            cluster: {
+              include: {
+                clusterManager: {
+                  include: { designation: true },
+                },
               },
             },
           },
         },
       },
-    },
-  });
+    }),
+    prisma.department.findMany({
+      include: {
+        departmentHead: {
+          include: { designation: true },
+        },
+        users: {
+          where: {
+            status: "ACTIVE",
+            id: { not: userId }, // Exclude applicant themselves
+          },
+          include: {
+            designation: true,
+            appRole: true,
+          },
+        },
+      },
+      orderBy: { name: "asc" },
+    }),
+    prisma.user.findMany({
+      where: {
+        status: "ACTIVE",
+        id: { not: userId },
+        OR: [
+          { designation: { roleLevel: RoleLevel.SUPER_ADMIN } },
+          {
+            designation: {
+              title: { contains: "HR Manager", mode: "insensitive" },
+            },
+          },
+          {
+            appRole: {
+              name: { contains: "HR Manager", mode: "insensitive" },
+            },
+          },
+        ],
+      },
+      include: {
+        designation: true,
+        department: true,
+      },
+    }),
+  ]);
 
   if (!currentUser) {
     throw new Error("User not found");
   }
-
-  // 2. Fetch all departments with active users & designations & appRoles
-  const allDepartments = await prisma.department.findMany({
-    include: {
-      departmentHead: {
-        include: { designation: true },
-      },
-      users: {
-        where: {
-          status: "ACTIVE",
-          id: { not: userId }, // Exclude applicant themselves
-        },
-        include: {
-          designation: true,
-          appRole: true,
-        },
-      },
-    },
-    orderBy: { name: "asc" },
-  });
-
-  // 3. Fetch Executive Root Approvers (Super Admin, HR Manager)
-  const executiveUsers = await prisma.user.findMany({
-    where: {
-      status: "ACTIVE",
-      id: { not: userId },
-      OR: [
-        { designation: { roleLevel: RoleLevel.SUPER_ADMIN } },
-        {
-          designation: {
-            title: { contains: "HR Manager", mode: "insensitive" },
-          },
-        },
-        {
-          appRole: {
-            name: { contains: "HR Manager", mode: "insensitive" },
-          },
-        },
-      ],
-    },
-    include: {
-      designation: true,
-      department: true,
-    },
-  });
 
   const executiveApprovers: ApproverOption[] = executiveUsers.map((u) => ({
     id: u.id,

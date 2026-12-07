@@ -96,14 +96,8 @@ export function AppShell({ user, children }: AppShellProps) {
   const [approvalsSummary, setApprovalsSummary] = useState<PendingApprovalsSummary | null>(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const notificationsRef = React.useRef<HTMLDivElement>(null);
-  const prevPathnameRef = React.useRef(pathname);
-
-  // Close mobile drawer and notifications on route change
-  if (prevPathnameRef.current !== pathname) {
-    prevPathnameRef.current = pathname;
-    if (isMobileMenuOpen) setIsMobileMenuOpen(false);
-    if (isNotificationsOpen) setIsNotificationsOpen(false);
-  }
+  const approvalsInFlightRef = React.useRef(false);
+  const approvalsRequestSeqRef = React.useRef(0);
 
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
@@ -135,8 +129,11 @@ export function AppShell({ user, children }: AppShellProps) {
 
   const [currentTab, setCurrentTab] = useState<string | null>(null);
 
-  // Sync expanded groups and URL tab parameter on route changes
+  // Sync expanded groups, close overlays, and sync URL tab parameter on route changes
   useEffect(() => {
+    setIsMobileMenuOpen(false);
+    setIsNotificationsOpen(false);
+
     if (typeof window !== "undefined") {
       const sp = new URLSearchParams(window.location.search);
       setCurrentTab(sp.get("tab"));
@@ -183,18 +180,51 @@ export function AppShell({ user, children }: AppShellProps) {
     }));
   };
 
-  // Fetch live pending approval summary on mount and on route transitions
+  // Fetch live pending approval summary once on shell mount, on explicit approval events, or periodic visible refresh
   useEffect(() => {
     let isMounted = true;
-    getPendingApprovalsSummary().then((res) => {
-      if (isMounted && res.success && res.data) {
-        setApprovalsSummary(res.data);
+
+    const loadSummary = () => {
+      if (approvalsInFlightRef.current) return;
+      approvalsInFlightRef.current = true;
+      const reqId = ++approvalsRequestSeqRef.current;
+
+      getPendingApprovalsSummary()
+        .then((res) => {
+          if (
+            isMounted &&
+            reqId === approvalsRequestSeqRef.current &&
+            res.success &&
+            res.data
+          ) {
+            setApprovalsSummary(res.data);
+          }
+        })
+        .catch(() => {
+          // Ignore transient fetch errors
+        })
+        .finally(() => {
+          approvalsInFlightRef.current = false;
+        });
+    };
+
+    loadSummary();
+
+    const handleRefreshEvent = () => loadSummary();
+    window.addEventListener("iems:approvals-updated", handleRefreshEvent);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadSummary();
       }
-    });
+    }, 180_000);
+
     return () => {
       isMounted = false;
+      window.removeEventListener("iems:approvals-updated", handleRefreshEvent);
+      window.clearInterval(intervalId);
     };
-  }, [pathname]);
+  }, []);
 
   // Handle outside click to dismiss notification popover
   useEffect(() => {
