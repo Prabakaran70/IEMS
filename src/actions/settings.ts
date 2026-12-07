@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { LeaveType } from "@prisma/client";
 import { requireLeavePoliciesSession, ActionResponse } from "@/lib/action-utils";
 import {
   DEFAULT_LEAVE_TYPES,
@@ -124,6 +125,17 @@ export async function createLeaveSettingAction(
     }
 
     const { code, name, daysAllowed, period, description, isActive, color } = parsed.data;
+
+    const supportedLeaveTypes = Object.values(LeaveType) as string[];
+    if (!supportedLeaveTypes.includes(code)) {
+      return {
+        success: false,
+        error: `Unsupported leave code "${code}". Supported codes: ${supportedLeaveTypes.join(", ")}.`,
+        fieldErrors: {
+          code: `Must be one of: ${supportedLeaveTypes.join(", ")}`,
+        },
+      };
+    }
 
     // Check duplicate code
     const existing = await prisma.leaveTypeSetting.findUnique({

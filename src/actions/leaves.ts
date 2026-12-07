@@ -8,6 +8,10 @@ import { prisma } from "@/lib/prisma";
 import { LeaveStatus, LeaveType, RoleLevel, UserStatus } from "@prisma/client";
 import { resolveLeaveApprover } from "@/lib/leave-routing";
 import { determineApprovalLevel } from "@/lib/leave-approval-utils";
+import {
+  calculateUserLeaveBalances,
+  getOrCreateLeaveSettings,
+} from "@/lib/leave-settings";
 
 export interface LeaveActionResponse<T = unknown> {
   success: boolean;
@@ -69,6 +73,36 @@ export async function applyLeaveAction(
         success: false,
         error: "End date must be greater than or equal to start date",
         fieldErrors: { endDate: "End date cannot precede start date" },
+      };
+    }
+
+    // Verify leave type is active in Leave Policies & Quotas and within permitted days
+    const settings = await getOrCreateLeaveSettings();
+    const leavePolicy = settings.find((s) => s.code === leaveType);
+    if (!leavePolicy || !leavePolicy.isActive) {
+      return {
+        success: false,
+        error: "This leave type is currently inactive or unavailable.",
+        fieldErrors: { leaveType: "Selected leave type is not active" },
+      };
+    }
+
+    const requestedDays = Math.max(
+      1,
+      Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    );
+    const { dynamicBalances } = await calculateUserLeaveBalances(
+      session.user.id,
+      start.getFullYear()
+    );
+    const balance = dynamicBalances.find((b) => b.code === leaveType);
+    if (balance && leaveType !== LeaveType.UNPAID && requestedDays > balance.remaining) {
+      return {
+        success: false,
+        error: `Insufficient ${leavePolicy.name} balance. Requested ${requestedDays} day(s), but only ${balance.remaining} day(s) remaining.`,
+        fieldErrors: {
+          endDate: `Exceeds remaining ${leavePolicy.name} balance (${balance.remaining} left)`,
+        },
       };
     }
 
@@ -179,7 +213,7 @@ export async function approveLeaveAction(
         : approverUser?.roleLevel ?? approverUser?.designation?.roleLevel ?? session.user.roleLevel;
     const isSuperAdmin =
       session.user.roleLevel === RoleLevel.SUPER_ADMIN ||
-    approverEffectiveRole === RoleLevel.SUPER_ADMIN;
+      approverEffectiveRole === RoleLevel.SUPER_ADMIN;
     const isHR =
       (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
       (approverUser?.designation?.title || "").toLowerCase().includes("hr manager") ||
@@ -328,7 +362,7 @@ export async function rejectLeaveAction(
         : approverUser?.roleLevel ?? approverUser?.designation?.roleLevel ?? session.user.roleLevel;
     const isSuperAdmin =
       session.user.roleLevel === RoleLevel.SUPER_ADMIN ||
-    approverEffectiveRole === RoleLevel.SUPER_ADMIN;
+      approverEffectiveRole === RoleLevel.SUPER_ADMIN;
     const isHR =
       (session.user.designationTitle || "").toLowerCase().includes("hr manager") ||
       (approverUser?.designation?.title || "").toLowerCase().includes("hr manager") ||
