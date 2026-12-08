@@ -65,7 +65,8 @@ export async function getPendingApprovalsSummary(): Promise<{
           { currentApproverId: userId, status: LeaveStatus.PENDING },
         ],
       };
-    } else {
+    } 
+    else {
       leavesWhere = {
         currentApproverId: userId,
         status: LeaveStatus.PENDING,
