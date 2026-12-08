@@ -20,6 +20,13 @@ import {
   canViewPayrollReports,
   getPayrollReportUserScope,
 } from "@/lib/report-access";
+import {
+  calculateExtraMinutes,
+  calculateLateMinutes,
+  formatDurationMinutes,
+  formatExtraDuration,
+  formatLateDuration,
+} from "@/lib/attendance-time";
 
 export type DatePreset = "Today" | "Yesterday" | "This Week" | "This Month" | "Last Month" | "Custom";
 
@@ -48,8 +55,12 @@ export interface PayrollReportRow {
   branch: string;
   cluster: string;
   punchInTime: string;
+  lateDuration: string;
+  lateMinutes: number;
   punchInAddress: string;
   punchOutTime: string;
+  extraDuration: string;
+  extraMinutes: number;
   punchOutAddress: string;
   hoursWorked: string;
   attendanceType: string;
@@ -63,6 +74,16 @@ export interface ReportSummaryStats {
   totalHalfDay: number;
   totalAbsent: number;
   totalOnLeave: number;
+  totalExtraMinutes?: number;
+  totalExtraFormatted?: string;
+}
+
+export interface PayrollEmployeeExtraSummary {
+  employeeId: string;
+  employeeName: string;
+  department: string;
+  totalExtraMinutes: number;
+  totalExtra: string;
 }
 
 export interface PayrollExportResponse {
@@ -154,6 +175,7 @@ export async function getPayrollReportData(
   success: boolean;
   rows?: PayrollReportRow[];
   summary?: ReportSummaryStats;
+  employeeExtraSummaries?: PayrollEmployeeExtraSummary[];
   error?: string;
 }> {
   try {
@@ -327,6 +349,10 @@ export async function getPayrollReportData(
       }
 
       const formattedDate = att.date.toISOString().split("T")[0];
+      const lateMinutes = calculateLateMinutes(att.punchInTime);
+      const lateDuration = formatLateDuration(att.punchInTime);
+      const extraMinutes = calculateExtraMinutes(att.punchOutTime);
+      const extraDuration = formatExtraDuration(att.punchOutTime);
 
       allRows.push({
         id: att.id,
@@ -339,8 +365,12 @@ export async function getPayrollReportData(
         branch: att.user.branch?.name || "HQ / Central",
         cluster: att.user.branch?.cluster?.name || "HQ Central",
         punchInTime: formatTime(att.punchInTime),
+        lateDuration,
+        lateMinutes,
         punchInAddress: att.punchInAddress || "N/A",
         punchOutTime: formatTime(att.punchOutTime),
+        extraDuration,
+        extraMinutes,
         punchOutAddress: att.punchOutAddress || "N/A",
         hoursWorked,
         attendanceType: att.type,
@@ -375,8 +405,12 @@ export async function getPayrollReportData(
               branch: leave.user.branch?.name || "HQ / Central",
               cluster: leave.user.branch?.cluster?.name || "HQ Central",
               punchInTime: "N/A",
+              lateDuration: "--",
+              lateMinutes: 0,
               punchInAddress: "N/A",
               punchOutTime: "N/A",
+              extraDuration: "--",
+              extraMinutes: 0,
               punchOutAddress: "N/A",
               hoursWorked: "0.00 hrs",
               attendanceType: "LEAVE",
@@ -445,8 +479,12 @@ export async function getPayrollReportData(
                 branch: u.branch?.name || "HQ / Central",
                 cluster: u.branch?.cluster?.name || "HQ Central",
                 punchInTime: "N/A",
+                lateDuration: "--",
+                lateMinutes: 0,
                 punchInAddress: "N/A",
                 punchOutTime: "N/A",
+                extraDuration: "--",
+                extraMinutes: 0,
                 punchOutAddress: "N/A",
                 hoursWorked: "0.00 hrs",
                 attendanceType: "REGULAR",
@@ -486,6 +524,33 @@ export async function getPayrollReportData(
       r.sNo = idx + 1;
     });
 
+    // Aggregate Extra time per employee for Payroll integration (without duplicating entries)
+    const extraByEmployee = new Map<string, { employeeId: string; employeeName: string; department: string; totalExtraMinutes: number }>();
+    let totalExtraMinutes = 0;
+    for (const row of allRows) {
+      totalExtraMinutes += row.extraMinutes;
+      const existing = extraByEmployee.get(row.employeeId);
+      if (existing) {
+        existing.totalExtraMinutes += row.extraMinutes;
+      } else {
+        extraByEmployee.set(row.employeeId, {
+          employeeId: row.employeeId,
+          employeeName: row.employeeName,
+          department: row.department,
+          totalExtraMinutes: row.extraMinutes,
+        });
+      }
+    }
+
+    const employeeExtraSummaries: PayrollEmployeeExtraSummary[] = Array.from(
+      extraByEmployee.values()
+    )
+      .map((item) => ({
+        ...item,
+        totalExtra: formatDurationMinutes(item.totalExtraMinutes),
+      }))
+      .sort((a, b) => a.employeeName.localeCompare(b.employeeName));
+
     // Calculate summary statistics
     const summary: ReportSummaryStats = {
       totalRecords: allRows.length,
@@ -494,9 +559,11 @@ export async function getPayrollReportData(
       totalHalfDay: allRows.filter((r) => r.status === "HALF_DAY").length,
       totalAbsent: allRows.filter((r) => r.status === "ABSENT").length,
       totalOnLeave: allRows.filter((r) => r.status === "ON_LEAVE").length,
+      totalExtraMinutes,
+      totalExtraFormatted: formatDurationMinutes(totalExtraMinutes),
     };
 
-    return { success: true, rows: allRows, summary };
+    return { success: true, rows: allRows, summary, employeeExtraSummaries };
   } catch (error: unknown) {
     console.error("Failed to query attendance report data:", error);
     return {
@@ -531,7 +598,9 @@ export async function exportPayrollCsvAction(
       "Designation",
       "Date",
       "Check In",
+      "Late",
       "Check Out",
+      "Extra",
       "Working Hours",
       "Attendance Status",
       "Attendance Type",
@@ -550,7 +619,9 @@ export async function exportPayrollCsvAction(
         escapeCsvField(row.designation),
         escapeCsvField(row.date),
         escapeCsvField(row.punchInTime),
+        escapeCsvField(row.lateDuration),
         escapeCsvField(row.punchOutTime),
+        escapeCsvField(row.extraDuration),
         escapeCsvField(row.hoursWorked),
         escapeCsvField(row.status),
         escapeCsvField(row.attendanceType),

@@ -19,11 +19,13 @@ import {
 import {
   exportPayrollCsvAction,
   getPayrollReportData,
+  PayrollEmployeeExtraSummary,
   PayrollReportRow,
   ReportFilterInput,
   ReportSummaryStats,
   DatePreset,
 } from "@/actions/reports";
+import { formatDurationMinutes } from "@/lib/attendance-time";
 import { ResponsiveSelect } from "@/components/ui/responsive-select";
 import { ResponsiveDateInput } from "@/components/ui/responsive-date-input";
 import { COMPANY_TIME_ZONE } from "@/lib/leave-approval-utils";
@@ -35,6 +37,7 @@ interface ReportsClientProps {
   employees: { id: string; employeeId: string; name: string; departmentId: string | null }[];
   initialRows: PayrollReportRow[];
   initialSummary?: ReportSummaryStats;
+  initialEmployeeExtraSummaries?: PayrollEmployeeExtraSummary[];
 }
 
 const DATE_PRESET_OPTIONS: DatePreset[] = [
@@ -63,8 +66,12 @@ export function ReportsClient({
   employees,
   initialRows,
   initialSummary,
+  initialEmployeeExtraSummaries = [],
 }: ReportsClientProps) {
   const [rows, setRows] = useState<PayrollReportRow[]>(initialRows);
+  const [employeeExtraSummaries, setEmployeeExtraSummaries] = useState<
+    PayrollEmployeeExtraSummary[]
+  >(initialEmployeeExtraSummaries);
   const [summary, setSummary] = useState<ReportSummaryStats>(
     initialSummary || {
       totalRecords: initialRows.length,
@@ -162,6 +169,7 @@ export function ReportsClient({
         if (res.summary) {
           setSummary(res.summary);
         }
+        setEmployeeExtraSummaries(res.employeeExtraSummaries || []);
         setAppliedFilters(filters);
         setCurrentPage(1);
       } else {
@@ -197,6 +205,7 @@ export function ReportsClient({
         if (res.summary) {
           setSummary(res.summary);
         }
+        setEmployeeExtraSummaries(res.employeeExtraSummaries || []);
         setAppliedFilters(defaultFilters);
         setCurrentPage(1);
       }
@@ -264,6 +273,10 @@ export function ReportsClient({
   }, [rows, tableSearch]);
   const displayedSummary = useMemo<ReportSummaryStats>(() => {
     if (!tableSearch.trim()) return summary;
+    const totalExtraMinutes = displayedRows.reduce(
+      (sum, row) => sum + (row.extraMinutes || 0),
+      0
+    );
     return {
       totalRecords: displayedRows.length,
       totalPresent: displayedRows.filter((row) => row.status === "PRESENT").length,
@@ -271,8 +284,39 @@ export function ReportsClient({
       totalHalfDay: displayedRows.filter((row) => row.status === "HALF_DAY").length,
       totalAbsent: displayedRows.filter((row) => row.status === "ABSENT").length,
       totalOnLeave: displayedRows.filter((row) => row.status === "ON_LEAVE").length,
+      totalExtraMinutes,
+      totalExtraFormatted: formatDurationMinutes(totalExtraMinutes),
     };
   }, [displayedRows, summary, tableSearch]);
+
+  const displayedEmployeeExtraSummaries = useMemo<PayrollEmployeeExtraSummary[]>(() => {
+    if (!tableSearch.trim() && employeeExtraSummaries.length > 0) {
+      return employeeExtraSummaries;
+    }
+    const byEmployee = new Map<
+      string,
+      { employeeId: string; employeeName: string; department: string; totalExtraMinutes: number }
+    >();
+    for (const row of displayedRows) {
+      const existing = byEmployee.get(row.employeeId);
+      if (existing) {
+        existing.totalExtraMinutes += row.extraMinutes || 0;
+      } else {
+        byEmployee.set(row.employeeId, {
+          employeeId: row.employeeId,
+          employeeName: row.employeeName,
+          department: row.department,
+          totalExtraMinutes: row.extraMinutes || 0,
+        });
+      }
+    }
+    return Array.from(byEmployee.values())
+      .map((item) => ({
+        ...item,
+        totalExtra: formatDurationMinutes(item.totalExtraMinutes),
+      }))
+      .sort((a, b) => a.employeeName.localeCompare(b.employeeName));
+  }, [displayedRows, employeeExtraSummaries, tableSearch]);
 
   // Paginated rows for table view
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / pageSize));
@@ -733,9 +777,9 @@ export function ReportsClient({
       </div>
           </div >
 
-    {/* 10-Column Enterprise Table */ }
+    {/* 12-Column Enterprise Table */ }
     < div className = "overflow-x-auto" >
-      <table className="w-full min-w-225 text-left border-collapse text-xs">
+      <table className="w-full min-w-250 text-left border-collapse text-xs">
         <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-700 font-sans text-[11px] uppercase tracking-wider">
           <tr>
             <th className="py-2.5 px-3 font-bold w-12 text-center">S.No</th>
@@ -744,8 +788,10 @@ export function ReportsClient({
             <th className="py-2.5 px-3 font-bold">Department</th>
             <th className="py-2.5 px-3 font-bold">Designation</th>
             <th className="py-2.5 px-3 font-bold">Date</th>
-            <th className="py-2.5 px-3 font-bold">Check-In</th>
-            <th className="py-2.5 px-3 font-bold">Check-Out</th>
+            <th className="py-2.5 px-3 font-bold">Check-in</th>
+            <th className="py-2.5 px-3 font-bold">Late</th>
+            <th className="py-2.5 px-3 font-bold">Check-out</th>
+            <th className="py-2.5 px-3 font-bold">Extra</th>
             <th className="py-2.5 px-3 font-bold">Working Hours</th>
             <th className="py-2.5 px-3 font-bold text-center">Attendance Status</th>
           </tr>
@@ -753,7 +799,7 @@ export function ReportsClient({
         <tbody className="divide-y divide-neutral-200 font-sans print:hidden">
           {paginatedRows.length === 0 ? (
             <tr>
-              <td colSpan={10} className="py-14 text-center text-neutral-500 font-sans text-xs">
+              <td colSpan={12} className="py-14 text-center text-neutral-500 font-sans text-xs">
                 <div className="flex flex-col items-center justify-center gap-1.5">
                   <Search className="w-6 h-6 text-neutral-300" />
                   <p className="font-semibold text-neutral-800">No attendance records found</p>
@@ -798,22 +844,32 @@ export function ReportsClient({
                   {row.date}
                 </td>
 
-                {/* 7. Check-In */}
+                {/* 7. Check-in */}
                 <td className="py-2.5 px-3 font-mono text-[11px] text-neutral-800 whitespace-nowrap">
                   {row.punchInTime}
                 </td>
 
-                {/* 8. Check-Out */}
+                {/* 8. Late */}
+                <td className={`py-2.5 px-3 font-mono text-[11px] whitespace-nowrap ${row.lateMinutes > 0 ? "font-semibold text-[#B45309]" : "text-neutral-500"}`}>
+                  {row.lateDuration}
+                </td>
+
+                {/* 9. Check-out */}
                 <td className="py-2.5 px-3 font-mono text-[11px] text-neutral-800 whitespace-nowrap">
                   {row.punchOutTime}
                 </td>
 
-                {/* 9. Working Hours */}
+                {/* 10. Extra */}
+                <td className={`py-2.5 px-3 font-mono text-[11px] whitespace-nowrap ${row.extraMinutes > 0 ? "font-semibold text-primary-700" : "text-neutral-500"}`}>
+                  {row.extraDuration}
+                </td>
+
+                {/* 11. Working Hours */}
                 <td className="py-2.5 px-3 font-mono text-[11px] font-bold text-neutral-900 whitespace-nowrap">
                   {row.hoursWorked}
                 </td>
 
-                {/* 10. Attendance Status */}
+                {/* 12. Attendance Status */}
                 <td className="py-2.5 px-3 text-center whitespace-nowrap">
                   {renderStatusBadge(row.status)}
                 </td>
@@ -831,7 +887,9 @@ export function ReportsClient({
               <td className="py-2.5 px-3">{row.designation}</td>
               <td className="py-2.5 px-3">{row.date}</td>
               <td className="py-2.5 px-3">{row.punchInTime}</td>
+              <td className="py-2.5 px-3">{row.lateDuration}</td>
               <td className="py-2.5 px-3">{row.punchOutTime}</td>
+              <td className="py-2.5 px-3">{row.extraDuration}</td>
               <td className="py-2.5 px-3">{row.hoursWorked}</td>
               <td className="py-2.5 px-3 text-center">{renderStatusBadge(row.status)}</td>
             </tr>
@@ -925,6 +983,60 @@ export function ReportsClient({
   </div>
             </div >
           </div >
+
+    {/* 7. Payroll Extra Time Breakdown (Aggregated per Employee for Selected Period) */ }
+    {displayedEmployeeExtraSummaries.length > 0 && (
+      <div className="bg-white border border-neutral-200 rounded-xl shadow-xs overflow-hidden">
+        <div className="px-4 py-3 border-b border-neutral-200 bg-neutral-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <FileSpreadsheet className="w-4 h-4 text-primary-700" />
+            <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider font-sans">
+              Payroll Extra Summary ({appliedFilters.datePreset || "This Month"})
+            </span>
+          </div>
+          <span className="text-xs font-mono text-neutral-600">
+            Total Extra:{" "}
+            <strong className="text-primary-700 font-bold">
+              {displayedSummary.totalExtraFormatted || "0 mins"}
+            </strong>
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-700 font-sans text-[11px] uppercase tracking-wider">
+              <tr>
+                <th className="py-2 px-3 font-bold w-12 text-center">S.No</th>
+                <th className="py-2 px-3 font-bold">Employee ID</th>
+                <th className="py-2 px-3 font-bold">Employee Name</th>
+                <th className="py-2 px-3 font-bold">Department</th>
+                <th className="py-2 px-3 font-bold text-right">Extra</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-200 font-sans">
+              {displayedEmployeeExtraSummaries.map((item, idx) => (
+                <tr key={item.employeeId} className="hover:bg-neutral-50/80 transition-colors">
+                  <td className="py-2 px-3 font-mono text-[11px] text-neutral-500 text-center font-semibold">
+                    {idx + 1}
+                  </td>
+                  <td className="py-2 px-3 font-mono text-[11px] font-semibold text-neutral-900 whitespace-nowrap">
+                    {item.employeeId}
+                  </td>
+                  <td className="py-2 px-3 font-semibold text-neutral-900 whitespace-nowrap">
+                    {item.employeeName}
+                  </td>
+                  <td className="py-2 px-3 text-neutral-700 whitespace-nowrap">
+                    {item.department}
+                  </td>
+                  <td className={`py-2 px-3 font-mono text-[11px] text-right whitespace-nowrap ${item.totalExtraMinutes > 0 ? "font-bold text-primary-700" : "text-neutral-500"}`}>
+                    {item.totalExtra}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )}
         </div >
         );
 }

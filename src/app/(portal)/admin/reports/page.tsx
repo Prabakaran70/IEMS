@@ -41,11 +41,7 @@ export default async function AdminReportsPage() {
     },
     orderBy: { name: "asc" },
   });
-  const departmentIds = Array.from(
-    new Set(employees.map((employee) => employee.departmentId).filter(Boolean))
-  ) as string[];
   const departments = await prisma.department.findMany({
-    where: { id: { in: departmentIds } },
     select: { id: true, name: true, code: true },
     orderBy: { name: "asc" },
   });
@@ -68,6 +64,7 @@ export default async function AdminReportsPage() {
         employees={employees}
         initialRows={initialData.rows || []}
         initialSummary={initialData.summary}
+        initialEmployeeExtraSummaries={initialData.employeeExtraSummaries || []}
       />
     </>
   );
