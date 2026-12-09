@@ -1,4 +1,5 @@
 import { COMPANY_TIME_ZONE } from "@/lib/leave-approval-utils";
+import { AttendanceStatus } from "@prisma/client";
 
 export const OFFICE_CHECK_IN_SECONDS = 9 * 3600 + 30 * 60; // 9:30 AM
 export const OFFICE_CHECK_OUT_SECONDS = 18 * 3600 + 30 * 60; // 6:30 PM
@@ -26,6 +27,25 @@ export function getCompanySecondsAfterMidnight(date: Date): number {
  */
 export function isLateCheckIn(punchInTime: Date): boolean {
   return getCompanySecondsAfterMidnight(punchInTime) > OFFICE_CHECK_IN_SECONDS;
+}
+
+/**
+ * Derives daily attendance from the saved first check-in while preserving
+ * explicitly assigned half-day records.
+ */
+export function getAttendanceStatus(
+  punchInTime: Date | null,
+  currentStatus?: AttendanceStatus
+): AttendanceStatus {
+  if (currentStatus === AttendanceStatus.HALF_DAY) {
+    return AttendanceStatus.HALF_DAY;
+  }
+  if (!punchInTime) {
+    return AttendanceStatus.ABSENT;
+  }
+  return isLateCheckIn(punchInTime)
+    ? AttendanceStatus.LATE
+    : AttendanceStatus.PRESENT;
 }
 
 /**

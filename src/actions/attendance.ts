@@ -7,10 +7,10 @@ import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { AttendanceStatus, AttendanceType, RoleLevel } from "@prisma/client";
+import { AttendanceType, RoleLevel } from "@prisma/client";
 import { calculateDistanceMeters } from "@/lib/geo";
 import { getTodayDateBounds } from "@/lib/leave-approval-utils";
-import { isLateCheckIn } from "@/lib/attendance-time";
+import { getAttendanceStatus } from "@/lib/attendance-time";
 
 export interface AttendanceActionResponse<T = unknown> {
   success: boolean;
@@ -133,9 +133,7 @@ export async function punchInAction(
     // Store selfie
     const selfieUrl = await saveSelfieToDisk(selfieBase64, user.id, "in");
 
-      const initialStatus = isLateCheckIn(now)
-        ? AttendanceStatus.LATE
-        : AttendanceStatus.PRESENT;
+      const initialStatus = getAttendanceStatus(now);
 
       const attendance = await prisma.attendance.create({
         data: {

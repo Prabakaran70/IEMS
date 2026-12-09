@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AttendanceStatus, LeaveStatus, UserStatus } from "@prisma/client";
 import { AttendanceDayData } from "@/components/dashboards/attendance-overview-chart";
+import { getAttendanceStatus } from "@/lib/attendance-time";
 
 export type PeriodOption = "Day" | "Week" | "Month" | "Custom";
 
@@ -105,11 +106,7 @@ export async function getAttendanceOverviewData(
 
       const presentUsers = new Set<string>();
       attendances.forEach((a) => {
-        if (
-          a.status === AttendanceStatus.PRESENT ||
-          a.status === AttendanceStatus.LATE ||
-          a.status === AttendanceStatus.HALF_DAY
-        ) {
+        if (getAttendanceStatus(a.punchInTime, a.status) !== AttendanceStatus.ABSENT) {
           presentUsers.add(a.userId);
         }
       });
@@ -229,11 +226,7 @@ export async function getAttendanceOverviewData(
 
         const presentUsers = new Set<string>();
         dayAtts.forEach((a) => {
-          if (
-            a.status === AttendanceStatus.PRESENT ||
-            a.status === AttendanceStatus.LATE ||
-            a.status === AttendanceStatus.HALF_DAY
-          ) {
+          if (getAttendanceStatus(a.punchInTime, a.status) !== AttendanceStatus.ABSENT) {
             presentUsers.add(a.userId);
           }
         });
@@ -342,11 +335,7 @@ export async function getAttendanceOverviewData(
 
         const presentUsers = new Set<string>();
         dayAtts.forEach((a) => {
-          if (
-            a.status === AttendanceStatus.PRESENT ||
-            a.status === AttendanceStatus.LATE ||
-            a.status === AttendanceStatus.HALF_DAY
-          ) {
+          if (getAttendanceStatus(a.punchInTime, a.status) !== AttendanceStatus.ABSENT) {
             presentUsers.add(a.userId);
           }
         });
@@ -501,11 +490,7 @@ export async function getAttendanceOverviewData(
 
       const presentUsers = new Set<string>();
       dayAtts.forEach((a) => {
-        if (
-          a.status === AttendanceStatus.PRESENT ||
-          a.status === AttendanceStatus.LATE ||
-          a.status === AttendanceStatus.HALF_DAY
-        ) {
+        if (getAttendanceStatus(a.punchInTime, a.status) !== AttendanceStatus.ABSENT) {
           presentUsers.add(a.userId);
         }
       });

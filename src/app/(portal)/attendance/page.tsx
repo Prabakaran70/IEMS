@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { RoleLevel } from "@prisma/client";
 import { AttendanceClient } from "./attendance-client";
 import { AttendanceRecordItem } from "@/components/attendance/attendance-history";
+import { getAttendanceStatus } from "@/lib/attendance-time";
 
 export const metadata = {
   title: "Daily Attendance | RupeeApex HRMS",
@@ -87,8 +88,16 @@ export default async function AttendancePage() {
           roleLevel: session.user.roleLevel,
         }}
         branch={branchData}
-        todayAttendance={todayRecord as AttendanceRecordItem | null}
-        historyRecords={historyRecords as AttendanceRecordItem[]}
+        todayAttendance={todayRecord
+          ? {
+            ...todayRecord,
+            status: getAttendanceStatus(todayRecord.punchInTime, todayRecord.status),
+          } as AttendanceRecordItem
+          : null}
+        historyRecords={historyRecords.map((record) => ({
+          ...record,
+          status: getAttendanceStatus(record.punchInTime, record.status),
+        })) as AttendanceRecordItem[]}
       />
     );
 }

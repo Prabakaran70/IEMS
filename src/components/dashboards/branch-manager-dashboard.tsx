@@ -16,7 +16,6 @@ import {
 import {
   UserStatus,
   AttendanceType,
-  AttendanceStatus,
   LeaveStatus,
   LeaveType,
   OnDutyStatus,
@@ -30,6 +29,7 @@ import {
   LeaveBreakdown,
 } from "@/components/dashboards/leave-summary-chart";
 import { BranchFloorMatrix } from "@/components/dashboards/branch-floor-matrix";
+import { getAttendanceStatus } from "@/lib/attendance-time";
 
 interface BranchManagerDashboardProps {
   branchId: string | null;
@@ -251,6 +251,7 @@ export async function BranchManagerDashboard({
       select: {
         id: true,
         date: true,
+        punchInTime: true,
         status: true,
         type: true,
       },
@@ -314,7 +315,7 @@ export async function BranchManagerDashboard({
         punchInAddress: att.punchInAddress,
         punchInSelfieUrl: att.punchInSelfieUrl,
         punchOutTime: att.punchOutTime,
-        status: att.status,
+        status: getAttendanceStatus(att.punchInTime, att.status),
       });
     }
   }
@@ -390,10 +391,7 @@ export async function BranchManagerDashboard({
     });
 
     const present = dayAtts.filter(
-      (a) =>
-        a.status === AttendanceStatus.PRESENT ||
-        a.status === AttendanceStatus.LATE ||
-        a.status === AttendanceStatus.HALF_DAY
+      (a) => getAttendanceStatus(a.punchInTime, a.status) !== "ABSENT"
     ).length;
 
     const onLeave = weeklyApprovedLeaves.filter((l) => {
@@ -460,7 +458,7 @@ export async function BranchManagerDashboard({
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <Link
             href="/branch/team"
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#F1F3F5] text-[#374151] text-xs font-semibold rounded-xl border border-[#E5E7EB] shadow-2xs transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-gray-100 text-gray-700 text-xs font-semibold rounded-xl border border-[#E5E7EB] shadow-2xs transition-colors"
           >
             <Users className="w-3.5 h-3.5 text-[#6B7280]" />
             <span>Team Directory</span>
@@ -513,15 +511,15 @@ export async function BranchManagerDashboard({
 
         {/* Card 3: On Leave */}
         <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-[#FFF1B8] text-[#7A5C00] flex items-center justify-center shrink-0">
-            <Palmtree className="w-6 h-6 text-[#7A5C00]" />
+          <div className="w-12 h-12 rounded-full bg-[#FFF1B8] text-accent-800 flex items-center justify-center shrink-0">
+            <Palmtree className="w-6 h-6 text-accent-800" />
           </div>
           <div className="flex-1 min-w-0">
             <span className="text-xs font-medium text-[#6B7280] block">On Leave</span>
             <div className="text-2xl md:text-3xl font-bold tracking-tight text-[#111827] tabular-nums mt-0.5">
               {onLeaveCount.toLocaleString()}
             </div>
-            <div className="text-xs font-medium text-[#7A5C00] mt-1 flex items-center gap-1 truncate">
+            <div className="text-xs font-medium text-accent-800 mt-1 flex items-center gap-1 truncate">
               {leavesApprovedThisWeek > 0 ? (
                 <span>↑ {leavesApprovedThisWeek} this week</span>
               ) : (
@@ -555,11 +553,11 @@ export async function BranchManagerDashboard({
       {totalPendingApprovals > 0 ? (
         <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-2xl p-4 md:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FFF1B8] flex items-center justify-center text-[#7A5C00] shrink-0">
-              <Clock className="w-5 h-5 text-[#7A5C00]" />
+            <div className="w-10 h-10 rounded-xl bg-[#FFF1B8] flex items-center justify-center text-accent-800 shrink-0">
+              <Clock className="w-5 h-5 text-accent-800" />
             </div>
             <div>
-              <h3 className="text-xs font-bold text-[#7A5C00] uppercase tracking-wider">
+              <h3 className="text-xs font-bold text-accent-800 uppercase tracking-wider">
                 Pending Approvals ({totalPendingApprovals} Requests Awaiting Review)
               </h3>
               <p className="text-xs text-[#B45309] mt-0.5">
@@ -573,7 +571,7 @@ export async function BranchManagerDashboard({
               {pendingLeaves.length > 0 && (
                 <Link
                   href="/leaves/approvals"
-                  className="px-3.5 py-2 bg-white hover:bg-amber-50 text-[#7A5C00] text-xs font-semibold rounded-xl border border-[#FDE68A] shadow-2xs transition-colors"
+                  className="px-3.5 py-2 bg-white hover:bg-amber-50 text-accent-800 text-xs font-semibold rounded-xl border border-[#FDE68A] shadow-2xs transition-colors"
                 >
                   Review Leaves ({pendingLeaves.length})
                 </Link>
@@ -594,7 +592,7 @@ export async function BranchManagerDashboard({
                 <CheckCircle2 className="w-4 h-4 text-[#006837]" />
                 <span>All branch staff leaves and outdoor duty requests are up to date.</span>
               </div>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC] font-semibold">
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#E8F4ED] text-[#006837] border border-primary-200 font-semibold">
                 0 Pending
               </span>
             </div>

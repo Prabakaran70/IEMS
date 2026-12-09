@@ -4,7 +4,6 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
-  AttendanceStatus,
   AttendanceType,
   LeaveStatus,
   RoleLevel,
@@ -26,6 +25,7 @@ import {
   formatDurationMinutes,
   formatExtraDuration,
   formatLateDuration,
+  getAttendanceStatus,
 } from "@/lib/attendance-time";
 
 export type DatePreset = "Today" | "Yesterday" | "This Week" | "This Month" | "Last Month" | "Custom";
@@ -241,18 +241,8 @@ export async function getPayrollReportData(
       attendanceWhere.user = { is: userWhere };
     }
 
-    if (normalizedStatus !== "ALL" && normalizedStatus !== "ABSENT" && shouldFetchAttendances) {
-      if (normalizedStatus === "PRESENT") {
-        attendanceWhere.status = AttendanceStatus.PRESENT;
-      } else if (normalizedStatus === "LATE") {
-        attendanceWhere.status = AttendanceStatus.LATE;
-      } else if (normalizedStatus === "HALF_DAY") {
-        attendanceWhere.status = AttendanceStatus.HALF_DAY;
-      } else if (normalizedStatus === "ABSENT") {
-        attendanceWhere.status = AttendanceStatus.ABSENT;
-      } else if (normalizedStatus === "ON_DUTY") {
-        attendanceWhere.type = AttendanceType.ON_DUTY;
-      }
+    if (normalizedStatus === "ON_DUTY" && shouldFetchAttendances) {
+      attendanceWhere.type = AttendanceType.ON_DUTY;
     }
 
     // Parallel fetch for attendances and leaves matching conditions
@@ -338,7 +328,15 @@ export async function getPayrollReportData(
 
     // 1. Process Attendance Records
     for (const att of attendances) {
-      if (normalizedStatus === "ABSENT" && att.status !== AttendanceStatus.ABSENT) continue;
+      const status = getAttendanceStatus(att.punchInTime, att.status);
+      if (
+        normalizedStatus !== "ALL" &&
+        normalizedStatus !== "ON_LEAVE" &&
+        normalizedStatus !== "ON_DUTY" &&
+        status !== normalizedStatus
+      ) {
+        continue;
+      }
       let hoursWorked = "0.00 hrs";
       if (att.punchInTime && att.punchOutTime) {
         const diffMs = att.punchOutTime.getTime() - att.punchInTime.getTime();
@@ -374,7 +372,7 @@ export async function getPayrollReportData(
         punchOutAddress: att.punchOutAddress || "N/A",
         hoursWorked,
         attendanceType: att.type,
-        status: att.status,
+        status,
       });
     }
 

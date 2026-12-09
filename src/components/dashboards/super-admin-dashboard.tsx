@@ -21,6 +21,7 @@ import {
   LeaveType,
   OnDutyStatus,
 } from "@prisma/client";
+import { getAttendanceStatus } from "@/lib/attendance-time";
 import {
   AttendanceOverviewChart,
   AttendanceDayData,
@@ -293,11 +294,7 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
   // Telemetry computations: deduplicate by userId to ensure unique present count
   const uniquePresentUsers = new Set<string>();
       for (const a of attendancesToday) {
-        if (
-          a.status === AttendanceStatus.PRESENT ||
-          a.status === AttendanceStatus.LATE ||
-          a.status === AttendanceStatus.HALF_DAY
-    ) {
+        if (getAttendanceStatus(a.punchInTime, a.status) !== AttendanceStatus.ABSENT) {
       uniquePresentUsers.add(a.userId);
 }
   }
@@ -394,11 +391,7 @@ const hasAttendanceData = weeklyAttendances.length > 0;
 
     const presentUsers = new Set<string>();
         dayAtts.forEach((a) => {
-          if (
-            a.status === AttendanceStatus.PRESENT ||
-            a.status === AttendanceStatus.LATE ||
-            a.status === AttendanceStatus.HALF_DAY
-      ) {
+          if (getAttendanceStatus(a.punchInTime, a.status) !== AttendanceStatus.ABSENT) {
           presentUsers.add(a.userId);
         }
       });

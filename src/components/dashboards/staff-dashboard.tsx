@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { StaffTerminalClient } from "@/components/dashboards/staff-terminal-client";
 import { AttendanceType, AttendanceStatus, LeaveStatus } from "@prisma/client";
+import { getAttendanceStatus } from "@/lib/attendance-time";
 
 interface StaffDashboardProps {
   user: any;
@@ -113,12 +114,13 @@ export async function StaffDashboard({ user }: StaffDashboardProps) {
     let statusLabel = "Absent";
 
     if (att) {
+      const attendanceStatus = getAttendanceStatus(att.punchInTime, att.status);
       if (att.type === AttendanceType.ON_DUTY) {
         status = "ON_DUTY";
         statusLabel = "On-Duty Field Punch";
       } else {
         status = "PRESENT";
-        statusLabel = att.status === AttendanceStatus.LATE ? "Present (Late)" : "Present";
+        statusLabel = attendanceStatus === AttendanceStatus.LATE ? "Present (Late)" : "Present";
       }
     } else if (coveringLeave) {
       status = "LEAVE";
@@ -184,7 +186,7 @@ export async function StaffDashboard({ user }: StaffDashboardProps) {
           punchOutTime: todayAttendance.punchOutTime ? todayAttendance.punchOutTime.toISOString() : null,
           punchOutAddress: todayAttendance.punchOutAddress,
           type: todayAttendance.type,
-          status: todayAttendance.status,
+          status: getAttendanceStatus(todayAttendance.punchInTime, todayAttendance.status),
         } : null}
         branchName={userProfile?.branch?.name || "Assigned Branch"}
         hasActiveOD={!!todayApprovedOD}
