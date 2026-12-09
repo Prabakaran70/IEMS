@@ -53,7 +53,7 @@ export async function StaffDashboard({ user }: StaffDashboardProps) {
             { punchInTime: { gte: todayStart, lte: todayEnd } },
           ],
         },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { punchInTime: "desc" }],
       }),
       prisma.user.findUnique({
         where: { id: user.id },
@@ -68,7 +68,7 @@ export async function StaffDashboard({ user }: StaffDashboardProps) {
           userId: user.id,
           date: { gte: thirtyDaysAgoDate },
         },
-        orderBy: { date: "asc" },
+        orderBy: [{ date: "asc" }, { punchInTime: "asc" }],
       }),
       prisma.leaveRequest.findMany({
         where: {

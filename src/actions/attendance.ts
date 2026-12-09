@@ -112,23 +112,25 @@ export async function punchInAction(
     const todayStart = todayBounds.queryStart;
     const todayEnd = todayBounds.queryEnd;
 
-    // Check if attendance record already exists for today
-      const existingAttendance = await prisma.attendance.findFirst({
-        where: {
-          userId: user.id,
-          OR: [
-            { date: todayDate },
-            { punchInTime: { gte: todayStart, lte: todayEnd } },
-          ],
-        },
-      });
+    // A user can start another session only after completing the previous one.
+    const activeAttendance = await prisma.attendance.findFirst({
+      where: {
+        userId: user.id,
+        punchOutTime: null,
+        OR: [
+          { date: todayDate },
+          { punchInTime: { gte: todayStart, lte: todayEnd } },
+        ],
+      },
+      orderBy: { punchInTime: "desc" },
+    });
 
-      if(existingAttendance) {
-        return {
-          success: false,
-          error: "You have already punched in for today.",
-        };
-      }
+    if (activeAttendance) {
+      return {
+        success: false,
+        error: "You already have an active check-in. Check out before starting another session.",
+      };
+    }
 
     // Store selfie
     const selfieUrl = await saveSelfieToDisk(selfieBase64, user.id, "in");
@@ -231,33 +233,25 @@ export async function punchOutAction(
 
       const todayDate = getTodayDateOnly(todayBounds.todayDateStr);
 
-      // Fetch existing attendance record
-        const existingAttendance = await prisma.attendance.findFirst({
-          where: {
-            userId: user.id,
-            OR: [
-              { date: todayDate },
-              { punchInTime: { gte: todayStart, lte: todayEnd } },
-            ],
-          },
-          orderBy: {
-            createdAt: "desc",
-          },
-        });
+      // Complete the latest unfinished attendance session for today.
+      const existingAttendance = await prisma.attendance.findFirst({
+        where: {
+          userId: user.id,
+          punchOutTime: null,
+          OR: [
+            { date: todayDate },
+            { punchInTime: { gte: todayStart, lte: todayEnd } },
+          ],
+        },
+        orderBy: { punchInTime: "desc" },
+      });
 
-        if(!existingAttendance) {
-          return {
-            success: false,
-            error: "No punch-in record found for today. You must punch in first.",
-          };
-        }
-
-    if(existingAttendance.punchOutTime) {
-          return {
-            success: false,
-            error: "Shift already completed. You have already punched out for today.",
-          };
-    }
+      if (!existingAttendance) {
+        return {
+          success: false,
+          error: "No active check-in found for today. You must check in first.",
+        };
+      }
 
     // Save punch-out selfie
     const selfieUrl = await saveSelfieToDisk(selfieBase64, user.id, "out");

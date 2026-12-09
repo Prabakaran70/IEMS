@@ -95,6 +95,7 @@ export async function ClusterManagerDashboard({
           date: todayDate,
           user: { branchId: { in: branchIds } },
         },
+        orderBy: { createdAt: "desc" },
         include: {
           user: {
             select: {
@@ -156,10 +157,18 @@ export async function ClusterManagerDashboard({
       prisma.product.findMany({ orderBy: { name: "asc" } }),
     ]);
 
+  const latestAttendanceByUser = new Map<string, (typeof attendancesToday)[number]>();
+  for (const attendance of attendancesToday) {
+    if (!latestAttendanceByUser.has(attendance.userId)) {
+      latestAttendanceByUser.set(attendance.userId, attendance);
+    }
+  }
+  const currentAttendances = Array.from(latestAttendanceByUser.values());
+
   // Aggregate branch stats
   const branchStats = cluster.branches.map((branch) => {
     const totalStaff = branch.users.length;
-    const branchAtt = attendancesToday.filter((a) => a.user?.branchId === branch.id);
+    const branchAtt = currentAttendances.filter((a) => a.user?.branchId === branch.id);
     const inOffice = branchAtt.filter((a) => a.type === AttendanceType.REGULAR).length;
     const fieldOD = branchAtt.filter((a) => a.type === AttendanceType.ON_DUTY).length;
     const presentTotal = inOffice + fieldOD;
@@ -193,7 +202,7 @@ export async function ClusterManagerDashboard({
     );
     const totalProductStaff = productStaff.length;
 
-    const presentProductStaff = attendancesToday.filter(
+    const presentProductStaff = currentAttendances.filter(
       (a) => a.user?.productId === product.id
     ).length;
 

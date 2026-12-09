@@ -28,11 +28,27 @@ export function CameraModal({
 }: CameraModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const deviceOrientationRef = useRef<{ beta: number; gamma: number } | null>(null);
 
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState(false);
   const [capturedSizeKb, setCapturedSizeKb] = useState<number | null>(null);
+
+  useEffect(() => {
+    const handleDeviceOrientation = (event: DeviceOrientationEvent) => {
+      if (event.beta === null || event.gamma === null) return;
+      deviceOrientationRef.current = {
+        beta: event.beta,
+        gamma: event.gamma,
+      };
+    };
+
+    window.addEventListener("deviceorientation", handleDeviceOrientation);
+    return () => {
+      window.removeEventListener("deviceorientation", handleDeviceOrientation);
+    };
+  }, []);
 
   // Stop camera tracks cleanly
   const stopCamera = useCallback(() => {
@@ -116,42 +132,88 @@ export function CameraModal({
     };
   }, [isOpen, startCamera, stopCamera]);
 
-  // Capture frame & compress to max 480x480 JPEG @ quality 0.7 (<100KB)
+  // Capture an upright portrait frame and compress it for upload.
   const handleCapture = () => {
     if (!videoRef.current) return;
 
     const video = videoRef.current;
     if (video.videoWidth === 0 || video.videoHeight === 0) return;
 
+    let source: HTMLVideoElement | HTMLCanvasElement = video;
+    let sourceWidth = video.videoWidth;
+    let sourceHeight = video.videoHeight;
+
+    const rawScreenAngle =
+      window.screen.orientation?.angle ??
+      (window as Window & { orientation?: number }).orientation ??
+      0;
+    const screenAngle = ((rawScreenAngle % 360) + 360) % 360;
+    const deviceOrientation = deviceOrientationRef.current;
+    const isUpsideDown =
+      screenAngle === 180 ||
+      (screenAngle === 0 &&
+        deviceOrientation !== null &&
+        Math.abs(deviceOrientation.gamma) < 45 &&
+        (deviceOrientation.beta < -45 || deviceOrientation.beta > 135));
+    let rotationDegrees = 0;
+    if (isUpsideDown) {
+      rotationDegrees = sourceWidth > sourceHeight ? 90 : 180;
+    } else if (screenAngle === 270) {
+      rotationDegrees = 90;
+    } else if (sourceWidth > sourceHeight) {
+      rotationDegrees = -90;
+    }
+
+    if (rotationDegrees !== 0) {
+      const isQuarterTurn = Math.abs(rotationDegrees) === 90;
+      const uprightCanvas = document.createElement("canvas");
+      uprightCanvas.width = isQuarterTurn ? sourceHeight : sourceWidth;
+      uprightCanvas.height = isQuarterTurn ? sourceWidth : sourceHeight;
+      const uprightContext = uprightCanvas.getContext("2d");
+      if (!uprightContext) return;
+
+      uprightContext.translate(uprightCanvas.width / 2, uprightCanvas.height / 2);
+      uprightContext.rotate((rotationDegrees * Math.PI) / 180);
+      uprightContext.drawImage(video, -sourceWidth / 2, -sourceHeight / 2);
+      source = uprightCanvas;
+      sourceWidth = uprightCanvas.width;
+      sourceHeight = uprightCanvas.height;
+    }
+
     const canvas = document.createElement("canvas");
-    const targetDim = 480;
-    canvas.width = targetDim;
-    canvas.height = targetDim;
+    const targetWidth = 360;
+    const targetHeight = 480;
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Center crop square from video frame
-    const vWidth = video.videoWidth;
-    const vHeight = video.videoHeight;
-    const minDim = Math.min(vWidth, vHeight);
-    const startX = (vWidth - minDim) / 2;
-    const startY = (vHeight - minDim) / 2;
+    const targetAspect = targetWidth / targetHeight;
+    let cropWidth = sourceWidth;
+    let cropHeight = sourceHeight;
+    if (sourceWidth / sourceHeight > targetAspect) {
+      cropWidth = sourceHeight * targetAspect;
+    } else {
+      cropHeight = sourceWidth / targetAspect;
+    }
+    const startX = (sourceWidth - cropWidth) / 2;
+    const startY = (sourceHeight - cropHeight) / 2;
 
     // Flip horizontally to match live mirror perspective
-    ctx.translate(targetDim, 0);
+    ctx.translate(targetWidth, 0);
     ctx.scale(-1, 1);
 
     ctx.drawImage(
-      video,
+      source,
       startX,
       startY,
-      minDim,
-      minDim,
+      cropWidth,
+      cropHeight,
       0,
       0,
-      targetDim,
-      targetDim
+      targetWidth,
+      targetHeight
     );
 
     // Compress to JPEG with 0.7 quality factor
@@ -275,7 +337,7 @@ export function CameraModal({
                   <img
                     src={capturedImage}
                     alt="Captured Identity"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                   />
                 )}
 

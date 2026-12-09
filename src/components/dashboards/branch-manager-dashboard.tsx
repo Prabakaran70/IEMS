@@ -145,6 +145,7 @@ export async function BranchManagerDashboard({
         date: todayDateOnly,
         user: { branchId: resolvedBranchId },
       },
+      orderBy: { createdAt: "desc" },
       include: {
         user: {
           include: {
@@ -295,6 +296,7 @@ export async function BranchManagerDashboard({
 
   // Process attendances
   for (const att of attendancesToday) {
+    if (accountedUserIds.has(att.userId)) continue;
     accountedUserIds.add(att.userId);
     if (att.type === AttendanceType.ON_DUTY) {
       const od = onDutiesToday.find((o) => o.userId === att.userId);

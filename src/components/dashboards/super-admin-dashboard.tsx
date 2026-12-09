@@ -142,6 +142,7 @@ export async function SuperAdminDashboard({ user }: SuperAdminDashboardProps) {
           { punchInTime: { gte: todayStart, lte: todayEnd } },
         ],
       },
+      orderBy: { createdAt: "desc" },
       select: {
         id: true,
         userId: true,
@@ -303,6 +304,14 @@ const totalPresentToday = uniquePresentUsers.size;
 const totalLeavesToday = leavesToday.length;
 const totalPendingCount = pendingLeavesCount + pendingODCount;
 
+const latestAttendanceByUser = new Map<string, (typeof attendancesToday)[number]>();
+for (const attendance of attendancesToday) {
+  if (!latestAttendanceByUser.has(attendance.userId)) {
+    latestAttendanceByUser.set(attendance.userId, attendance);
+  }
+}
+const currentAttendances = Array.from(latestAttendanceByUser.values());
+
 // Leave approval metrics & authorization activity for today
 const rawApprovalsToday = leaveApprovalsToday.filter((a) => todayBounds.isToday(a.approvedAt));
 
@@ -448,7 +457,7 @@ const hasAttendanceData = weeklyAttendances.length > 0;
   const branchAttendanceMap = new Map<string, { present: number; field: number }>();
   const branchLeaveMap = new Map<string, number>();
 
-  for (const att of attendancesToday) {
+  for (const att of currentAttendances) {
     const bId = (att as any).user?.branchId;
     if (bId) {
       const cur = branchAttendanceMap.get(bId) || { present: 0, field: 0 };

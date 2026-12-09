@@ -37,13 +37,12 @@ export default async function OnDutyPage() {
   const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
 
   // Check today's attendance
-  const todayAttendance = await prisma.attendance.findUnique({
+  const todayAttendance = await prisma.attendance.findFirst({
     where: {
-      userId_date: {
-        userId: user.id,
-        date: todayDate,
-      },
+      userId: user.id,
+      date: todayDate,
     },
+    orderBy: [{ createdAt: "desc" }, { punchInTime: "desc" }],
   });
 
   const hasPunchedInToday = !!todayAttendance?.punchInTime;

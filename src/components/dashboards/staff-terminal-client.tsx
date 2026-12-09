@@ -217,10 +217,10 @@ export function StaffTerminalClient({
                       <CheckCircle2 className="w-5 h-5 text-[#006837] shrink-0" />
                       <div>
                         <h3 className="text-xs font-bold text-[#111827] uppercase font-sans tracking-wide">
-                          Shift Complete &bull; See You Tomorrow!
+                          Shift Complete
                         </h3>
                         <p className="text-xs text-[#6B7280] font-sans">
-                          Your work hours have been recorded for today.
+                          This session is recorded. You can start another session today.
                         </p>
                       </div>
                     </div>
@@ -247,6 +247,13 @@ export function StaffTerminalClient({
                         </span>
                       </div>
                     </div>
+                    <Link
+                      href="/attendance"
+                      className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-[#006837] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#004D29]"
+                    >
+                      Check In Again
+                      <ArrowRight className="h-3.5 w-3.5 text-[#FFD200]" />
+                    </Link>
                   </div>
       )}
 

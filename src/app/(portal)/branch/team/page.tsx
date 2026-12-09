@@ -228,6 +228,7 @@ export default async function BranchTeamPage({ searchParams }: PageProps) {
           userId: { in: staffIds },
           date: todayDateOnly,
         },
+        orderBy: { punchInTime: "asc" },
       }),
       prisma.leaveRequest.findMany({
         where: {

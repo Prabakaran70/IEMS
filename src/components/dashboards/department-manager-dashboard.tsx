@@ -144,6 +144,7 @@ export async function DepartmentManagerDashboard({
         date: todayDateOnly,
         user: { departmentId: resolvedDepartmentId },
       },
+      orderBy: { createdAt: "desc" },
       include: {
         user: {
           include: {
@@ -299,6 +300,7 @@ export async function DepartmentManagerDashboard({
 
   // Process attendances
   for (const att of attendancesToday) {
+    if (accountedUserIds.has(att.userId)) continue;
     accountedUserIds.add(att.userId);
     if (att.type === AttendanceType.ON_DUTY) {
       const od = onDutiesToday.find((o) => o.userId === att.userId);

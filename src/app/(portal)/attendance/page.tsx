@@ -44,9 +44,9 @@ export default async function AttendancePage() {
           { punchInTime: { gte: todayStart, lte: todayEnd } },
         ],
       },
-      orderBy: {
+      orderBy: [{
         createdAt: "desc",
-      },
+      }],
     });
 
     // Fetch past 30 days history
@@ -61,9 +61,10 @@ export default async function AttendancePage() {
           gte: thirtyDaysAgo,
         },
       },
-      orderBy: {
-        date: "desc",
-      },
+      orderBy: [
+        { date: "desc" },
+        { punchInTime: "desc" },
+      ],
     });
 
     const branchData = user.branch

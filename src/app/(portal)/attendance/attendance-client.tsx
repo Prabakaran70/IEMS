@@ -258,7 +258,8 @@ export function AttendanceClient({
 
   // ---- UI-only derived state ----
   const canPunch = !!deviceCoords && (isSuperAdmin || isInsideGeofence);
-  const nextAction: "PUNCH_IN" | "PUNCH_OUT" = hasPunchedIn ? "PUNCH_OUT" : "PUNCH_IN";
+  const nextAction: "PUNCH_IN" | "PUNCH_OUT" =
+    hasPunchedIn && !isShiftComplete ? "PUNCH_OUT" : "PUNCH_IN";
   const lowAccuracy =
     !!deviceCoords?.accuracy && deviceCoords.accuracy > targetBranch.geofenceRadiusMeters;
 
@@ -339,51 +340,52 @@ export function AttendanceClient({
 
             {/* Primary action */}
             <div className="mx-auto mt-8 max-w-md">
-              {isShiftComplete ? (
+              {isShiftComplete && (
                 <div className="rounded-xl bg-gray-50 p-5 text-center">
                   <CheckCircle2 className="mx-auto h-8 w-8 text-[#006837]" />
                   <p className="mt-2 text-base font-semibold text-gray-900">
-                    You're done for today
+                    This session is complete
                   </p>
                   <p className="mt-1 text-sm text-gray-500 tabular-nums">
                     {formatTimeString(todayRecord?.punchInTime)} – {formatTimeString(todayRecord?.punchOutTime)}
                   </p>
                 </div>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleOpenPunchModal(nextAction)}
-                    disabled={isPending || !canPunch}
-                    className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#006837] px-6 text-base font-semibold text-white shadow-sm transition hover:bg-[#004D29] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#006837]/30 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none"
-                  >
-                    {isPending ? (
-                      <>
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        Saving…
-                      </>
-                    ) : nextAction === "PUNCH_IN" ? (
-                      <>
-                        <LogIn className="h-5 w-5" />
-                        Check in
-                      </>
-                    ) : (
-                      <>
-                        <LogOut className="h-5 w-5" />
-                        Check out
-                      </>
-                    )}
-                  </button>
-
-                  <p
-                    className={`mt-3 min-h-[1.25rem] text-center text-sm ${blockedReason ? "text-amber-700" : "text-gray-500"
-                      }`}
-                    role="status"
-                  >
-                    {blockedReason || "A quick selfie is needed to confirm."}
-                  </p>
-                </>
               )}
+
+              <button
+                type="button"
+                onClick={() => handleOpenPunchModal(nextAction)}
+                disabled={isPending || !canPunch}
+                className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#006837] px-6 text-base font-semibold text-white shadow-sm transition hover:bg-[#004D29] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#006837]/30 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none"
+              >
+                {isPending ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Saving…
+                  </>
+                ) : nextAction === "PUNCH_IN" ? (
+                  <>
+                    <LogIn className="h-5 w-5" />
+                    {todayRecord ? "Start another session" : "Check in"}
+                  </>
+                ) : (
+                  <>
+                    <LogOut className="h-5 w-5" />
+                    Check out
+                  </>
+                )}
+              </button>
+
+              <p
+                className={`mt-3 min-h-[1.25rem] text-center text-sm ${blockedReason ? "text-amber-700" : "text-gray-500"
+                  }`}
+                role="status"
+              >
+                {blockedReason ||
+                  (isShiftComplete
+                    ? "Check in again to start another session today."
+                    : "A quick selfie is needed to confirm.")}
+              </p>
             </div>
           </section>
 
