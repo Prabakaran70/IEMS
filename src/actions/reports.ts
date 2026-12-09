@@ -189,37 +189,47 @@ export async function getPayrollReportData(
     const { startUtc, endUtc } = await calculateDateRange(filters);
 
     // Build user filter conditions
-    const userWhere = getPayrollReportUserScope(session.user);
+    const userConditions: Prisma.UserWhereInput[] = [];
+    const userScope = getPayrollReportUserScope(session.user);
+    if (Object.keys(userScope).length > 0) {
+      userConditions.push(userScope);
+    }
 
     if (filters.departmentId && filters.departmentId !== "ALL") {
-      userWhere.departmentId = filters.departmentId;
+      userConditions.push({ departmentId: filters.departmentId });
     }
 
     if (filters.employeeName && filters.employeeName.trim()) {
-      userWhere.name = {
-        contains: filters.employeeName.trim(),
-        mode: "insensitive",
-      };
+      userConditions.push({
+        name: {
+          contains: filters.employeeName.trim(),
+          mode: "insensitive",
+        },
+      });
     }
 
     if (filters.employeeId && filters.employeeId.trim()) {
-      userWhere.employeeId = {
-        contains: filters.employeeId.trim(),
-        mode: "insensitive",
-      };
+      userConditions.push({
+        employeeId: {
+          contains: filters.employeeId.trim(),
+          mode: "insensitive",
+        },
+      });
     }
 
     if (filters.productId && filters.productId !== "ALL") {
-      userWhere.productId = filters.productId;
+      userConditions.push({ productId: filters.productId });
     }
 
     if (filters.branchId && filters.branchId !== "ALL" && (roleLevel === RoleLevel.SUPER_ADMIN || roleLevel === RoleLevel.CLUSTER_MANAGER)) {
-      userWhere.branchId = filters.branchId;
+      userConditions.push({ branchId: filters.branchId });
     }
 
     if (filters.clusterId && filters.clusterId !== "ALL" && roleLevel === RoleLevel.SUPER_ADMIN) {
-      userWhere.branch = { is: { clusterId: filters.clusterId } };
+      userConditions.push({ branch: { is: { clusterId: filters.clusterId } } });
     }
+    const userWhere: Prisma.UserWhereInput =
+      userConditions.length > 0 ? { AND: userConditions } : {};
 
     // Determine query scoping for status
     const normalizedStatus = (filters.status || "ALL").toUpperCase();

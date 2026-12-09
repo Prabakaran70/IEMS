@@ -63,6 +63,10 @@ function getFlatBarPath(x: number, y: number, w: number, h: number): string {
   return `M ${x} ${y + h} L ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + h} Z`;
 }
 
+function formatPercentage(value: number, total: number): string {
+  return `${((value / Math.max(total, 1)) * 100).toFixed(1)}%`;
+}
+
 export function AttendanceOverviewChart({
   data: initialData,
   maxScale = 10,
@@ -422,6 +426,9 @@ export function AttendanceOverviewChart({
     if (chartData.length <= 16) return index % 2 === 0;
     return index === 0 || (index + 1) % 5 === 0 || index === chartData.length - 1;
   };
+  const hoveredData = hoveredIndex === null ? null : chartData[hoveredIndex] || null;
+  const hoveredTotal = hoveredData ? hoveredData.present + hoveredData.absent : 0;
+  const hoveredBarY = hoveredData ? getY(hoveredTotal) : 0;
 
   return (
     <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 md:p-6 shadow-xs flex flex-col justify-between relative">
@@ -893,19 +900,17 @@ export function AttendanceOverviewChart({
   )}
 
   {/* Hover Tooltip Card */}
-  {hasData && hoveredIndex !== null && chartData[hoveredIndex] && (
+  {hasData && hoveredIndex !== null && hoveredData && (
     <div
-      className="absolute z-10 bg-[#111827] text-white p-2.5 rounded-lg shadow-lg text-[11px] pointer-events-none transform -translate-x-1/2 -translate-y-full transition-all"
+      className="absolute z-10 bg-[#111827] text-white p-2.5 rounded-lg shadow-lg text-[11px] pointer-events-none transition-all"
       style={{
         left: `${(getSlotCenterX(hoveredIndex) / svgWidth) * 100}%`,
-        top: `${Math.max(
-          paddingTop + 5,
-          getY(chartData[hoveredIndex].present + chartData[hoveredIndex].absent) - 10
-        )}px`,
+        top: `${Math.max(paddingTop + 5, hoveredBarY - 10)}px`,
+        transform: `translate(-50%, ${hoveredBarY < 100 ? "0" : "-100%"})`,
       }}
     >
       <p className="font-bold border-b border-gray-700 pb-1 mb-1.5 text-gray-200">
-        {chartData[hoveredIndex].day} ({chartData[hoveredIndex].dateLabel})
+        {hoveredData.day} ({hoveredData.dateLabel})
       </p>
       <div className="space-y-1">
         {/* Present */}
@@ -917,7 +922,9 @@ export function AttendanceOverviewChart({
             />
             Present:
           </span>
-          <span className="font-bold font-mono">{chartData[hoveredIndex].present}</span>
+          <span className="font-bold font-mono">
+            {hoveredData.present} ({formatPercentage(hoveredData.present, hoveredTotal)})
+          </span>
         </div>
         {/* Absent */}
         <div className="flex items-center justify-between gap-4">
@@ -928,13 +935,15 @@ export function AttendanceOverviewChart({
             />
             Absent:
           </span>
-          <span className="font-bold font-mono">{chartData[hoveredIndex].absent}</span>
+          <span className="font-bold font-mono">
+            {hoveredData.absent} ({formatPercentage(hoveredData.absent, hoveredTotal)})
+          </span>
         </div>
         {/* Total */}
         <div className="flex items-center justify-between gap-4 pt-1 border-t border-gray-700/60 text-[#9CA3AF]">
           <span>Total:</span>
           <span className="font-bold font-mono text-white">
-            {chartData[hoveredIndex].present + chartData[hoveredIndex].absent}
+            {hoveredTotal}
           </span>
         </div>
       </div>

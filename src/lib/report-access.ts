@@ -1,7 +1,16 @@
 import { RoleLevel } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
-import { isHRTeam } from "@/lib/rbac";
+import { isDepartmentManager, isHRTeam } from "@/lib/rbac";
 import type { SessionUserInfo } from "@/lib/rbac";
+
+function isDepartmentReportManager(user: SessionUserInfo): boolean {
+  const appRoleName = (user.appRole?.name || user.appRoleName || "").toLowerCase();
+  return (
+    isDepartmentManager(user) &&
+    !isHRTeam(user) &&
+    !appRoleName.includes("hr")
+  );
+}
 
 export function canViewPayrollReports(user?: SessionUserInfo | null): boolean {
   if (!user) return false;
@@ -12,7 +21,11 @@ export function canViewPayrollReports(user?: SessionUserInfo | null): boolean {
     return true;
   }
 
-  return user.appRole ? Boolean(user.appRole.canViewReports) : isHRTeam(user);
+  if (isDepartmentReportManager(user)) return true;
+
+  return user.appRole
+    ? Boolean(user.appRole.canViewReports)
+    : isHRTeam(user);
 }
 
 export function canExportPayrollReports(user?: SessionUserInfo | null): boolean {
@@ -41,6 +54,10 @@ export function getPayrollReportUserScope(
 
   if (user.roleLevel === RoleLevel.BRANCH_MANAGER) {
     return user.branchId ? { branchId: user.branchId } : { id: user.id };
+  }
+
+  if (isDepartmentReportManager(user)) {
+    return user.departmentId ? { departmentId: user.departmentId } : { id: user.id };
   }
 
   if (user.appRole && !user.appRole.scopeAttendanceAll) {

@@ -60,7 +60,7 @@ export function getUserRole(user?: SessionUserInfo | null): UserRoleType {
   if (!user) return "BRANCH_STAFF";
 
   const designation = (user.designationTitle || "").toLowerCase().trim();
-  const appRole = (user.appRoleName || "").toLowerCase().trim();
+  const appRole = (user.appRoleName || user.appRole?.name || "").toLowerCase().trim();
   const roleLevel = user.roleLevel;
 
   // 1. Super Admin has full master privileges across all modules
@@ -293,7 +293,7 @@ export function isDepartmentManager(user?: SessionUserInfo | null): boolean {
   }
 
   const designation = (user.designationTitle || "").toLowerCase();
-  const appRole = (user.appRoleName || "").toLowerCase();
+  const appRole = (user.appRoleName || user.appRole?.name || "").toLowerCase();
   const isManagerOrHead =
     designation.includes("manager") ||
     designation.includes("head") ||
