@@ -70,18 +70,29 @@ export function AttendanceHistory({ records }: AttendanceHistoryProps) {
     });
   };
 
-  const calculateHoursWorked = (
-    inTime: Date | string,
-    outTime: Date | string | null | undefined
-  ) => {
-    if (!outTime) return "In Progress";
-    const start = new Date(inTime).getTime();
-    const end = new Date(outTime).getTime();
-    const diffMs = Math.max(0, end - start);
-    const hrs = Math.floor(diffMs / (1000 * 60 * 60));
-    const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+  const calculateDailyHoursWorked = (dayRecords: AttendanceRecordItem[]) => {
+    if (dayRecords.some((item) => !item.punchOutTime)) return "In Progress";
+
+    const totalMs = dayRecords.reduce((total, item) => {
+      if (!item.punchOutTime) return total;
+      const start = new Date(item.punchInTime).getTime();
+      const end = new Date(item.punchOutTime).getTime();
+      return total + Math.max(0, end - start);
+    }, 0);
+    const hrs = Math.floor(totalMs / (1000 * 60 * 60));
+    const mins = Math.floor((totalMs % (1000 * 60 * 60)) / (1000 * 60));
     return `${hrs}h ${mins}m`;
   };
+
+  const groupedRecords = Array.from(
+    records.reduce((groups, item) => {
+      const dateKey = new Date(item.date).toISOString().slice(0, 10);
+      const dayRecords = groups.get(dateKey) || [];
+      dayRecords.push(item);
+      groups.set(dateKey, dayRecords);
+      return groups;
+    }, new Map<string, AttendanceRecordItem[]>())
+  );
 
   return (
     <div className="space-y-2.5">
@@ -121,82 +132,106 @@ export function AttendanceHistory({ records }: AttendanceHistoryProps) {
                       </td>
                     </tr>
                   ) : (
-                    records.map((item) => (
+                    groupedRecords.map(([dateKey, dayRecords]) => (
                       <tr
-                        key={item.id}
-                        className="hover:bg-[#E8F4ED]/20 transition-colors h-9"
+                        key={dateKey}
+                        className="hover:bg-[#E8F4ED]/20 transition-colors"
                       >
                         {/* Date */}
-                        <td className="px-4 py-1.5 font-mono font-medium text-neutral-900">
-                          {formatDate(item.date)}
+                        <td className="px-4 py-1.5 align-top font-mono font-medium text-neutral-900">
+                          <div className="flex min-h-7 items-center">
+                            {formatDate(dayRecords[0].date)}
+                          </div>
                         </td>
 
                         {/* Punch In */}
-                        <td className="px-4 py-1.5">
-                          <div className="flex items-center gap-2">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={item.punchInSelfieUrl}
-                              alt="Punch In Selfie"
-                              onClick={() => setSelectedAudit({ record: item, type: "IN" })}
-                              title="Click to view full photo & GPS audit"
-                              className="w-7 h-7 rounded border border-neutral-300 object-cover cursor-pointer hover:border-neutral-900 transition-colors shrink-0 shadow-2xs"
-                            />
-                            <div className="font-mono text-[11px] text-neutral-800">
-                              {formatTime(item.punchInTime)}
-                            </div>
+                        <td className="px-4 py-1.5 align-top">
+                          <div className="flex flex-col gap-1">
+                            {dayRecords.map((item) => (
+                              <div key={item.id} className="flex min-h-7 items-center gap-2">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={item.punchInSelfieUrl}
+                                  alt="Punch In Selfie"
+                                  onClick={() => setSelectedAudit({ record: item, type: "IN" })}
+                                  title="Click to view full photo & GPS audit"
+                                  className="w-7 h-7 rounded border border-neutral-300 object-cover cursor-pointer hover:border-neutral-900 transition-colors shrink-0 shadow-2xs"
+                                />
+                                <div className="font-mono text-[11px] text-neutral-800">
+                                  {formatTime(item.punchInTime)}
+                                </div>
+                              </div>
+                            ))}
                           </div>
                         </td>
 
                         {/* Punch Out */}
-                        <td className="px-4 py-1.5">
-                          {item.punchOutTime && item.punchOutSelfieUrl ? (
-                            <div className="flex items-center gap-2">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={item.punchOutSelfieUrl}
-                                alt="Punch Out Selfie"
-                                onClick={() => setSelectedAudit({ record: item, type: "OUT" })}
-                                title="Click to view full photo & GPS audit"
-                                className="w-7 h-7 rounded border border-neutral-300 object-cover cursor-pointer hover:border-neutral-900 transition-colors shrink-0 shadow-2xs"
-                              />
-                              <div className="font-mono text-[11px] text-neutral-800">
-                                {formatTime(item.punchOutTime)}
+                        <td className="px-4 py-1.5 align-top">
+                          <div className="flex flex-col gap-1">
+                            {dayRecords.map((item) => (
+                              <div key={item.id} className="flex min-h-7 items-center gap-2">
+                                {item.punchOutTime && item.punchOutSelfieUrl ? (
+                                  <>
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={item.punchOutSelfieUrl}
+                                      alt="Punch Out Selfie"
+                                      onClick={() => setSelectedAudit({ record: item, type: "OUT" })}
+                                      title="Click to view full photo & GPS audit"
+                                      className="w-7 h-7 rounded border border-neutral-300 object-cover cursor-pointer hover:border-neutral-900 transition-colors shrink-0 shadow-2xs"
+                                    />
+                                    <div className="font-mono text-[11px] text-neutral-800">
+                                      {formatTime(item.punchOutTime)}
+                                    </div>
+                                  </>
+                                ) : (
+                                  <span className="font-mono text-[11px] text-neutral-400 italic">
+                                    Awaiting Checkout
+                                  </span>
+                                )}
                               </div>
-                            </div>
-                          ) : (
-                            <span className="font-mono text-[11px] text-neutral-400 italic">
-                              Awaiting Checkout
-                            </span>
-                          )}
+                            ))}
+                          </div>
                         </td>
 
                         {/* Hours Worked */}
-                        <td className="px-4 py-1.5 text-center font-mono text-[11px] text-neutral-700">
-                          <span className="px-2 py-0.5 rounded bg-neutral-100 border border-neutral-200">
-                            {calculateHoursWorked(item.punchInTime, item.punchOutTime)}
-                          </span>
+                        <td className="px-4 py-1.5 align-top text-center font-mono text-[11px] text-neutral-700">
+                          <div className="flex flex-col items-center gap-1">
+                            <span className="flex min-h-7 items-center px-2 py-0.5 rounded bg-neutral-100 border border-neutral-200">
+                              {calculateDailyHoursWorked(dayRecords)}
+                            </span>
+                          </div>
                         </td>
 
                         {/* Type */}
-                        <td className="px-4 py-1.5 font-mono text-[11px] text-neutral-600">
-                          {item.type}
+                        <td className="px-4 py-1.5 align-top font-mono text-[11px] text-neutral-600">
+                          <div className="flex min-h-7 flex-col justify-center gap-1">
+                            {dayRecords.map((item) => (
+                              <span key={item.id} className="flex min-h-7 items-center">
+                                {item.type}
+                              </span>
+                            ))}
+                          </div>
                         </td>
 
                         {/* Status Badge */}
-                        <td className="px-4 py-1.5 text-right">
-                          <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border font-mono ${statusBadgeStyles[item.status]
-                              }`}
-                          >
-                            {item.status === AttendanceStatus.LATE && (
-                              <Clock3 className="w-3 h-3 mr-1 text-[#F59E0B]" />
-                            )}
-                            {item.status === AttendanceStatus.PRESENT && (
-                              <CheckCircle2 className="w-3 h-3 mr-1 text-[#006837]" />
-                            )}
-                            {item.status}
-                          </span>
+                        <td className="px-4 py-1.5 align-top text-right">
+                          <div className="flex flex-col items-end gap-1">
+                            {dayRecords.map((item) => (
+                              <span
+                                key={item.id}
+                                className={`inline-flex min-h-7 items-center rounded-full px-2 py-0.5 text-[11px] font-medium border font-mono ${statusBadgeStyles[item.status]}`}
+                              >
+                                {item.status === AttendanceStatus.LATE && (
+                                  <Clock3 className="w-3 h-3 mr-1 text-[#F59E0B]" />
+                                )}
+                                {item.status === AttendanceStatus.PRESENT && (
+                                  <CheckCircle2 className="w-3 h-3 mr-1 text-[#006837]" />
+                                )}
+                                {item.status}
+                              </span>
+                            ))}
+                          </div>
                         </td>
                       </tr>
                     ))

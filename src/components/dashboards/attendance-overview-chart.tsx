@@ -32,6 +32,11 @@ const ATTENDANCE_COLORS = {
   absent: "#FBBF24",
 } as const;
 
+const ATTENDANCE_PIE_COLORS = {
+  present: "#006837",
+  absent: "#FFD200",
+} as const;
+
 export type AttendanceFilterOption = PeriodOption;
 
 interface AttendanceOverviewChartProps {
@@ -63,6 +68,22 @@ function getFlatBarPath(x: number, y: number, w: number, h: number): string {
   return `M ${x} ${y + h} L ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + h} Z`;
 }
 
+function getPieSlicePath(
+  cx: number,
+  cy: number,
+  radius: number,
+  startAngle: number,
+  endAngle: number
+): string {
+  const startX = cx + radius * Math.cos(startAngle);
+  const startY = cy + radius * Math.sin(startAngle);
+  const endX = cx + radius * Math.cos(endAngle);
+  const endY = cy + radius * Math.sin(endAngle);
+  const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
+
+  return `M ${cx} ${cy} L ${startX} ${startY} A ${radius} ${radius} 0 ${largeArc} 1 ${endX} ${endY} Z`;
+}
+
 function formatPercentage(value: number, total: number): string {
   return `${((value / Math.max(total, 1)) * 100).toFixed(1)}%`;
 }
@@ -76,6 +97,7 @@ export function AttendanceOverviewChart({
 }: AttendanceOverviewChartProps) {
   // Day is selected by default as required
   const [selectedPeriod, setSelectedPeriod] = useState<AttendanceFilterOption>("Day");
+  const [chartType, setChartType] = useState<"pie" | "bar">("pie");
   const [chartData, setChartData] = useState<AttendanceDayData[]>(() => {
     if (initialData && initialData.length > 0) {
       if (initialData.length > 1) {
@@ -101,6 +123,7 @@ export function AttendanceOverviewChart({
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const [isCustomRangeOpen, setIsCustomRangeOpen] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [isPieHovered, setIsPieHovered] = useState(false);
 
   // Month & Year picker state
   const now = new Date();
@@ -429,6 +452,22 @@ export function AttendanceOverviewChart({
   const hoveredData = hoveredIndex === null ? null : chartData[hoveredIndex] || null;
   const hoveredTotal = hoveredData ? hoveredData.present + hoveredData.absent : 0;
   const hoveredBarY = hoveredData ? getY(hoveredTotal) : 0;
+  const pieTotal = summary.present + summary.absent;
+  const pieStartAngle = -Math.PI / 2;
+  const presentEndAngle =
+    pieStartAngle + (pieTotal > 0 ? (summary.present / pieTotal) * Math.PI * 2 : 0);
+  const pieRadius = 82;
+  const pieLabelRadius = pieRadius * 0.58;
+  const getPieLabelPosition = (angle: number) => ({
+    x: svgWidth / 2 + pieLabelRadius * Math.cos(angle),
+    y: svgHeight / 2 + pieLabelRadius * Math.sin(angle),
+  });
+  const presentLabelPosition = getPieLabelPosition(
+    (pieStartAngle + presentEndAngle) / 2
+  );
+  const absentLabelPosition = getPieLabelPosition(
+    (presentEndAngle + pieStartAngle + Math.PI * 2) / 2
+  );
 
   return (
     <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 md:p-6 shadow-xs flex flex-col justify-between relative">
@@ -449,7 +488,38 @@ export function AttendanceOverviewChart({
         </div>
 
         {/* Date Filter Dropdown ("Select Period: Day / Week / Month / Custom") */}
-        <div className="flex items-center gap-2 self-start sm:self-auto relative">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto relative">
+          <div
+            role="group"
+            aria-label="Attendance chart type"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs"
+          >
+            <span className={chartType === "pie" ? "font-semibold text-[#006837]" : "text-[#6B7280]"}>
+              Pie
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-label="Switch between pie and bar chart"
+              aria-checked={chartType === "bar"}
+              onClick={() => {
+                setChartType((current) => (current === "pie" ? "bar" : "pie"));
+                setHoveredIndex(null);
+              }}
+              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#16A34A] focus:ring-offset-1 ${
+                chartType === "bar" ? "bg-[#006837]" : "bg-[#D1D5DB]"
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                  chartType === "bar" ? "translate-x-4" : "translate-x-0.5"
+                }`}
+              />
+            </button>
+            <span className={chartType === "bar" ? "font-semibold text-[#006837]" : "text-[#6B7280]"}>
+              Bar
+            </span>
+          </div>
           <label className="text-xs font-medium text-[#6B7280] hidden sm:inline-block">
             Select Period:
           </label>
@@ -656,7 +726,12 @@ export function AttendanceOverviewChart({
     <div className="flex items-center gap-2">
       <span
         className="w-3.5 h-3 rounded-[3px] shrink-0"
-        style={{ backgroundColor: ATTENDANCE_COLORS.present }}
+        style={{
+          backgroundColor:
+            chartType === "pie"
+              ? ATTENDANCE_PIE_COLORS.present
+              : ATTENDANCE_COLORS.present,
+        }}
       />
       <span className="font-semibold text-[#374151]">Present</span>
       <span className="font-mono font-bold text-[#15803D] text-xs">
@@ -668,7 +743,12 @@ export function AttendanceOverviewChart({
     <div className="flex items-center gap-2">
       <span
         className="w-3.5 h-3 rounded-[3px] shrink-0"
-        style={{ backgroundColor: ATTENDANCE_COLORS.absent }}
+        style={{
+          backgroundColor:
+            chartType === "pie"
+              ? ATTENDANCE_PIE_COLORS.absent
+              : ATTENDANCE_COLORS.absent,
+        }}
       />
       <span className="font-semibold text-[#374151]">Absent</span>
       <span className="font-mono font-bold text-[#D97706] text-xs">
@@ -680,6 +760,134 @@ export function AttendanceOverviewChart({
 
 {/* 5. Chart Canvas Area */ }
 <div className="relative mt-3 w-full overflow-hidden">
+  {chartType === "pie" ? (
+    <svg
+      viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+      className="w-full h-auto select-none"
+      role="img"
+      aria-label={`Attendance pie chart: ${summary.present} present, ${summary.absent} absent`}
+    >
+      <title>
+        Attendance distribution: {summary.present} present and {summary.absent} absent
+      </title>
+      {pieTotal === 0 ? (
+        <>
+          <circle
+            cx={svgWidth / 2}
+            cy={svgHeight / 2}
+            r={pieRadius}
+            fill="#F1F3F5"
+            onMouseEnter={() => setIsPieHovered(true)}
+            onMouseLeave={() => setIsPieHovered(false)}
+          />
+          <text
+            x={svgWidth / 2}
+            y={svgHeight / 2}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fill="#374151"
+            fontSize="16"
+            fontWeight="700"
+          >
+            0
+          </text>
+        </>
+      ) : summary.present === 0 ? (
+        <>
+          <circle
+            cx={svgWidth / 2}
+            cy={svgHeight / 2}
+            r={pieRadius}
+            fill={ATTENDANCE_PIE_COLORS.absent}
+            onMouseEnter={() => setIsPieHovered(true)}
+            onMouseLeave={() => setIsPieHovered(false)}
+          />
+          <text
+            x={svgWidth / 2}
+            y={svgHeight / 2}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fill="#004D29"
+            fontSize="16"
+            fontWeight="700"
+          >
+            {summary.absent}
+          </text>
+        </>
+      ) : summary.absent === 0 ? (
+        <>
+          <circle
+            cx={svgWidth / 2}
+            cy={svgHeight / 2}
+            r={pieRadius}
+            fill={ATTENDANCE_PIE_COLORS.present}
+            onMouseEnter={() => setIsPieHovered(true)}
+            onMouseLeave={() => setIsPieHovered(false)}
+          />
+          <text
+            x={svgWidth / 2}
+            y={svgHeight / 2}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fill="white"
+            fontSize="16"
+            fontWeight="700"
+          >
+            {summary.present}
+          </text>
+        </>
+      ) : (
+        <>
+          <path
+            d={getPieSlicePath(
+              svgWidth / 2,
+              svgHeight / 2,
+              pieRadius,
+              pieStartAngle,
+              presentEndAngle
+            )}
+            fill={ATTENDANCE_PIE_COLORS.present}
+            onMouseEnter={() => setIsPieHovered(true)}
+            onMouseLeave={() => setIsPieHovered(false)}
+          />
+          <path
+            d={getPieSlicePath(
+              svgWidth / 2,
+              svgHeight / 2,
+              pieRadius,
+              presentEndAngle,
+              pieStartAngle + Math.PI * 2
+            )}
+            fill={ATTENDANCE_PIE_COLORS.absent}
+            onMouseEnter={() => setIsPieHovered(true)}
+            onMouseLeave={() => setIsPieHovered(false)}
+          />
+          <text
+            x={presentLabelPosition.x}
+            y={presentLabelPosition.y}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fill="white"
+            fontSize="16"
+            fontWeight="700"
+          >
+            {summary.present}
+          </text>
+          <text
+            x={absentLabelPosition.x}
+            y={absentLabelPosition.y}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fill="#004D29"
+            fontSize="16"
+            fontWeight="700"
+          >
+            {summary.absent}
+          </text>
+        </>
+      )}
+    </svg>
+  ) : (
   <svg
     viewBox={`0 0 ${svgWidth} ${svgHeight}`}
     className="w-full h-auto overflow-visible select-none"
@@ -849,6 +1057,7 @@ export function AttendanceOverviewChart({
       </>
     )}
   </svg>
+  )}
 
   {/* Loading Spinner Overlay */}
   {isLoading && (
@@ -856,6 +1065,47 @@ export function AttendanceOverviewChart({
       <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-xl border border-[#E5E7EB] shadow-md text-xs font-semibold text-[#16A34A]">
         <Loader2 className="w-4 h-4 animate-spin text-[#16A34A]" />
         <span>Updating Attendance...</span>
+      </div>
+    </div>
+  )}
+
+  {chartType === "pie" && hasData && isPieHovered && (
+    <div
+      role="tooltip"
+      className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-lg bg-[#111827] p-2.5 text-[11px] text-white shadow-lg pointer-events-none"
+    >
+      <p className="mb-1.5 border-b border-gray-700 pb-1 font-bold text-gray-200">
+        {selectedPeriodLabel || selectedPeriod} Attendance
+      </p>
+      <div className="space-y-1">
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-xs text-[#86EFAC]">
+            <span
+              className="h-2.5 w-2.5 rounded-[2px]"
+              style={{ backgroundColor: ATTENDANCE_PIE_COLORS.present }}
+            />
+            Present:
+          </span>
+          <span className="font-bold font-mono">
+            {summary.present} ({formatPercentage(summary.present, pieTotal)})
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-xs text-[#FDE68A]">
+            <span
+              className="h-2.5 w-2.5 rounded-[2px]"
+              style={{ backgroundColor: ATTENDANCE_PIE_COLORS.absent }}
+            />
+            Absent:
+          </span>
+          <span className="font-bold font-mono">
+            {summary.absent} ({formatPercentage(summary.absent, pieTotal)})
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-t border-gray-700/60 pt-1 text-[#9CA3AF]">
+          <span>Total:</span>
+          <span className="font-bold font-mono text-white">{pieTotal}</span>
+        </div>
       </div>
     </div>
   )}
@@ -900,7 +1150,7 @@ export function AttendanceOverviewChart({
   )}
 
   {/* Hover Tooltip Card */}
-  {hasData && hoveredIndex !== null && hoveredData && (
+  {chartType === "bar" && hasData && hoveredIndex !== null && hoveredData && (
     <div
       className="absolute z-10 bg-[#111827] text-white p-2.5 rounded-lg shadow-lg text-[11px] pointer-events-none transition-all"
       style={{

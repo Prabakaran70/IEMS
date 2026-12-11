@@ -13,9 +13,10 @@ import {
   EyeOff,
   CheckCircle2,
 } from "lucide-react";
-import { PwaInstallButton } from "@/components/pwa/pwa-provider";
+import { PwaInstallButton, usePwa } from "@/components/pwa/pwa-provider";
 
 export function LoginClient() {
+  const { isStandalone } = usePwa();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [identifier, setIdentifier] = useState("");
@@ -72,7 +73,11 @@ export function LoginClient() {
         </div>
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8F4ED] border border-[#A9D8BC] text-[#006837] text-xs font-semibold shadow-2xs mb-1">
           <Building2 className="w-3.5 h-3.5 text-[#006837]" />
-          <span>Integrated Enterprise Management System</span>
+          <span>
+            {isStandalone
+              ? "Welcome to RupeeApex Groups Of Companies"
+              : "Integrated Enterprise Management System"}
+          </span>
         </div>
         <p className="text-xs text-[#6B7280]">
           Sign in to access your enterprise workspace.
