@@ -41,6 +41,7 @@ import {
   Shield,
   ClipboardList,
   CheckCircle2,
+  UserRound,
 } from "lucide-react";
 import {
   getPendingApprovalsSummary,
@@ -280,6 +281,12 @@ export function AppShell({ user, children }: AppShellProps) {
           name: "Dashboard",
           href: "/dashboard",
           icon: LayoutDashboard,
+          allowedRoles: mainMenuRoles,
+        },
+        {
+          name: "My Profile",
+          href: "/profile",
+          icon: UserRound,
           allowedRoles: mainMenuRoles,
         },
         {
@@ -549,10 +556,10 @@ export function AppShell({ user, children }: AppShellProps) {
   const roleBadgeStyles: Record<RoleLevel, string> = {
     [RoleLevel.SUPER_ADMIN]: "bg-[#004D29] text-white",
     [RoleLevel.CLUSTER_MANAGER]: "bg-[#006837] text-white",
-    [RoleLevel.BRANCH_MANAGER]: "bg-[#FFF1B8] text-[#7A5C00] border border-[#FFD200]/50",
+    [RoleLevel.BRANCH_MANAGER]: "bg-accent-100 text-accent-800 border border-accent-500/50",
     [RoleLevel.MANAGER]: "bg-[#ECFDF5] text-[#004D29] border border-[#6EE7B7]",
-    [RoleLevel.BRANCH_STAFF]: "bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]",
-    [RoleLevel.STAFF]: "bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]",
+    [RoleLevel.BRANCH_STAFF]: "bg-primary-50 text-primary-700 border border-primary-200",
+    [RoleLevel.STAFF]: "bg-primary-50 text-primary-700 border border-primary-200",
   };
 
   const roleLabels: Record<RoleLevel, string> = {
@@ -708,7 +715,7 @@ export function AppShell({ user, children }: AppShellProps) {
                         ? "bg-[#E8F4ED] text-[#006837] font-bold border-l-[3px] border-[#006837] shadow-2xs"
                         : isActive
                           ? "bg-[#E8F4ED]/50 text-[#006837] font-semibold border-l-[3px] border-[#006837]"
-                          : "text-[#374151] font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
+                          : "text-gray-700 font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
                         } ${isCollapsed && !isMobile ? "justify-center px-2 py-2" : "px-3 py-2"}`}
                     >
                       <Link
@@ -786,7 +793,7 @@ export function AppShell({ user, children }: AppShellProps) {
                               }}
                               className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[11px] transition-colors relative ${subActive
                                 ? "bg-[#E8F4ED] text-[#006837] font-bold shadow-2xs"
-                                : "text-[#6B7280] font-medium hover:text-[#111827] hover:bg-[#F1F3F5]"
+                                : "text-[#6B7280] font-medium hover:text-[#111827] hover:bg-gray-100"
                                 }`}
                             >
                               <span
@@ -819,7 +826,7 @@ export function AppShell({ user, children }: AppShellProps) {
                   title={isCollapsed && !isMobile ? `${item.name}${badgeCount > 0 ? ` (${badgeCount} pending)` : ""}` : undefined}
                   className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all relative ${isActive
                     ? "bg-[#E8F4ED] text-[#006837] font-bold border-l-[3px] border-[#006837] shadow-2xs"
-                    : "text-[#374151] font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
+                    : "text-gray-700 font-medium hover:text-[#006837] hover:bg-[#F7F8FA]"
                     } ${isCollapsed && !isMobile ? "justify-center px-2" : ""}`}
                 >
                   <Icon
@@ -830,14 +837,14 @@ export function AppShell({ user, children }: AppShellProps) {
                     <>
                       <span className="truncate flex-1">{item.name}</span>
                       {badgeCount > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF1B8] text-[#7A5C00] border border-[#FFD200]/50 animate-pulse">
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF1B8] text-accent-800 border border-[#FFD200]/50 animate-pulse">
                           {badgeCount}
                         </span>
                       )}
                     </>
                   ) : (
                     badgeCount > 0 && (
-                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#7A5C00] ring-2 ring-white" />
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent-800 ring-2 ring-white" />
                     )
                   )}
                 </Link>
@@ -853,7 +860,7 @@ export function AppShell({ user, children }: AppShellProps) {
     <div className="flex h-dvh w-full bg-[#F7F8FA] overflow-hidden font-sans">
       {/* 1. DESKTOP SIDEBAR */}
       <aside
-        className={`hidden md:flex flex-col justify-between h-full bg-white border-r border-[#E5E7EB] transition-all duration-200 select-none shrink-0 relative ${isCollapsed ? "w-[68px]" : "w-[240px]"
+        className={`hidden md:flex flex-col justify-between h-full bg-white border-r border-[#E5E7EB] transition-all duration-200 select-none shrink-0 relative ${isCollapsed ? "w-17" : "w-60"
           }`}
       >
         {/* Brand Header */}
@@ -895,7 +902,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 <img
                   src="/brand/rupeeapex-logo.png"
                   alt="Rupeeapex"
-                  className="h-10 w-auto max-w-[170px] object-contain transition-all"
+                  className="h-10 w-auto max-w-42.5 object-contain transition-all"
                 />
               </Link>
 
@@ -948,14 +955,14 @@ export function AppShell({ user, children }: AppShellProps) {
           />
 
           {/* Slide-out Menu */}
-          <div className="relative w-[280px] max-w-[85vw] h-full bg-white border-r border-[#E5E7EB] shadow-2xl flex flex-col justify-between z-10 animate-in slide-in-from-left duration-200">
+          <div className="relative w-70 max-w-[85vw] h-full bg-white border-r border-[#E5E7EB] shadow-2xl flex flex-col justify-between z-10 animate-in slide-in-from-left duration-200">
             <div className="flex-1 flex flex-col min-h-0">
               <div className="h-16 px-4 border-b border-[#E5E7EB] flex items-center justify-between bg-white shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/brand/rupeeapex-logo.png"
                   alt="Rupeeapex"
-                  className="h-9 w-auto max-w-[160px] object-contain"
+                  className="h-9 w-auto max-w-40 object-contain"
                 />
                 <button
                   type="button"
@@ -1033,7 +1040,7 @@ export function AppShell({ user, children }: AppShellProps) {
                   >
                     <Bell className="w-4 h-4" />
                     {approvalsSummary && approvalsSummary.totalPendingCount > 0 ? (
-                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-black text-white bg-[#DC2626] rounded-full ring-2 ring-white">
+                      <span className="absolute -top-1 -right-1 min-w-4.5 h-4.5 px-1 flex items-center justify-center text-[10px] font-black text-white bg-[#DC2626] rounded-full ring-2 ring-white">
                         {approvalsSummary.totalPendingCount}
                       </span>
                     ) : (
@@ -1056,18 +1063,18 @@ export function AppShell({ user, children }: AppShellProps) {
                           </div>
                         </div>
                         {approvalsSummary && approvalsSummary.totalPendingCount > 0 ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF1B8] text-[#7A5C00] border border-[#FFD200]/50">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF1B8] text-accent-800 border border-[#FFD200]/50">
                             {approvalsSummary.totalPendingCount} Action{approvalsSummary.totalPendingCount === 1 ? "" : "s"}
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F4ED] text-[#006837] border border-[#A9D8BC]">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F4ED] text-[#006837] border border-primary-200">
                             All Clear
                           </span>
                         )}
                       </div>
 
                       {/* Dropdown Content Body */}
-                      <div className="max-h-[340px] overflow-y-auto divide-y divide-[#E5E7EB]">
+                      <div className="max-h-85 overflow-y-auto divide-y divide-[#E5E7EB]">
                         {!approvalsSummary || approvalsSummary.totalPendingCount === 0 ? (
                           <div className="p-6 text-center">
                             <div className="w-10 h-10 mx-auto rounded-full bg-[#E8F4ED] text-[#006837] flex items-center justify-center mb-2">
@@ -1088,7 +1095,7 @@ export function AppShell({ user, children }: AppShellProps) {
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] shrink-0" />
+                                    <span className="w-1.5 h-1.5 rounded-full bg-semantic-warning shrink-0" />
                                     <span className="text-xs font-bold text-[#111827] truncate">
                                       {leave.userName}
                                     </span>
@@ -1096,12 +1103,12 @@ export function AppShell({ user, children }: AppShellProps) {
                                       ({leave.userDesignation})
                                     </span>
                                   </div>
-                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] uppercase shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#EFF6FF] text-semantic-info border border-[#BFDBFE] uppercase shrink-0">
                                     {leave.leaveType}
                                   </span>
                                 </div>
 
-                                <p className="text-[11px] text-[#374151] line-clamp-1 italic">
+                                <p className="text-[11px] text-gray-700 line-clamp-1 italic">
                                   &ldquo;{leave.reason}&rdquo;
                                 </p>
 
@@ -1146,12 +1153,12 @@ export function AppShell({ user, children }: AppShellProps) {
                                       ({od.userDesignation})
                                     </span>
                                   </div>
-                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#EFF6FF] text-blue-600 border border-[#BFDBFE] shrink-0">
                                     On-Duty
                                   </span>
                                 </div>
 
-                                <p className="text-[11px] text-[#374151] line-clamp-1">
+                                <p className="text-[11px] text-gray-700 line-clamp-1">
                                   To: {od.destination} • {od.purpose}
                                 </p>
 
@@ -1205,7 +1212,7 @@ export function AppShell({ user, children }: AppShellProps) {
 
                 {/* Role Chip */}
                 <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-tight shadow-2xs truncate max-w-[105px] sm:max-w-none ${roleBadgeStyles[user.roleLevel]
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-tight shadow-2xs truncate max-w-26.25 sm:max-w-none ${roleBadgeStyles[user.roleLevel]
                     }`}
                 >
                   {user.appRole?.name ? user.appRole.name.toUpperCase() : roleLabels[user.roleLevel]}

@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     agentUpgrade: false,
+    serverActions: {
+      bodySizeLimit: "8mb",
+    },
   },
   async headers() {
     return [

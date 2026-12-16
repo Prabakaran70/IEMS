@@ -324,6 +324,7 @@ export async function createEmployeeAction(
         profilePicUrl: parsed.data.profilePicUrl || null,
         currentAddress: parsed.data.currentAddress || null,
         permanentAddress: parsed.data.permanentAddress || null,
+        sameAsCurrentAddress: parsed.data.sameAsCurrentAddress,
         personalEmail: parsed.data.personalEmail,
         personalPhone: parsed.data.personalPhone ? parsed.data.personalPhone.replace(/\D/g, "") : null,
         corporateEmail: parsed.data.email || null,
@@ -331,7 +332,7 @@ export async function createEmployeeAction(
         emergencyContactName: parsed.data.emergencyContactName || null,
         emergencyContactPhone: parsed.data.emergencyContactPhone || null,
         emergencyRelationship: parsed.data.emergencyRelationship || null,
-        rfidCardNumber: null,
+        rfidCardNumber: parsed.data.rfidCardNumber || null,
         jobTitle: parsed.data.jobTitle || null,
         reportingManager: parsed.data.reportingManager || null,
         workLocation: parsed.data.workLocation || null,
@@ -374,6 +375,7 @@ export async function createEmployeeAction(
   });
 
   revalidatePath("/admin/employees");
+  revalidatePath("/profile");
   revalidatePath("/admin/branches");
   revalidatePath("/admin/masters");
 
@@ -677,6 +679,7 @@ export async function updateEmployeeAction(
     });
 
     revalidatePath("/admin/employees");
+    revalidatePath("/profile");
     revalidatePath("/admin/branches");
 
     return {
@@ -731,6 +734,7 @@ export async function toggleEmployeeStatusAction(
     });
 
     revalidatePath("/admin/employees");
+    revalidatePath("/profile");
     return { success: true, data: updated };
   } catch (err: unknown) {
     const message =
@@ -750,11 +754,12 @@ export async function importEmployeesAction(
     }
 
     // Preload system lookups
-    const [designations, departments, branches, products] = await Promise.all([
+    const [designations, departments, branches, products, clusters] = await Promise.all([
       prisma.designation.findMany(),
       prisma.department.findMany(),
       prisma.branch.findMany(),
       prisma.product.findMany(),
+      prisma.cluster.findMany(),
     ]);
 
     const defaultDesignation =
@@ -859,10 +864,29 @@ export async function importEmployeesAction(
       const cleanPhone = row.phone ? row.phone.replace(/\D/g, "") : null;
 
       // Status
+      const normalizedStatus = row.status?.trim().toUpperCase();
       const status: UserStatus =
-        row.status && row.status.trim().toUpperCase() === "INACTIVE"
+        normalizedStatus === "INACTIVE"
           ? UserStatus.INACTIVE
-          : UserStatus.ACTIVE;
+          : normalizedStatus === "ON_LEAVE"
+            ? UserStatus.ON_LEAVE
+            : UserStatus.ACTIVE;
+
+      const normalizedWorkLocation =
+        row.workLocation?.trim().toUpperCase() || (matchedBranchId ? "BRANCH" : "HEAD_OFFICE");
+      const effectiveBranchId =
+        normalizedWorkLocation === "BRANCH" ? matchedBranchId : null;
+
+      let matchedClusterId: string | null = null;
+      if (row.cluster?.trim()) {
+        const clusterSearch = row.cluster.trim().toLowerCase();
+        const found = clusters.find(
+          (cluster) =>
+            cluster.name.toLowerCase() === clusterSearch ||
+            cluster.id === row.cluster
+        );
+        if (found) matchedClusterId = found.id;
+      }
 
       // Check existing user by email or employeeId
       const existingUser = await prisma.user.findFirst({
@@ -872,7 +896,10 @@ export async function importEmployeesAction(
             ...(row.employeeId && row.employeeId.trim() ? [{ employeeId: row.employeeId.trim().toUpperCase() }] : []),
           ],
         },
-        include: { designation: { select: { roleLevel: true } } },
+        include: {
+          designation: { select: { roleLevel: true } },
+          managedCluster: { select: { id: true } },
+        },
       });
 
       const parsedImportRole = parseAssignableRoleLevelInput(row.roleLevel);
@@ -899,12 +926,13 @@ export async function importEmployeesAction(
           where: { id: existingUser.id },
           data: {
             name,
+            email: rawEmail,
             phone: cleanPhone || existingUser.phone,
             ...(customPasswordHash ? { passwordHash: customPasswordHash } : {}),
             designationId: matchedDesignation.id,
             roleLevel: parsedImportRole || existingUser.roleLevel || resolvedImportRoleLevel,
             departmentId: matchedDepartmentId,
-            branchId: matchedBranchId || existingUser.branchId,
+            branchId: effectiveBranchId || existingUser.branchId,
             productId: matchedProductId || existingUser.productId,
             status,
           },
@@ -923,13 +951,33 @@ export async function importEmployeesAction(
             designationId: matchedDesignation.id,
             roleLevel: resolvedImportRoleLevel,
             departmentId: matchedDepartmentId,
-            branchId: matchedBranchId,
+            branchId: effectiveBranchId,
             productId: matchedProductId,
             status,
           },
         });
         targetUserId = newUser.id;
         imported++;
+      }
+
+      if (
+        resolvedImportRoleLevel === RoleLevel.CLUSTER_MANAGER &&
+        matchedClusterId
+      ) {
+        const cluster = await prisma.cluster.findUnique({
+          where: { id: matchedClusterId },
+          select: { clusterManagerId: true },
+        });
+        if (
+          cluster &&
+          (!cluster.clusterManagerId ||
+            cluster.clusterManagerId === targetUserId)
+        ) {
+          await prisma.cluster.update({
+            where: { id: matchedClusterId },
+            data: { clusterManagerId: targetUserId },
+          });
+        }
       }
 
       // Persist full extended onboarding profile details in systemSetting (matching all 5 steps of the onboard form)
@@ -954,7 +1002,7 @@ export async function importEmployeesAction(
           rfidCardNumber: row.rfidCardNumber || null,
           jobTitle: row.jobTitle || matchedDesignation.title,
           reportingManager: row.reportingManager || null,
-          workLocation: row.workLocation || (matchedBranchId ? "BRANCH" : "HEAD_OFFICE"),
+          workLocation: normalizedWorkLocation,
           basePay: row.basePay || null,
           allowance: row.allowance || null,
           bankName: row.bankName || null,
@@ -992,6 +1040,7 @@ export async function importEmployeesAction(
     }
 
     revalidatePath("/admin/employees");
+    revalidatePath("/profile");
     return {
       success: true,
       data: { imported, updated, skipped, errors },

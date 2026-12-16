@@ -148,6 +148,7 @@ export const createEmployeeSchema = z.object({
     ),
   currentAddress: z.string().optional().nullable(),
   permanentAddress: z.string().optional().nullable(),
+  sameAsCurrentAddress: z.boolean().optional().default(false),
   personalEmail: z
     .string({ required_error: "Personal email address is required" })
     .min(1, "Personal email address is required")

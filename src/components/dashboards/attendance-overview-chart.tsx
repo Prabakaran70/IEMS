@@ -472,7 +472,7 @@ export function AttendanceOverviewChart({
   return (
     <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 md:p-6 shadow-xs flex flex-col justify-between relative">
       {/* 1. Header Area: Title & Date Filter Dropdown */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#F1F3F5]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-gray-100">
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-base font-bold text-[#111827]">Attendance Overview</h3>
@@ -528,7 +528,7 @@ export function AttendanceOverviewChart({
               type="button"
               onClick={() => setIsDropdownOpen((prev) => !prev)}
               disabled={isLoading}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#E5E7EB] bg-white text-xs font-semibold text-[#374151] hover:bg-[#F7F8FA] transition-colors focus:outline-none focus:ring-1 focus:ring-[#16A34A]"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#E5E7EB] bg-white text-xs font-semibold text-gray-700 hover:bg-[#F7F8FA] transition-colors focus:outline-none focus:ring-1 focus:ring-[#16A34A]"
               aria-expanded={isDropdownOpen}
               aria-haspopup="true"
             >
@@ -549,7 +549,7 @@ export function AttendanceOverviewChart({
             {/* Dropdown Menu */}
             {isDropdownOpen && (
               <div className="absolute left-0 sm:left-auto sm:right-0 mt-1 w-44 bg-white border border-[#E5E7EB] rounded-xl shadow-lg z-30 py-1 overflow-hidden">
-                <div className="px-3 py-1.5 text-[10px] uppercase font-bold tracking-wider text-[#9CA3AF] border-b border-[#F1F3F5]">
+                <div className="px-3 py-1.5 text-[10px] uppercase font-bold tracking-wider text-[#9CA3AF] border-b border-gray-100">
                   Select Period
                 </div>
                 {filterOptions.map((option) => (
@@ -559,7 +559,7 @@ export function AttendanceOverviewChart({
                     onClick={() => handleSelectPeriod(option)}
                     className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between transition-colors ${selectedPeriod === option
                       ? "bg-[#E8F4ED] text-[#16A34A] font-semibold"
-                      : "text-[#374151] hover:bg-[#F7F8FA]"
+                      : "text-gray-700 hover:bg-[#F7F8FA]"
                       }`}
                   >
                     <span>{option}</span>
@@ -580,7 +580,7 @@ export function AttendanceOverviewChart({
           ref={monthPickerRef}
           className="absolute left-3 right-3 sm:left-auto sm:right-5 top-16 z-40 bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-xl w-auto sm:w-72 animate-in fade-in zoom-in-95 duration-150"
         >
-          <div className="flex items-center justify-between pb-2 border-b border-[#F1F3F5] mb-3">
+          <div className="flex items-center justify-between pb-2 border-b border-gray-100 mb-3">
             <span className="text-xs font-bold text-[#111827]">Select Month &amp; Year</span>
             <button
               type="button"
@@ -622,7 +622,7 @@ export function AttendanceOverviewChart({
                 onClick={() => setPickerMonth(monthNum)}
                 className={`px-2 py-1.5 rounded-lg text-xs font-medium transition-colors ${isSelected
                   ? "bg-[#16A34A] text-white"
-                  : "bg-[#F7F8FA] text-[#374151] hover:bg-[#E8F4ED] hover:text-[#16A34A]"
+                  : "bg-[#F7F8FA] text-gray-700 hover:bg-[#E8F4ED] hover:text-[#16A34A]"
                   }`}
               >
                 {m.substring(0, 3)}
@@ -633,7 +633,7 @@ export function AttendanceOverviewChart({
       </div>
 
       {/* Actions */}
-      <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F1F3F5]">
+      <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
         <button
           type="button"
           onClick={() => setIsMonthPickerOpen(false)}
@@ -660,7 +660,7 @@ export function AttendanceOverviewChart({
       ref={customRangeRef}
       className="absolute left-3 right-3 sm:left-auto sm:right-5 top-16 z-40 bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-xl w-auto sm:w-80 animate-in fade-in zoom-in-95 duration-150"
     >
-      <div className="flex items-center justify-between pb-2 border-b border-[#F1F3F5] mb-3">
+      <div className="flex items-center justify-between pb-2 border-b border-gray-100 mb-3">
         <span className="text-xs font-bold text-[#111827]">Custom Date Range</span>
         <button
           type="button"
@@ -699,7 +699,7 @@ export function AttendanceOverviewChart({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F1F3F5]">
+      <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
         <button
           type="button"
           onClick={() => setIsCustomRangeOpen(false)}
@@ -733,7 +733,7 @@ export function AttendanceOverviewChart({
               : ATTENDANCE_COLORS.present,
         }}
       />
-      <span className="font-semibold text-[#374151]">Present</span>
+      <span className="font-semibold text-gray-700">Present</span>
       <span className="font-mono font-bold text-[#15803D] text-xs">
         ({summary.present})
       </span>
@@ -750,7 +750,7 @@ export function AttendanceOverviewChart({
               : ATTENDANCE_COLORS.absent,
         }}
       />
-      <span className="font-semibold text-[#374151]">Absent</span>
+      <span className="font-semibold text-gray-700">Absent</span>
       <span className="font-mono font-bold text-[#D97706] text-xs">
         ({summary.absent})
       </span>
@@ -767,9 +767,7 @@ export function AttendanceOverviewChart({
       role="img"
       aria-label={`Attendance pie chart: ${summary.present} present, ${summary.absent} absent`}
     >
-      <title>
-        Attendance distribution: {summary.present} present and {summary.absent} absent
-      </title>
+      <title>{`Attendance distribution: ${summary.present} present and ${summary.absent} absent`}</title>
       {pieTotal === 0 ? (
         <>
           <circle
@@ -1081,7 +1079,7 @@ export function AttendanceOverviewChart({
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-xs text-[#86EFAC]">
             <span
-              className="h-2.5 w-2.5 rounded-[2px]"
+              className="h-2.5 w-2.5 rounded-xs"
               style={{ backgroundColor: ATTENDANCE_PIE_COLORS.present }}
             />
             Present:
@@ -1093,7 +1091,7 @@ export function AttendanceOverviewChart({
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-xs text-[#FDE68A]">
             <span
-              className="h-2.5 w-2.5 rounded-[2px]"
+              className="h-2.5 w-2.5 rounded-xs"
               style={{ backgroundColor: ATTENDANCE_PIE_COLORS.absent }}
             />
             Absent:
@@ -1137,7 +1135,7 @@ export function AttendanceOverviewChart({
   {/* Empty State Overlay */}
   {!hasData && !isLoading && !error && (
     <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/75 backdrop-blur-[1px] rounded-xl text-center p-4">
-      <div className="w-10 h-10 rounded-full bg-[#F1F3F5] border border-[#E5E7EB] flex items-center justify-center mx-auto mb-2 text-[#6B7280]">
+      <div className="w-10 h-10 rounded-full bg-gray-100 border border-[#E5E7EB] flex items-center justify-center mx-auto mb-2 text-[#6B7280]">
         <Calendar className="w-5 h-5 text-[#6B7280]" />
       </div>
       <p className="font-bold text-xs text-[#111827]">
@@ -1167,7 +1165,7 @@ export function AttendanceOverviewChart({
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-xs text-[#86EFAC]">
             <span
-              className="w-2.5 h-2.5 rounded-[2px]"
+              className="w-2.5 h-2.5 rounded-xs"
               style={{ backgroundColor: ATTENDANCE_COLORS.present }}
             />
             Present:
@@ -1180,7 +1178,7 @@ export function AttendanceOverviewChart({
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-xs text-[#FDE68A]">
             <span
-              className="w-2.5 h-2.5 rounded-[2px]"
+              className="w-2.5 h-2.5 rounded-xs"
               style={{ backgroundColor: ATTENDANCE_COLORS.absent }}
             />
             Absent:

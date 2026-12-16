@@ -181,7 +181,7 @@ const PREDEFINED_DEPARTMENTS = [
 const statusBadgeStyles: Record<UserStatus, string> = {
   [UserStatus.ACTIVE]: "bg-[#E8F4ED] text-[#006837] border-[#A9D8BC]",
   [UserStatus.ON_LEAVE]: "bg-amber-50 text-amber-800 border-amber-200",
-  [UserStatus.INACTIVE]: "bg-[#F1F3F5] text-[#6B7280] border-[#E5E7EB]",
+  [UserStatus.INACTIVE]: "bg-gray-100 text-gray-500 border-gray-200",
 };
 
 const roleBadgeColors: Record<RoleLevel, string> = {
@@ -331,6 +331,9 @@ export function EmployeesClient({
   const [isOnboardOpen, setIsOnboardOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<EmployeeItem | null>(null);
+  const [editProfileTab, setEditProfileTab] = useState<
+    "personal" | "employment" | "contact"
+  >("personal");
 
   // Bulk CSV Import States
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -1268,6 +1271,7 @@ export function EmployeesClient({
   // Open Edit / Transfer Modal
   const handleOpenEdit = (emp: EmployeeItem) => {
     setEditingEmployee(emp);
+    setEditProfileTab("personal");
     const empLocation: "HEAD_OFFICE" | "ADMIN_OFFICE" | "BRANCH" =
       emp.workLocation === "ADMIN_OFFICE"
         ? "ADMIN_OFFICE"
@@ -1604,6 +1608,7 @@ export function EmployeesClient({
     }
     if (Object.keys(validationErrs).length > 0) {
       setEditErrors(validationErrs);
+      setEditProfileTab("employment");
       return;
     }
 
@@ -1821,9 +1826,9 @@ export function EmployeesClient({
     {/* HIGH DENSITY EMPLOYEE TABLE */ }
     < div className = "bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-xs" >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] text-left border-collapse">
+          <table className="w-full min-w-230 text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E5E7EB] bg-[#F1F3F5] text-[11px] font-mono font-medium text-[#374151] uppercase tracking-wider h-9">
+              <tr className="border-b border-[#E5E7EB] bg-gray-100 text-[11px] font-mono font-medium text-gray-700 uppercase tracking-wider h-9">
                 <th className="px-4 py-2 font-medium">Emp ID</th>
                 <th className="px-4 py-2 font-medium">Name & Contact</th>
                 <th className="px-4 py-2 font-medium">Designation</th>
@@ -1888,7 +1893,7 @@ export function EmployeesClient({
                             {emp.branch.code}
                           </span>
                           <span className="text-neutral-400">&bull;</span>
-                          <span className="truncate max-w-[130px]">{emp.branch.name}</span>
+                          <span className="truncate max-w-32.5">{emp.branch.name}</span>
                         </div>
                       ) : (
                         <span className="text-neutral-400 font-mono text-[11px]">&mdash; HQ &mdash;</span>
@@ -1941,7 +1946,7 @@ export function EmployeesClient({
                             className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-700 hover:text-neutral-900 px-2 py-0.5 rounded hover:bg-neutral-100 border border-neutral-200 transition-colors"
                           >
                             <ArrowRightLeft className="w-3 h-3 text-neutral-500" />
-                            Edit / Transfer
+                            Edit Profile
                           </button>
                         </div>
                       </td>
@@ -3827,7 +3832,7 @@ maxWidth = "max-w-3xl"
               </div>
               <label className="inline-flex items-center gap-1 text-[11px] text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-2 py-1 rounded cursor-pointer transition-colors w-full justify-center">
                 <Upload className="w-3 h-3 text-neutral-600" />
-                <span className="truncate max-w-[200px]">
+                <span className="truncate max-w-50">
                   {onboardForm.docResumeName || "Select Resume (.pdf, .doc)"}
                 </span>
                 <input
@@ -3854,7 +3859,7 @@ maxWidth = "max-w-3xl"
               </div>
               <label className="inline-flex items-center gap-1 text-[11px] text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-2 py-1 rounded cursor-pointer transition-colors w-full justify-center">
                 <Upload className="w-3 h-3 text-neutral-600" />
-                <span className="truncate max-w-[200px]">
+                <span className="truncate max-w-50">
                   {onboardForm.docGovtIdName || "Select ID Copy (Aadhaar/PAN)"}
                 </span>
                 <input
@@ -3881,7 +3886,7 @@ maxWidth = "max-w-3xl"
               </div>
               <label className="inline-flex items-center gap-1 text-[11px] text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-2 py-1 rounded cursor-pointer transition-colors w-full justify-center">
                 <Upload className="w-3 h-3 text-neutral-600" />
-                <span className="truncate max-w-[200px]">
+                <span className="truncate max-w-50">
                   {onboardForm.docEducationName || "Select Degree / Marksheet"}
                 </span>
                 <input
@@ -3908,7 +3913,7 @@ maxWidth = "max-w-3xl"
               </div>
               <label className="inline-flex items-center gap-1 text-[11px] text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-2 py-1 rounded cursor-pointer transition-colors w-full justify-center">
                 <Upload className="w-3 h-3 text-neutral-600" />
-                <span className="truncate max-w-[200px]">
+                <span className="truncate max-w-50">
                   {onboardForm.docExperienceName || "Select Experience Letter"}
                 </span>
                 <input
@@ -3976,18 +3981,80 @@ maxWidth = "max-w-3xl"
       </Modal >
 
   {/* MODAL: EDIT / TRANSFER EMPLOYEE */ }
-  < Modal
-isOpen = { isEditModalOpen }
-onClose = {() => setIsEditModalOpen(false)}
-title = {
-  editingEmployee
-  ? `Edit & Branch Transfer: ${editingEmployee.name} (${editingEmployee.employeeId})`
-            : "Edit Personnel"
-        }
-description = "Safely transfer employee branch assignment and update profile attributes"
-maxWidth = "max-w-lg"
+  <Modal
+    isOpen={isEditModalOpen}
+    onClose={() => setIsEditModalOpen(false)}
+    title="Employee Profile"
+    description="Review and update the employee profile details"
+    maxWidth="max-w-4xl"
   >
   <form onSubmit={handleEditSubmit} className="space-y-4">
+    {editingEmployee && (
+      <div className="rounded-xl border border-[#E5E7EB] bg-[#F8FAF9] p-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#006837] text-sm font-bold text-white">
+              {editingEmployee.name
+                .split(" ")
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part.charAt(0).toUpperCase())
+                .join("")}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h4 className="truncate text-sm font-bold text-[#111827]">
+                  {editingEmployee.name}
+                </h4>
+                <span className="rounded-full bg-[#E8F4ED] px-2 py-0.5 text-[10px] font-semibold text-[#006837]">
+                  {editForm.status.replace("_", " ")}
+                </span>
+              </div>
+              <p className="mt-0.5 font-mono text-[11px] text-[#6B7280]">
+                {editingEmployee.employeeId}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-2 text-[11px] sm:grid-cols-3">
+            <div>
+              <p className="text-[#6B7280]">Designation</p>
+              <p className="font-semibold text-[#111827]">{editingEmployee.designation.title}</p>
+            </div>
+            <div>
+              <p className="text-[#6B7280]">Department</p>
+              <p className="font-semibold text-[#111827]">{editingEmployee.department?.name || "Not assigned"}</p>
+            </div>
+            <div>
+              <p className="text-[#6B7280]">Branch / Location</p>
+              <p className="font-semibold text-[#111827]">{editingEmployee.branch?.name || "Head Office"}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    <div className="flex flex-wrap gap-1 rounded-lg border border-[#E5E7EB] bg-[#F8FAF9] p-1">
+      {([
+        ["personal", "Personal Details", User],
+        ["employment", "Employment Details", Briefcase],
+        ["contact", "Contact & Emergency", Phone],
+      ] as const).map(([tab, label, Icon]) => (
+        <button
+          key={tab}
+          type="button"
+          onClick={() => setEditProfileTab(tab)}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-[11px] font-semibold transition-colors ${
+            editProfileTab === tab
+              ? "bg-white text-[#006837] shadow-xs"
+              : "text-[#6B7280] hover:text-[#111827]"
+          }`}
+        >
+          <Icon className="h-3.5 w-3.5" />
+          {label}
+        </button>
+      ))}
+    </div>
+
     {isEditingSuperAdmin && (
       <div className="p-3 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-xs flex items-start gap-2">
         <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309]" />
@@ -3999,101 +4066,114 @@ maxWidth = "max-w-lg"
         </div>
       </div>
     )}
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div>
-        <label className="block text-xs font-semibold text-neutral-700 mb-1">
-          Full Name <span className="text-red-500">*</span>
-        </label>
-        <input
-          type="text"
-          value={editForm.name}
-          onChange={(e) =>
-            setEditForm({ ...editForm, name: e.target.value })
-          }
-          className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-          required
-        />
-        {editErrors.name && (
-          <p className="text-[11px] text-red-600 mt-1">
-            {editErrors.name}
-          </p>
+    {editProfileTab === "personal" && (
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+        <div className="mb-3">
+          <h4 className="text-xs font-bold text-[#111827]">Personal Information</h4>
+          <p className="mt-0.5 text-[11px] text-[#6B7280]">Core identity and official account details</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1">
+              Full Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={editForm.name}
+              onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+              className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              required
+            />
+            {editErrors.name && (
+              <p className="text-[11px] text-red-600 mt-1">{editErrors.name}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1">
+              Official Work Email <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="email"
+              value={editForm.email}
+              onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+              className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+              required
+            />
+            {editErrors.email && (
+              <p className="text-[11px] text-red-600 mt-1">{editErrors.email}</p>
+            )}
+          </div>
+        </div>
+
+        {editingEmployee && (
+          <div className="mt-3">
+            <label className="block text-xs font-semibold text-neutral-700 mb-1">
+              Employee ID <span className="text-[10px] font-normal text-[#6B7280]">(Read-only)</span>
+            </label>
+            <input
+              type="text"
+              value={editingEmployee.employeeId}
+              readOnly
+              disabled
+              className="w-full px-3 py-1.5 text-xs font-mono uppercase border border-neutral-200 rounded-md bg-neutral-50 text-neutral-700 cursor-not-allowed"
+            />
+          </div>
         )}
-      </div>
-
-      <div>
-        <label className="block text-xs font-semibold text-neutral-700 mb-1">
-          Email Address <span className="text-red-500">*</span>
-        </label>
-        <input
-          type="email"
-          value={editForm.email}
-          onChange={(e) =>
-            setEditForm({ ...editForm, email: e.target.value })
-          }
-          className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-          required
-        />
-        {editErrors.email && (
-          <p className="text-[11px] text-red-600 mt-1">
-            {editErrors.email}
-          </p>
-        )}
-      </div>
-    </div>
-
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div>
-        <label className="block text-xs font-semibold text-neutral-700 mb-1">
-          Phone
-        </label>
-        <input
-          type="tel"
-          value={editForm.phone}
-          onChange={(e) =>
-            setEditForm({ ...editForm, phone: e.target.value })
-          }
-          className="w-full px-3 py-1.5 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-        />
-      </div>
-
-      <div>
-        <label className="block text-xs font-semibold text-neutral-700 mb-1">
-          Account Status
-        </label>
-        <select
-          value={editForm.status}
-          onChange={(e) =>
-            setEditForm({
-              ...editForm,
-              status: e.target.value as UserStatus,
-            })
-          }
-          className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
-        >
-          <option value={UserStatus.ACTIVE}>ACTIVE</option>
-          <option value={UserStatus.ON_LEAVE}>ON LEAVE</option>
-          <option value={UserStatus.INACTIVE}>INACTIVE</option>
-        </select>
-      </div>
-    </div>
-
-    {/* Employee ID (Read-Only Enterprise Identifier) */}
-    {editingEmployee && (
-      <div>
-        <label className="block text-xs font-semibold text-neutral-700 mb-1">
-          Employee ID
-        </label>
-        <input
-          type="text"
-          value={editingEmployee.employeeId}
-          readOnly
-          disabled
-          className="w-full px-3 py-1.5 text-xs font-mono uppercase border border-neutral-200 rounded-md bg-neutral-50 text-neutral-700 cursor-not-allowed"
-        />
       </div>
     )}
 
-    {/* Work Location Toggle */}
+    {editProfileTab === "contact" && (
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+        <div className="mb-3">
+          <h4 className="text-xs font-bold text-[#111827]">Contact & Emergency</h4>
+          <p className="mt-0.5 text-[11px] text-[#6B7280]">Primary employee contact details</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1">
+              Mobile Number
+            </label>
+            <input
+              type="tel"
+              value={editForm.phone}
+              onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+              className="w-full px-3 py-1.5 text-xs font-mono border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+            />
+          </div>
+        </div>
+      </div>
+    )}
+
+    {editProfileTab === "employment" && (
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+        <div className="mb-3">
+          <h4 className="text-xs font-bold text-[#111827]">Employment Details</h4>
+          <p className="mt-0.5 text-[11px] text-[#6B7280]">Status, placement, department and access</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1">
+              Account Status
+            </label>
+            <select
+              value={editForm.status}
+              onChange={(e) =>
+                setEditForm({
+                  ...editForm,
+                  status: e.target.value as UserStatus,
+                })
+              }
+              className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-neutral-400 text-neutral-900"
+            >
+              <option value={UserStatus.ACTIVE}>ACTIVE</option>
+              <option value={UserStatus.ON_LEAVE}>ON LEAVE</option>
+              <option value={UserStatus.INACTIVE}>INACTIVE</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Work Location Toggle */}
     <div>
       <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
         Work Location & Placement
@@ -4330,7 +4410,7 @@ maxWidth = "max-w-lg"
                 label="Role"
                 value={RoleLevel.SUPER_ADMIN}
                 disabled
-                className="w-full px-3 py-1.5 text-xs border border-[#A9D8BC] rounded-md bg-[#E8F4ED]/60 text-[#004D29] font-semibold"
+                className="w-full px-3 py-1.5 text-xs border border-primary-200 rounded-md bg-[#E8F4ED]/60 text-[#004D29] font-semibold"
               >
                 <option value={RoleLevel.SUPER_ADMIN}>Super Admin</option>
               </ResponsiveSelect>
@@ -4493,7 +4573,7 @@ maxWidth = "max-w-lg"
                 label="Role"
                 value={RoleLevel.SUPER_ADMIN}
                 disabled
-                className="w-full px-3 py-1.5 text-xs border border-[#A9D8BC] rounded-md bg-[#E8F4ED]/60 text-[#004D29] font-semibold"
+                className="w-full px-3 py-1.5 text-xs border border-primary-200 rounded-md bg-[#E8F4ED]/60 text-[#004D29] font-semibold"
               >
                 <option value={RoleLevel.SUPER_ADMIN}>Super Admin</option>
               </ResponsiveSelect>
@@ -4697,7 +4777,7 @@ maxWidth = "max-w-lg"
                 label="Role"
                 value={RoleLevel.SUPER_ADMIN}
                 disabled
-                className="w-full px-3 py-1.5 text-xs border border-[#A9D8BC] rounded-md bg-[#E8F4ED]/60 text-[#004D29] font-semibold"
+                className="w-full px-3 py-1.5 text-xs border border-primary-200 rounded-md bg-[#E8F4ED]/60 text-[#004D29] font-semibold"
               >
                 <option value={RoleLevel.SUPER_ADMIN}>Super Admin</option>
               </ResponsiveSelect>
@@ -4761,6 +4841,8 @@ maxWidth = "max-w-lg"
             </div>
           );
         })()}
+      </div>
+    )}
       </div>
     )}
 
